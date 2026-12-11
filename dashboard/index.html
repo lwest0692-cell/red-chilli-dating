@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redchilli Dashboard</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brandYellow: '#FFCC00',
+              brandDark: '#1A0000',
+            }
+          }
+        }
+      }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS File -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-900 text-white h-screen flex flex-col font-sans overflow-hidden">
+
+    <!-- 1. TOP HEADER -->
+    <header class="bg-brandYellow text-black px-4 md:px-6 py-3 shadow-md flex justify-between items-center z-40">
+        <div class="flex items-center gap-2 font-extrabold text-2xl tracking-tight">
+            <span class="text-3xl">🌶️</span>
+            <span>Redchilli</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div class="bg-black text-white px-3 py-1.5 rounded-full flex items-center gap-2 border border-black/20 text-xs md:text-sm">
+                <span class="text-yellow-400 font-extrabold">🪙 <span id="userCoinBalance">50</span> Coins Earn</span>
+                <button onclick="openCoinStore()" class="bg-red-600 text-white px-2.5 py-1 rounded-full text-xs font-black uppercase hover:bg-red-700 transition">
+                    + Add
+                </button>
+            </div>
+
+            <button onclick="toggleSidebar()" class="flex items-center gap-2 bg-black/10 hover:bg-black/20 p-1 pr-3 rounded-full border border-black/10 transition">
+                <div class="w-8 h-8 rounded-full bg-gray-700 border-2 border-red-600 flex items-center justify-center text-white text-xs font-bold overflow-hidden">
+                    <img id="headerUserImg" src="https://via.placeholder.com/150" class="w-full h-full object-cover hidden" alt="User">
+                    <span id="headerUserIcon"><i class="fa-solid fa-user"></i></span>
+                </div>
+                <span id="headerUserName" class="text-xs font-bold text-black hidden sm:inline">New User</span>
+                <i class="fa-solid fa-chevron-down text-xs text-black/70"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="flex flex-1 overflow-hidden">
+
+        <!-- 2. LEFT SIDEBAR -->
+        <aside id="sidebar" class="w-full md:w-96 bg-gray-800 border-r border-gray-700 flex flex-col justify-between overflow-y-auto">
+            
+            <div class="p-4 space-y-5">
+                
+                <!-- USER PROFILE STATUS -->
+                <div class="flex items-center gap-4 border-b border-gray-700 pb-4">
+                    <div class="relative">
+                        <div id="avatarContainer" class="w-16 h-16 rounded-full bg-gray-700 border-2 border-dashed border-red-500 flex items-center justify-center text-gray-400 overflow-hidden">
+                            <i class="fa-solid fa-camera text-2xl"></i>
+                        </div>
+                        <label for="sidePhotoUpload" class="absolute bottom-0 right-0 bg-red-600 p-1.5 rounded-full text-white cursor-pointer hover:bg-red-700 text-xs shadow">
+                            <i class="fa-solid fa-plus"></i>
+                            <input type="file" id="sidePhotoUpload" class="hidden" accept="image/*" multiple onchange="previewImage(event)">
+                        </label>
+                    </div>
+                    <div>
+                        <h2 id="sidebarUserName" class="font-extrabold text-xl text-white">New User</h2>
+                        <span id="profileStatusBadge" class="inline-block bg-yellow-500/20 text-yellow-400 text-[11px] font-bold px-2 py-0.5 rounded border border-yellow-500/30 mb-1">
+                            ⚠️ Complete Profile First
+                        </span>
+                        
+                        <div class="flex items-center gap-3 mt-1">
+                            <button onclick="openEditModal()" class="text-xs text-red-400 hover:text-red-300 font-bold underline flex items-center gap-1">
+                                <i class="fa-solid fa-pen-to-square"></i> Edit Profile
+                            </button>
+                            <button onclick="openPreviewModal()" class="text-xs text-blue-400 hover:text-blue-300 font-bold underline flex items-center gap-1">
+                                <i class="fa-solid fa-eye"></i> Preview
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MAIN NAVIGATION LINKS -->
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 bg-red-600/20 text-red-500 font-bold px-4 py-3 rounded-xl text-sm">
+                        <i class="fa-solid fa-fire text-lg"></i>
+                        <span>Find Matches </span>
+                    </a>
+                    <a href="#" onclick="openCoinStore()" class="flex items-center gap-3 text-gray-300 hover:bg-gray-700 font-semibold px-4 py-3 rounded-xl text-sm transition">
+                        <i class="fa-solid fa-wallet text-lg text-yellow-400"></i>
+                        <span>My Wallet & Coins</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 text-gray-300 hover:bg-gray-700 font-semibold px-4 py-3 rounded-xl text-sm transition">
+                        <i class="fa-solid fa-comments text-lg text-blue-400"></i>
+                        <span>Messages & Calls</span>
+                    </a>
+                </nav>
+
+                <!-- PROFILE & BIO DETAILS SECTION -->
+                <div class="border-t border-gray-700 pt-4 space-y-1">
+                    <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2">Profile & Bio Details</h3>
+
+                    <!-- 1. Interests -->
+                    <div onclick="openCustomPicker('Interests', ['🎵 Music & Songs', '✈️ Travelling', '🎬 Movies', '🏋️ Gym & Fitness', '🎮 Online Gaming', '🍳 Cooking', '📸 Photography'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Interests</span>
+                        </div>
+                        <span id="val-Interests" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 2. Looking for -->
+                    <div onclick="openCustomPicker('Looking for', ['Long-term Relationship', 'Casual Dating', 'New Friends', 'Marriage / Serious', 'Not Sure Yet'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Looking for</span>
+                        </div>
+                        <span id="val-Looking for" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 3. Open to... -->
+                    <div onclick="openCustomPicker('Open to...', ['Open to Dating', 'Virtual Audio Calls', 'Coffee Dates', 'Late Night Chats'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Open to...</span>
+                        </div>
+                        <span id="val-Open to..." class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 4. Add languages -->
+                    <div onclick="openCustomPicker('Add languages', ['Hindi', 'English', 'Bhojpuri', 'Punjabi', 'Marathi', 'Bengali', 'Tamil', 'Telugu'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Add languages</span>
+                        </div>
+                        <span id="val-Add languages" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 5. Zodiac -->
+                    <div onclick="openCustomPicker('Zodiac', ['Aries (मेष)', 'Taurus (वृषभ)', 'Gemini (मिथुन)', 'Cancer (कर्क)', 'Leo (सिंह)', 'Virgo (कन्या)', 'Libra (तुला)', 'Scorpio (वृश्चिक)'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Zodiac</span>
+                        </div>
+                        <span id="val-Zodiac" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 6. Education -->
+                    <div onclick="openCustomPicker('Education', ['High School', 'Bachelors / Undergrad', 'Masters / Postgraduate', 'PhD / Doctorate', 'Trade School'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0112 20.055a11.952 11.952 0 01-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Education</span>
+                        </div>
+                        <span id="val-Education" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 7. Family Plans -->
+                    <div onclick="openCustomPicker('Family Plans', ['Want Kids', 'Don\'t Want Kids', 'Have Kids & Want More', 'Not Sure Yet'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Family Plans</span>
+                        </div>
+                        <span id="val-Family Plans" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 8. Communication Style -->
+                    <div onclick="openCustomPicker('Communication Style', ['Big Texter', 'Phone Caller', 'Video Chatter', 'In-Person Preferred', 'Slow Texter'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Communication Style</span>
+                        </div>
+                        <span id="val-Communication Style" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 9. Love Style -->
+                    <div onclick="openCustomPicker('Love Style', ['Words of Affirmation', 'Quality Time', 'Physical Touch', 'Acts of Service', 'Gifts'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V3m0 5l3.586-3.586a2 2 0 112.828 2.828L15.414 10M12 8L8.414 4.414a2 2 0 10-2.828 2.828L8.586 10"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Love Style</span>
+                        </div>
+                        <span id="val-Love Style" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 10. Pets -->
+                    <div onclick="openCustomPicker('Pets', ['Dog Lover', 'Cat Lover', 'Have Pets', 'Allergic to Pets', 'No Pets'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m0 0l-2-1m2 1v2.5M14 4l-2 1m0 0l-2-1m2 1v2.5M4 7l2 1m0 0l2-1m-2 1v2.5M4 14l2 1m0 0l2-1m-2 1v2.5"></path></svg>
+                            <span class="text-sm font-medium text-gray-200">Pets</span>
+                        </div>
+                        <span id="val-Pets" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 11. Drinking -->
+                    <div onclick="openCustomPicker('Drinking', ['Never', 'Socially', 'Regularly', 'Planning to Quit'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 2h12l-2 8a4 4 0 0 1-8 0L6 2zM12 10v10M8 20h8"/>
+                            </svg>
+                            <span class="text-sm font-medium text-gray-200">Drinking</span>
+                        </div>
+                        <span id="val-Drinking" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 12. Smoking -->
+                    <div onclick="openCustomPicker('Smoking', ['Non-smoker', 'Social Smoker', 'Regular Smoker', 'Trying to Quit'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="14" width="13" height="4" rx="1" />
+                                <path d="M7 14v4" />
+                                <path d="M16 15h2" />
+                                <path d="M12 9c1-1 1-2 0-3" />
+                                <path d="M16 10c1.5-1.5 1.5-3 0-4.5" />
+                            </svg>
+                            <span class="text-sm font-medium text-gray-200">Smoking</span>
+                        </div>
+                        <span id="val-Smoking" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 13. Workout -->
+                    <div onclick="openCustomPicker('Workout', ['Everyday', 'Often', 'Sometimes', 'Never'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 12h12M4 9h4v6H4V9zM16 9h4v6h-4V9z"/>
+                            </svg>
+                            <span class="text-sm font-medium text-gray-200">Workout</span>
+                        </div>
+                        <span id="val-Workout" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+
+                    <!-- 14. Social Media -->
+                    <div onclick="openCustomPicker('Social Media', ['Active User', 'Passive Scroll', 'Off the Grid', 'Influencer'])" class="flex items-center justify-between p-3 bg-gray-700/40 hover:bg-gray-700/80 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="4"/>
+                                <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/>
+                            </svg>
+                            <span class="text-sm font-medium text-gray-200">Social Media</span>
+                        </div>
+                        <span id="val-Social Media" class="text-xs text-gray-400 font-medium">Select <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i></span>
+                    </div>
+                </div>
+
+                <!-- DISCOVERY SETTINGS SECTION -->
+                <div class="border-t border-gray-700 pt-4 space-y-4">
+                    <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider">Discovery Settings</h3>
+
+                    <div>
+                        <div class="flex justify-between text-xs text-gray-300 mb-1">
+                            <span>Distance Preference</span>
+                            <span id="distVal" class="font-bold text-red-400">200 km.</span>
+                        </div>
+                        <input type="range" min="1" max="200" value="50" oninput="document.getElementById('distVal').innerText = this.value + ' km.'" class="w-full accent-red-600 bg-gray-700 rounded-lg h-1.5 cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs text-gray-300 mb-1">
+                            <span>Age Preference</span>
+                            <span id="ageVal" class="font-bold text-red-400">18 - 45 Yrs</span>
+                        </div>
+                        <input type="range" min="18" max="60" value="35" oninput="document.getElementById('ageVal').innerText = '18 - ' + this.value + ' Yrs'" class="w-full accent-red-600 bg-gray-700 rounded-lg h-1.5 cursor-pointer">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs text-gray-300 font-bold flex items-center gap-2">
+                            <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                            Interested In
+                        </label>
+                        <div onclick="openCustomPicker('Interested In', ['Woman 👩', 'Man 👨', 'Bhabhi 💃', 'Aunty 👩‍💼', 'Everyone 🌈'])" class="flex items-center justify-between p-3 bg-gray-700 border border-gray-600 rounded-xl cursor-pointer">
+                            <span id="val-Interested In" class="text-sm text-white font-bold">Woman 👩</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- BOTTOM ACTIONS -->
+                <div class="border-t border-gray-700 pt-4 space-y-2">
+                    <button onclick="shareRedchilli()" class="w-full bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span>Share Redchilli</span>
+                    </button>
+
+                    <button onclick="openDeleteModal()" class="w-full bg-red-600/10 hover:bg-red-600/20 text-red-500 border border-red-500/30 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Delete Account</span>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Sidebar Logout -->
+            <div class="p-4 border-t border-gray-700 bg-gray-800/80">
+                <button onclick="handleLogout()" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-300 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Log Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- 3. RIGHT MAIN CONTENT AREA -->
+        <main class="flex-1 overflow-y-auto bg-gray-900 p-4 md:p-6 space-y-6">
+
+            <!-- ACTION CARDS -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+                <div class="bg-gradient-to-br from-indigo-600 to-purple-700 p-5 md:p-6 rounded-3xl shadow-xl flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition-transform">
+                    <div class="bg-white/20 p-4 rounded-2xl">
+                        <i class="fa-solid fa-phone-volume text-3xl text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-lg md:text-xl text-white">Audio Calls</h3>
+                        <p class="text-xs text-white/80">Start Audio call full & fun</p>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-pink-600 to-red-600 p-5 md:p-6 rounded-3xl shadow-xl flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition-transform">
+                    <div class="bg-white/20 p-4 rounded-2xl">
+                        <i class="fa-solid fa-comments text-3xl text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-lg md:text-xl text-white">Chats</h3>
+                        <p class="text-xs text-white/80">Instant Messaging</p>
+                    </div>
+                </div>
+            </div>
+          
+          
+
+    <!-- auto dating grid & TAILWIND CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- CSS FILE LINK -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- MAIN SECTION (Transparent Background for Overlays) -->
+    <section class="py-12 px-4 text-white relative font-sans overflow-hidden">
+
+        <!-- TOP BAR WITH PRODUCTION FILTER BUTTON & POPUP -->
+        <div class="max-w-7xl mx-auto mb-8 flex justify-between items-center border-b border-neutral-800/80 pb-4 relative z-50">
+            <div class="flex items-center gap-2 text-xs font-bold text-neutral-400">
+                <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
+                Live Profiles Active
+            </div>
+
+            <!-- FILTER BUTTON & POPUP CONTAINER -->
+            <div class="relative">
+                <button onclick="toggleGridFilterPopup()" class="bg-neutral-900 hover:bg-neutral-800 text-white font-bold text-xs px-5 py-2.5 rounded-full border border-neutral-700 flex items-center gap-2 shadow-lg transition-all active:scale-95">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-pink-500">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                    </svg>
+                    <span>Filters</span>
+                </button>
+
+                <!-- FILTER POPUP -->
+                <div id="gridFilterPopup" class="hidden absolute right-0 top-full mt-3 w-72 bg-neutral-900/95 backdrop-blur-xl rounded-2xl border border-neutral-700 shadow-2xl p-5 filter-popup-transition z-50">
+                    <div class="flex justify-between items-center mb-4 pb-2 border-b border-neutral-800">
+                        <h4 class="text-sm font-black text-white flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-pink-500"></i> Grid Filters
+                        </h4>
+                        <button onclick="toggleGridFilterPopup()" class="text-neutral-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- 1. Max Age Filter -->
+                        <div>
+                            <div class="flex justify-between text-xs font-medium text-neutral-300 mb-1">
+                                <span>Max Age:</span>
+                                <span id="ageLabel" class="text-pink-400 font-bold">35</span>
+                            </div>
+                            <input type="range" id="filterAge" min="18" max="60" value="35" oninput="document.getElementById('ageLabel').innerText = this.value" class="w-full accent-pink-500 bg-neutral-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <!-- 2. Feature Toggles -->
+                        <div class="space-y-2 pt-1 border-t border-neutral-800/60">
+                            <label class="flex items-center justify-between text-xs text-neutral-300 cursor-pointer">
+                                <span>🎙️ Voice Bio Only</span>
+                                <input type="checkbox" id="filterVoiceBio" class="accent-pink-500 w-4 h-4 rounded">
+                            </label>
+                            <label class="flex items-center justify-between text-xs text-neutral-300 cursor-pointer">
+                                <span>📅 Has Schedule</span>
+                                <input type="checkbox" id="filterSchedule" class="accent-pink-500 w-4 h-4 rounded">
+                            </label>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="resetFilters()" class="w-1/3 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-bold py-2.5 rounded-xl transition">Reset</button>
+                            <button onclick="applyFilters()" class="w-2/3 bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-black py-2.5 rounded-xl shadow-lg active:scale-95 transition">Apply Filters</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN TITLE -->
+        <div class="text-center max-w-2xl mx-auto mb-16">
+            <h2 class="text-4xl sm:text-6xl font-black tracking-tight">
+                Date Who <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-amber-400">You Love 💕</span>
+            </h2>
+            <p class="text-neutral-400 text-xs sm:text-sm mt-2 font-medium">Framed in real-time. Interactive voice bios & meeting schedules.</p>
+        </div>
+
+        <!-- MOCKUPS CONTAINER -->
+        <div id="profilesGrid" class="max-w-7xl mx-auto flex md:grid md:grid-cols-3 gap-8 overflow-x-auto no-scrollbar pb-28 pt-8 px-2 items-center justify-start md:justify-center">
+            <!-- Javascript dynamic mockups render honge -->
+        </div>
+
+    </section>
+
+    <!-- JAVASCRIPT FILE LINK -->
+    <script src="script.js"></script>
+
+
+            <!-- MAIN SITE FOOTER -->
+            <footer class="site-footer">
+                <div class="footer-container">
+                    <div class="footer-col brand-col">
+                        <h3 class="footer-logo">🌶 Red<span>chilli</span></h3>
+                        <p>Find your perfect chat partner safely and securely. Connect with genuine people around the world.</p>
+                        <div class="social-icons">
+                            <a href="#" aria-label="Instagram">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                            </a>
+                            <a href="#" aria-label="Twitter">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path></svg>
+                            </a>
+                            <a href="#" aria-label="Telegram">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            </a>
+                        </div>
+                        <span class="age-badge">18+  💕 Dating</span>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Navigation</h4>
+                        <ul>
+                            <li><a href="#">Find Matches</a></li>
+                            <li><a href="#">Success Stories</a></li>
+                            <li><a href="#">VIP Membership</a></li>
+                            <li><a href="#">Chat Rooms</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Trust & Safety</h4>
+                        <ul>
+                            <li><a href="#">Safety Tips</a></li>
+                            <li><a href="#">Community Guidelines</a></li>
+                            <li><a href="#">Photo Verification</a></li>
+                            <li><a href="#">Help & FAQ</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Legal & Privacy</h4>
+                        <ul>
+                            <li><a href="#">Privacy Policy</a></li>
+                            <li><a href="#">Terms of Service</a></li>
+                            <li><a href="#">Cookie Policy</a></li>
+                            <li><a href="#">Contact Support</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="footer-bottom">
+                    <p>© 2026 🌶 Redchilli. All Rights Reserved.</p>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- MODALS SECTION -->
+    
+    <!-- 4. DYNAMIC PICKER MODAL -->
+    <div id="customPickerModal" class="fixed inset-0 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-800 border border-gray-700 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl relative z-10">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-3">
+                <h3 id="pickerTitle" class="text-lg font-bold text-white">Select Option</h3>
+                <button onclick="closeCustomPicker()" class="text-gray-400 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="pickerOptionsList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- 5. REAL DATING COIN STORE -->
+    <div id="coinStoreModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-gray-800 border border-yellow-500/30 w-full max-w-lg rounded-3xl p-6 space-y-5 shadow-2xl relative my-auto">
+            <button onclick="closeCoinStore()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="text-center space-y-1">
+                <span class="text-4xl">🪙</span>
+                <h3 class="text-2xl font-black text-yellow-400">Redchilli Coin Store</h3>
+                <p class="text-xs text-gray-400">Unlock Premium Audio Calls, VIP Badge & Direct Chats!</p>
+            </div>
+
+            <!-- COIN PACKAGES -->
+            <div class="grid grid-cols-3 gap-3">
+                <div onclick="selectCoinPack(50, 19)" class="coin-pack-card bg-gray-700 border-2 border-transparent hover:border-yellow-400 p-3 rounded-2xl text-center cursor-pointer transition">
+                    <span class="text-lg font-black text-white">50 Coins</span>
+                    <p class="text-xs text-yellow-400 font-bold mt-1">₹19</p>
+                </div>
+                <div onclick="selectCoinPack(150, 49)" class="coin-pack-card bg-gray-700 border-2 border-yellow-400 p-3 rounded-2xl text-center cursor-pointer transition relative">
+                    <span class="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-600 text-[9px] px-2 py-0.5 rounded-full font-bold uppercase">Popular</span>
+                    <span class="text-lg font-black text-white">150 Coins</span>
+                    <p class="text-xs text-yellow-400 font-bold mt-1">₹49</p>
+                </div>
+                <div onclick="selectCoinPack(350, 99)" class="coin-pack-card bg-gray-700 border-2 border-transparent hover:border-yellow-400 p-3 rounded-2xl text-center cursor-pointer transition">
+                    <span class="text-lg font-black text-white">350 Coins</span>
+                    <p class="text-xs text-yellow-400 font-bold mt-1">₹99</p>
+                </div>
+            </div>
+
+            <!-- PAYMENT GATEWAY SELECTION -->
+            <div class="space-y-3">
+                <label class="text-xs font-bold text-gray-300 uppercase tracking-wider">Select Payment Method</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="setPayMethod('razorpay', event)" class="pay-btn active border-2 border-yellow-400 bg-yellow-500/15 text-white py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-qrcode text-xl text-yellow-400"></i>
+                        <span class="tracking-wide">UPI / Cards</span>
+                    </button>
+
+                    <button onclick="setPayMethod('paypal', event)" class="pay-btn border-2 border-gray-600 bg-gray-700/80 text-gray-200 py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg hover:scale-105 transition-transform">
+                        <i class="fa-brands fa-paypal text-xl text-indigo-400"></i>
+                        <span class="tracking-wide">PayPal</span>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="processCoinPayment()" class="w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-black font-extrabold py-3.5 rounded-xl transition shadow-xl text-sm flex items-center justify-center gap-2">
+                <i class="fa-solid fa-lock"></i>
+                <span>Pay ₹<span id="selectedPayAmount">49</span> & Get Coins</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 6. EDIT PROFILE MODAL -->
+    <div id="editProfileModal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-800 border border-gray-700 w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeEditModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <h3 class="text-xl font-extrabold text-white flex items-center gap-2">
+                <span>🌶️</span> Edit Profile
+            </h3>
+
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-gray-300 font-bold mb-1">Full Name *</label>
+                    <input type="text" id="inputFullName" placeholder="Enter full name" class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 text-white focus:outline-none focus:border-red-500">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-bold mb-1">Phone Number *</label>
+                    <div class="relative">
+                        <input type="text" id="inputPhone" oninput="validatePhone()" placeholder="Enter 10-digit Phone" class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 pr-10 text-white focus:outline-none focus:border-red-500">
+                        <span id="phoneBlueTick" class="absolute right-3 top-3 text-blue-500 text-lg hidden">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-gray-300 font-bold mb-1">Age *</label>
+                        <input type="number" id="inputAge" placeholder="24" class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-300 font-bold mb-1">Gender *</label>
+                        <div onclick="openCustomPicker('Gender', ['Male', 'Female', 'Other'])" class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 text-white cursor-pointer flex justify-between items-center hover:border-red-500 transition">
+                            <span id="val-Gender" class="font-bold text-white">Male</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 font-bold mb-1">Short Bio</label>
+                    <textarea id="inputBio" rows="2" placeholder="Tell something about yourself..." class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 text-white focus:outline-none focus:border-red-500"></textarea>
+                </div>
+            </div>
+
+            <button onclick="saveProfile()" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 rounded-xl transition shadow-lg text-sm">
+                Save & Update Profile
+            </button>
+        </div>
+    </div>
+
+    <!-- 7. PREVIEW PROFILE MODAL -->
+    <div id="previewModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-800 border border-gray-700 w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl relative">
+            <button onclick="closePreviewModal()" class="absolute top-3 right-3 bg-black/60 text-white w-8 h-8 rounded-full z-20 flex items-center justify-center hover:bg-black">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="relative h-96 bg-gray-700">
+                <!-- TOP 4 PROGRESS BARS -->
+                <div class="absolute top-3 left-3 right-12 z-20 flex gap-1.5">
+                    <div id="bar-0" class="h-1 flex-1 bg-white rounded-full transition-all duration-300"></div>
+                    <div id="bar-1" class="h-1 flex-1 bg-white/40 rounded-full transition-all duration-300"></div>
+                    <div id="bar-2" class="h-1 flex-1 bg-white/40 rounded-full transition-all duration-300"></div>
+                    <div id="bar-3" class="h-1 flex-1 bg-white/40 rounded-full transition-all duration-300"></div>
+                </div>
+
+                <!-- MAIN IMAGE -->
+                <img id="previewImg" src="https://via.placeholder.com/400x500" class="w-full h-full object-cover" alt="Preview Photo">
+
+                <button onclick="changePhotoSlide(-1)" class="absolute left-0 top-0 w-1/2 h-full z-10 opacity-0" aria-label="Previous Photo"></button>
+                <button onclick="changePhotoSlide(1)" class="absolute right-0 top-0 w-1/2 h-full z-10 opacity-0" aria-label="Next Photo"></button>
+
+                <!-- DETAILS OVERLAY -->
+                <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black via-black/60 to-transparent p-4 z-10 pointer-events-none">
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <span id="prevName">New User</span>
+                        <i class="fa-solid fa-circle-check text-blue-500 text-lg"></i>
+                    </h2>
+                    <p id="prevGenderAge" class="text-xs text-gray-300">Male • 24 Yrs</p>
+                    <p id="prevBio" class="text-xs text-gray-400 mt-1 italic">No bio added yet.</p>
+                </div>
+            </div>
+
+            <div class="p-2.5 bg-gray-900 border-t border-gray-700 flex justify-center gap-2">
+                <img id="thumb-0" onclick="setPhotoSlide(0)" src="https://via.placeholder.com/100" class="w-12 h-12 rounded-xl object-cover border-2 border-red-500 cursor-pointer transition" alt="Thumbnail 1">
+                <img id="thumb-1" onclick="setPhotoSlide(1)" src="https://via.placeholder.com/100" class="w-12 h-12 rounded-xl object-cover border-2 border-transparent opacity-60 hover:opacity-100 cursor-pointer transition" alt="Thumbnail 2">
+                <img id="thumb-2" onclick="setPhotoSlide(2)" src="https://via.placeholder.com/100" class="w-12 h-12 rounded-xl object-cover border-2 border-transparent opacity-60 hover:opacity-100 cursor-pointer transition" alt="Thumbnail 3">
+                <img id="thumb-3" onclick="setPhotoSlide(3)" src="https://via.placeholder.com/100" class="w-12 h-12 rounded-xl object-cover border-2 border-transparent opacity-60 hover:opacity-100 cursor-pointer transition" alt="Thumbnail 4">
+            </div>
+
+            <div class="p-2 bg-gray-800 text-center border-t border-gray-700">
+                <span class="text-[11px] text-green-400 font-bold">✓ Real Selfie Verified Profile</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. DELETE ACCOUNT MODAL -->
+    <div id="deleteModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-gray-800 border border-red-900/50 w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeDeleteModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <h3 class="text-xl font-extrabold text-red-500 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation"></i> Account Deletion Request
+            </h3>
+            <p class="text-xs text-gray-400">Request will be sent to Redchilli Support for review within <strong>48 hours</strong>.</p>
+
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-gray-300 font-bold mb-1">Registered Email *</label>
+                    <input type="email" id="delEmail" placeholder="yourname@gmail.com" class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-gray-300 font-bold mb-1">Phone Number *</label>
+                    <input type="text" id="delPhone" placeholder="+91 9876543210" class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-gray-300 font-bold mb-1">Reason *</label>
+                    <textarea id="delReason" rows="3" placeholder="Why are you deleting your account?" class="w-full bg-gray-700 border border-gray-600 rounded-xl p-3 text-white focus:outline-none focus:border-red-500"></textarea>
+                </div>
+            </div>
+
+            <button onclick="submitDeleteRequest()" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 rounded-xl transition shadow-lg text-sm">
+                Submit Deletion Request
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom JavaScript File -->
+    <script src="script.js"></script>
+
+    <!-- JavaScript फ़ाइल को जोड़ा गया है -->
+    <script src="./script.js"></script>
+</body>
+</html>

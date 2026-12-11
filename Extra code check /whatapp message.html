@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f7">
+<title>Chat</title>
+
+<style>
+:root{--paper:#efe7dd;--sent:#d9fdd3;--ink:#111b21;--muted:#667781;--green:#00a884;--blue:#53bdeb}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;font-family:Roboto,Arial,sans-serif;color:var(--ink)}
+body{background:#fff}
+
+
+
+.app{height:100dvh;width:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);position:relative}
+
+
+
+.header{height:76px;flex:0 0 76px;background:#fff;display:flex;align-items:center;padding:0 12px;gap:12px;box-shadow:0 1px 2px #00000008;z-index:2}
+.back{font-size:32px;line-height:1;border:0;background:transparent;color:#1b252a;padding:0 6px;cursor:pointer}
+.avatar{width:43px;height:43px;border-radius:50%;background:#d8eee7;display:grid;place-items:center;font-size:22px;flex-shrink:0}
+.contact{flex:1;min-width:0}.contact-title{font-size:19px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.contact-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.head-action{border:0;background:transparent;color:#46545b;font-size:25px;padding:7px;cursor:pointer}
+.messages{flex:1;min-height:0;overflow-y:auto;padding:18px 12px 14px;display:flex;flex-direction:column;gap:8px;background-color:var(--paper);background-image:radial-gradient(circle at 20px 20px,#fff8 1.6px,transparent 2px),radial-gradient(circle at 62px 62px,#b8a99b26 2px,transparent 3px);background-size:80px 80px;overscroll-behavior:contain}
+.day{align-self:center;background:#fff9;border-radius:8px;padding:7px 14px;font-size:12px;color:#54656d;margin:0 0 10px;box-shadow:0 1px 1px #0000000a}
+.msg{align-self:flex-end;max-width:88%;min-width:50px;background:var(--sent);border-radius:9px 2px 9px 9px;padding:8px 9px 5px;box-shadow:0 1px 1px #00000012;font-size:16px;line-height:1.38;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.received{align-self:flex-start;background:#fff;border-radius:2px 9px 9px 9px}.msg.received .meta{color:#667781}.msg.received .ticks{display:none}.msg .ticks{color:#87949a}.msg .ticks.read{color:#34b7f1}.day{position:sticky;top:0;z-index:1}
+.msg .meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin:4px 0 0 18px;font-size:11px;color:#667781;white-space:nowrap}
+.ticks{font-size:14px;color:var(--blue);font-weight:700;letter-spacing:-2px;padding-right:2px}
+.msg a{color:#087db5;text-decoration:underline;overflow-wrap:anywhere}
+.msg .media{display:block;max-width:min(280px,70vw);max-height:320px;object-fit:contain;border-radius:6px;margin-bottom:3px}
+.filecard{display:flex;gap:10px;align-items:center;min-width:200px;max-width:280px;background:#ffffff91;border-radius:7px;padding:11px}
+.fileico{width:38px;height:42px;background:#e7eef1;border-radius:5px;display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.filename{font-size:13px;font-weight:500;overflow-wrap:anywhere}.filesize{font-size:11px;color:var(--muted);margin-top:5px}
+.msg.audio{min-width:235px}.msg audio{max-width:230px;width:100%}
+.msg.emoji-only{background:transparent;box-shadow:none;padding:0;font-size:52px;line-height:1.15;max-width:none}.msg.emoji-only .meta{font-size:11px;background:#d9fdd3;border-radius:14px;padding:3px 7px;margin-top:4px}
+.composer-area{flex-shrink:0;background:transparent;padding:7px 9px calc(8px + env(safe-area-inset-bottom));z-index:3}
+.composer-row{display:flex;align-items:flex-end;gap:7px;width:100%}
+.composer{flex:1;min-width:0;display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #e2e5e6;border-radius:28px;padding:4px 6px 4px 9px;min-height:51px;box-shadow:0 1px 2px #0000000b}
+.iconbtn{width:35px;height:40px;flex:0 0 35px;display:grid;place-items:center;border:0;background:transparent;color:#5b666c;border-radius:50%;padding:0;cursor:pointer}
+.iconbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#textInput{flex:1;min-width:0;resize:none;outline:none;border:0;background:transparent;font:16px/22px Roboto,Arial,sans-serif;padding:9px 1px 7px;min-height:40px;max-height:112px;color:var(--ink)}
+#textInput::placeholder{color:#667781}
+.sendbtn,.micbtn{width:49px;height:49px;flex:0 0 49px;border:0;border-radius:50%;display:grid;place-items:center;color:white;background:var(--green);box-shadow:0 2px 4px #0002;cursor:pointer}
+.sendbtn svg,.micbtn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.micbtn.recording{background:#d93025;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #d9302520}}
+.hidden{display:none!important}
+.picker{position:absolute;left:0;right:0;bottom:65px;height:min(390px,52dvh);background:#fff;border-top:1px solid #e5e7e8;box-shadow:0 -5px 18px #00000012;z-index:5;display:none;flex-direction:column}
+.picker.open{display:flex}
+.picker-search{height:46px;display:flex;align-items:center;padding:7px 12px;gap:10px;border-bottom:1px solid #f0f0f0}
+.picker-search span{font-size:22px;color:#667781}
+.picker-search input{flex:1;border:0;outline:0;background:#f1f3f4;border-radius:22px;padding:10px 14px;font-size:14px;min-width:0}
+.picker-tabs{height:48px;display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #e7e7e7;flex-shrink:0}
+.picker-tab{border:0;background:#fff;color:#657178;font-size:15px;font-weight:600;position:relative;cursor:pointer}
+.picker-tab.active{color:#008f76}.picker-tab.active:after{content:"";height:3px;background:#00a884;position:absolute;bottom:0;left:18%;right:18%;border-radius:3px}
+.picker-body{flex:1;min-height:0;overflow-y:auto;padding:9px 9px 14px;overscroll-behavior:contain}
+.category{font-size:12px;font-weight:600;color:#667781;padding:5px 4px 8px}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.emoji-cell{border:0;background:transparent;border-radius:8px;font-size:27px;padding:5px 0;cursor:pointer;min-width:0}
+.emoji-cell:active{background:#eaf7f3}
+.gif-panel,.sticker-panel{display:none}
+.gif-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gif-card{min-height:88px;border-radius:9px;background:linear-gradient(135deg,#f4d7e2,#d9e9ff);display:grid;place-items:center;text-align:center;font-size:13px;color:#35424a;padding:10px}
+.gif-note,.sticker-note{font-size:12px;color:#667781;line-height:1.5;padding:8px 3px}
+.sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.sticker-category{font-size:12px;font-weight:700;color:#667781;padding:8px 3px 6px;grid-column:1/-1}
+.sticker{border:0;border-radius:12px;background:#f6f7f7;font-size:36px;min-height:66px;padding:8px 0;cursor:pointer;display:grid;place-items:center}
+.sticker:active{background:#e5f5ef;transform:scale(.97)}
+.toast{position:absolute;left:50%;bottom:125px;transform:translateX(-50%);z-index:10;background:#263238;color:#fff;padding:10px 14px;border-radius:22px;font-size:12px;max-width:90%;text-align:center;display:none}
+
+/* Message actions, media preview and in-chat camera */
+.msg{position:relative;touch-action:pan-y;cursor:default}
+.msg.selected{outline:2px solid #00a884;outline-offset:1px}
+.msg-action-menu{position:fixed;z-index:30;min-width:185px;background:#fff;border-radius:12px;padding:6px;box-shadow:0 8px 28px #0003;display:none}
+.msg-action-menu.open{display:block}
+.msg-action-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;background:#fff;text-align:left;font-size:14px;color:#202b30;border-radius:7px}
+.msg-action-menu button:active{background:#f0f2f3}.msg-action-menu .danger{color:#d93025}
+.filecard{cursor:pointer}.filecard:active{background:#e7f3ee}
+.media{cursor:zoom-in}
+.overlay{position:absolute;inset:0;z-index:25;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;color:white}
+.overlay.open{display:flex}
+.preview-image{max-width:94%;max-height:78%;object-fit:contain;border-radius:5px}
+.overlay-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center}
+.round-action{border:0;border-radius:50%;width:44px;height:44px;background:#ffffff24;color:#fff;font-size:25px;display:grid;place-items:center;cursor:pointer}
+.camera-view{width:100%;height:100%;object-fit:cover;background:#111}
+.camera-bottom{position:absolute;bottom:26px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:26px;padding:12px}
+.capture-btn{width:74px;height:74px;border:5px solid #fff;border-radius:50%;background:#ffffff38;box-shadow:0 0 0 3px #ffffff55;cursor:pointer}
+.camera-small{width:48px;height:48px;border:0;border-radius:50%;background:#ffffff25;color:#fff;font-size:24px;cursor:pointer}
+.camera-hint{position:absolute;top:70px;left:15px;right:15px;text-align:center;font-size:13px;text-shadow:0 1px 3px #000}
+.confirm-row{display:flex;gap:10px;justify-content:center;padding:14px}
+.confirm-row button{border:0;border-radius:24px;padding:11px 20px;font-size:14px;cursor:pointer}
+.confirm-row .primary{background:#00a884;color:#fff}
+.voice-review-box{width:min(92%,420px);background:#fff;color:#172126;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 35px #0004}.voice-review-box h3{margin:0;font-size:18px}.voice-review-box audio{width:100%}.voice-review-actions{display:flex;gap:10px}.voice-review-actions button{flex:1;border:0;border-radius:24px;padding:12px 10px;font-size:14px;cursor:pointer}.voice-review-actions .discard{background:#f2f3f3;color:#253238}.voice-review-actions .send{background:#00a884;color:white}
+@media(max-width:480px){.msg-action-menu{min-width:175px}.overlay{position:fixed}.camera-bottom{bottom:calc(20px + env(safe-area-inset-bottom))}}
+
+@media(min-width:600px){.app{height:min(900px,100dvh);margin:auto;border-radius:10px;box-shadow:0 0 20px #00000012}.header{border-radius:10px 10px 0 0}}
+@media(max-width:370px){.header{gap:7px;padding:0 7px}.contact-title{font-size:17px}.avatar{width:39px;height:39px}.composer{gap:0;padding-left:5px;padding-right:4px}.iconbtn{width:30px;flex-basis:30px}#textInput{font-size:15px}.micbtn,.sendbtn{width:46px;height:46px;flex-basis:46px}.emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+/* Three-dot chat menu and confirmation dialogs */
+.more-menu{position:fixed;z-index:40;top:62px;right:max(10px,calc((100vw - 760px)/2 + 10px));width:245px;max-width:calc(100vw - 20px);padding:7px;background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;display:none}
+.more-menu.open{display:block}.more-menu button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:#fff;color:#202b30;text-align:left;padding:12px 11px;border-radius:8px;font-size:14px;cursor:pointer}.more-menu button:active{background:#f0f4f3}.more-menu button.danger{color:#d93025}.more-menu .menu-sep{height:1px;background:#edf0f1;margin:4px 5px}
+.dialog-shade{position:fixed;inset:0;z-index:50;background:#0007;display:none;align-items:center;justify-content:center;padding:20px}.dialog-shade.open{display:flex}.dialog-box{width:min(100%,390px);background:#fff;border-radius:16px;padding:21px;color:#182328;box-shadow:0 12px 38px #0004}.dialog-box h3{font-size:18px;margin:0 0 10px}.dialog-box p{font-size:14px;line-height:1.5;color:#607078;margin:0 0 16px}.dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.dialog-actions button{border:0;border-radius:22px;padding:10px 14px;background:#edf1f2;color:#263238;font-size:13px;cursor:pointer}.dialog-actions button.primary{background:#00a884;color:#fff}.dialog-actions button.danger{background:#d93025;color:#fff}.pinned-banner{display:none;background:#fff7d6;color:#65521c;text-align:center;font-size:12px;padding:6px}.pinned-banner.show{display:block}
+
+/*-- back artow btn --*/
+.rcBackArrow {
+  width: 30px;
+  height: 30px;
+  display: block;
+  color: #222;
+}
+
+
+/* RED CHILLI - chat ke andar popup  Larger Message  */
+.msg-action-menu {
+  width: 260px !important;
+  min-width: 260px !important;
+  max-width: calc(100vw - 16px) !important;
+  padding: 14px !important;
+}
+
+.msg-action-menu button {
+  min-height: 58px !important;
+  padding: 16px !important;
+  font-size: 17px !important;
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    
+<svg class="rcBackArrow"
+     viewBox="0 0 24 24"
+     fill="none"
+     xmlns="http://www.w3.org/2000/svg"
+     aria-hidden="true">
+  <path d="M19 12H5M5 12L12 5M5 12L12 19"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>
+
+    <div class="avatar" id="contactAvatar" aria-hidden="true">🙂</div>
+    
+<div class="contact">
+  <div class="contact-title" id="contactTitle">Chat</div>
+  <div class="contact-sub" id="contactSub">Message</div>
+</div>
+
+
+    <button class="head-action" aria-label="More options" id="moreBtn">⋮</button>
+  </header>
+
+  <div class="pinned-banner" id="pinnedBanner">📌 Chat pinned</div>
+  <section class="messages" id="messages" aria-live="polite">
+    <div class="day">TODAY</div>
+  </section>
+
+  <div class="picker" id="picker">
+    <div class="picker-search"><span>⌕</span><input id="pickerSearch" placeholder="Search emoji" aria-label="Search emojis"></div>
+    <div class="picker-tabs">
+      <button class="picker-tab active" data-tab="emoji">☺ Emoji</button>
+      <button class="picker-tab" data-tab="gif">GIF</button>
+      <button class="picker-tab" data-tab="sticker">▢ Stickers</button>
+    </div>
+    <div class="picker-body" id="emojiBody">
+      <div id="emojiContent"></div>
+    </div>
+    <div class="picker-body gif-panel" id="gifBody">
+      <div class="gif-grid">
+        <button class="gif-card" data-gif="😂">😂<br>LOL</button><button class="gif-card" data-gif="😍">😍<br>Love</button>
+        <button class="gif-card" data-gif="👏">👏<br>Well done</button><button class="gif-card" data-gif="🥹">🥹<br>Emotional</button>
+        <button class="gif-card" data-gif="🔥">🔥<br>Fire</button><button class="gif-card" data-gif="🎉">🎉<br>Celebration</button>
+      </div>
+      <p class="gif-note">यह demo GIF panel है। असली animated GIF खोजने और भेजने के लिए GIF provider/API जोड़ना होगा।</p>
+    </div>
+    <div class="picker-body sticker-panel" id="stickerBody">
+      <div class="sticker-grid" id="stickerGrid"></div>
+      <p class="sticker-note">स्टिकर पर टैप करके चैट में भेजें। असली WhatsApp sticker packs अलग से जोड़ने होंगे।</p>
+    </div>
+  </div>
+
+  <div class="composer-area">
+    <div class="composer-row">
+      <div class="composer">
+        <button class="iconbtn" id="emojiBtn" aria-label="Emoji, GIF and stickers" title="Emoji, GIF and stickers">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M8 14s1.4 2 4 2 4-2 4-2M9 9h.01M15 9h.01"></path></svg>
+        </button>
+        <textarea id="textInput" rows="1" placeholder="Message" aria-label="Message"></textarea>
+        <button class="iconbtn" id="attachBtn" aria-label="Attach document" title="Attach document">
+          <svg viewBox="0 0 24 24"><path d="m8 12.5 7.2-7.2a4 4 0 0 1 5.6 5.6l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"></path></svg>
+        </button>
+        <button class="iconbtn" id="cameraBtn" aria-label="Choose photo or take photo" title="Photo / Camera">
+          <svg viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+        </button>
+      </div>
+      <button class="sendbtn hidden" id="sendBtn" aria-label="Send message" title="Send">
+        <svg viewBox="0 0 24 24"><path d="M22 2 11 13"></path><path d="m22 2-7 20-4-9-9-4Z"></path></svg>
+      </button>
+      <button class="micbtn" id="micBtn" aria-label="Record voice message" title="Record voice">
+        <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="more-menu" id="moreMenu" role="menu" aria-label="Chat options">
+    <button data-more="search">🔎 <span>Search</span></button>
+    <button data-more="mute">🔕 <span id="muteMenuLabel">Mute notifications</span></button>
+    <button data-more="pin">📌 <span id="pinMenuLabel">Pin chat</span></button>
+    <button data-more="archive">🗃️ <span id="archiveMenuLabel">Archive chat</span></button>
+    <div class="menu-sep"></div>
+    <button data-more="clear">🧹 <span>Clear chat</span></button>
+    <button data-more="delete" class="danger">🗑️ <span>Delete chat</span></button>
+    <div class="menu-sep"></div>
+    <button data-more="block" class="danger">🚫 <span id="blockMenuLabel">Block user</span></button>
+    <button data-more="report" class="danger">⚑ <span>Report user</span></button>
+  </div>
+  <div class="dialog-shade" id="chatDialogShade" role="dialog" aria-modal="true" aria-labelledby="chatDialogTitle">
+    <div class="dialog-box"><h3 id="chatDialogTitle">Confirm</h3><p id="chatDialogText"></p><div class="dialog-actions" id="chatDialogActions"></div></div>
+  </div>
+
+  <div class="msg-action-menu" id="msgActionMenu" role="menu">
+    <button data-action="reply">↩️ <span>Reply</span></button>
+    <button data-action="copy">📋 <span>Copy</span></button>
+    <button data-action="share">↗️ <span>Share / Forward</span></button>
+    <button data-action="delete" class="danger">🗑️ <span>Delete message</span></button>
+  </div>
+  <div class="overlay" id="mediaOverlay" aria-label="Media preview">
+    <div class="overlay-top"><button class="round-action" id="closeMedia" aria-label="Close">×</button><button class="round-action" id="shareMedia" aria-label="Share">↗</button></div>
+    <img class="preview-image" id="previewImage" alt="Image preview">
+  </div>
+  <div class="overlay" id="cameraOverlay" aria-label="Camera">
+    <video class="camera-view" id="cameraVideo" autoplay playsinline muted></video>
+    <div class="overlay-top"><button class="round-action" id="closeCamera" aria-label="Close camera">×</button><button class="round-action" id="flipCamera" aria-label="Switch camera">🔄</button></div>
+    <div class="camera-hint" id="cameraHint">Camera · Photo</div>
+    <div class="camera-bottom"><button class="camera-small" id="openGallery" aria-label="Choose from gallery">▧</button><button class="capture-btn" id="capturePhoto" aria-label="Take photo"></button><button class="camera-small" id="cameraHelp" aria-label="Camera help">ⓘ</button></div>
+  </div>
+  <div class="overlay" id="voiceReviewOverlay" aria-label="Review voice message">
+    <div class="voice-review-box"><h3>🎙️ Voice message review</h3><p style="margin:0;color:#667781;font-size:13px">भेजने से पहले अपनी रिकॉर्डिंग सुन लें।</p><audio id="voiceReviewAudio" controls></audio><div class="voice-review-actions"><button class="discard" id="discardVoice">🗑️ फिर से करें</button><button class="send" id="sendVoice">➤ Send</button></div></div>
+  </div>
+  <input type="file" id="docInput" class="hidden" multiple accept="*/*">
+  <input type="file" id="photoInput" class="hidden" multiple accept="image/*,video/*">
+  <input type="file" id="cameraInput" class="hidden" accept="image/*" capture="environment">
+  <canvas id="captureCanvas" class="hidden"></canvas>
+</main>
+
+
+
+
+<!---- Js code --->
+<script>
+const $=id=>document.getElementById(id);
+const messages=$('messages'), input=$('textInput'), picker=$('picker');
+const CHAT_STORE='redchilli_chat_messages_v1';
+let chatDB=null, restoringChat=false;
+function openChatDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){resolve(null);return}const req=indexedDB.open('RedChilliChatDB',1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('messages'))db.createObjectStore('messages',{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>{chatDB=req.result;resolve(chatDB)};req.onerror=()=>resolve(null)})}
+
+
+function storeChatRecord(record)
+{if(restoringChat)return;
+const savedRecord = { ...record, profileKey: chatProfileKey };
+
+if(chatDB){try{chatDB.transaction('messages','readwrite').objectStore('messages').add(savedRecord)}catch(e){console.warn('Could not save chat message',e)}}else{try{const all=JSON.parse(localStorage.getItem(CHAT_STORE)||'[]');all.push({...savedRecord,file:null});localStorage.setItem(CHAT_STORE,JSON.stringify(all.slice(-150)))}catch(e){toast('इस ब्राउज़र में चैट सेव करने की जगह कम है।')}}}
+
+function readChatRecords() {
+return new Promise(resolve => {
+if (chatDB) {
+const req = chatDB.transaction('messages', 'readonly')
+.objectStore('messages').getAll();
+
+  req.onsuccess = () => {
+    const records = req.result || [];
+    resolve(records.filter(record => record.profileKey === chatProfileKey));
+  };
+
+  req.onerror = () => resolve([]);
+} else {
+  try {
+    const records = JSON.parse(localStorage.getItem(CHAT_STORE) || '[]');
+    resolve(records.filter(record => record.profileKey === chatProfileKey));
+  } catch (e) {
+    resolve([]);
+  }
+}
+
+});
+}
+
+
+
+function dateKey(d){const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
+function dateLabel(d){const x=new Date(d),now=new Date();if(dateKey(x)===dateKey(now))return 'आज';const y=new Date(now);y.setDate(y.getDate()-1);if(dateKey(x)===dateKey(y))return 'कल';return x.toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'})}
+let lastRenderedDay='';
+function ensureDayDivider(date){const key=dateKey(date);if(key!==lastRenderedDay){const sep=document.createElement('div');sep.className='day';sep.textContent=dateLabel(date);sep.dataset.day=key;messages.appendChild(sep);lastRenderedDay=key}}
+const allEmojis=[
+ ['Frequently used','😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡 🤫 🫠 🤥 😶 🫥 😐 🫤 😑 🫨 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 👻 💀 ☠️ 👽 👾 🤖 💩'],
+ ['Gestures & people','👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👨 👩 🧔 👱 👴 👵 🧑‍🎓 🧑‍💻 🧑‍🍳 🧑‍🎤 🧑‍🚀 🧑‍⚕️ 🧑‍🏫 🕵️ 💃 🕺 🧘 🏃 🚶'],
+ ['Animals & nature','🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🪱 🦋 🐌 🐞 🐜 🪰 🪲 🕷️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🦈 🐊 🐅 🐆 🦓 🦍 🦧 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐈 🐓 🦃 🦚 🦜 🦢 🪿 🐇 🦝 🦨 🦡 🦫 🦦 🦥 🐁 🐀 🐿️ 🦔 🌵 🎄 🌲 🌳 🌴 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🪺 🌾 🌷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 💫 ⭐ 🌟 ✨ ☄️ 💥 🔥 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ ❄️ ☃️ ⛄ 🌬️ 💨 💧 💦 ☔'],
+ ['Food & drink','🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🫒 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🍄 🥜 🫘 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🦪 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕ 🫖 🍵 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🧃 🧋 🥤 🧊'],
+ ['Activities & travel','⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🪂 🏋️ 🤼 🤸 ⛹️ 🤺 🏇 🧘 🏄 🏊 🤽 🚣 🧗 🚵 🚴 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🤹 🎭 🩰 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🪘 🎷 🎺 🪗 🎸 🪕 🎻 🪈 🎲 ♟️ 🎯 🎳 🎮 🕹️ 🧩 🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🛵 🏍️ 🚲 🛴 🚏 🛣️ 🛤️ 🚦 🚥 ⛽ 🚧 ⚓ 🛟 ⛵ 🚤 🛳️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸'],
+ ['Objects & symbols','⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽️ 🎞️ 📞 ☎️ 📟 📠 🔋 🪫 🔌 💡 🔦 🕯️ 🪔 🧯 🛢️ 💸 💵 💴 💶 💷 🪙 💰 💳 💎 ⚖️ 🪜 🧰 🔧 🔨 ⚒️ 🛠️ ⛏️ 🪚 🔩 ⚙️ 🪤 🧱 ⛓️ 🧲 🔫 💣 🧨 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🪦 ⚱️ 🏺 🔮 📿 🧿 🪬 💈 ⚗️ 🔭 🔬 🕳️ 🩹 🩺 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🪠 🧺 🧻 🚽 🚿 🛁 🛀 🧼 🪥 🪒 🧽 🪣 🧴 🛎️ 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🛌 🧸 🪆 🖼️ 🪞 🪟 🛍️ 🛒 🎁 🎈 🎏 🎀 🪄 🪅 🎊 🎉 🎎 🏮 🎐 🧧 ✉️ 📩 📨 📧 💌 📥 📤 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 📋 📁 📂 🗂️ 🗃️ 🗄️ 📅 📆 🗒️ 🗓️ 📇 🗑️ 📌 📍 📎 🖇️ 📏 📐 ✂️ 🗃️ 🔒 🔓 🔏 🔐 🔑 🔨 🛡️ ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 🩷 🩵 🩶 💔 ❣️💕 💞 💓 💗 💖 💘 💝 💟 ☮️ ✝️ ☪️ 🕉️ ☸️ ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ 🆔 ⚛️ 🉑 ☢️ ☣️ 📴 📳 🈶 🈚 🈸 🈺 🈷️ ✴️ 🆚 💮 🉐 ㊙️ ㊗️ 🈴 🈵 🈹 🈲 🅰️ 🅱️ 🆎 🆑 🅾️ 🆘 ❌ ⭕ 🛑 ⛔ 📛 🚫 💯 💢 ♨️ 🚷 🚯 🚳 🚱 🔞 📵 🚭 ❗ ❕ ❓ ❔ ‼️ ⁉️ 🔅 🔆〽️ ⚠️ 🚸 🔱 ⚜️ 🔰 ♻️ ✅ ☑️ ✔️ ❎ ➕ ➖ ➗ ✖️ 💲 💱 ™️ ©️ ®️ 〰️ ➰ ➿ 🔚 🔙 🔛 🔝 🔜 ✔️']
+];
+const emojiContent=$('emojiContent');
+function renderEmojiGroups(filter=''){
+ emojiContent.innerHTML='';
+ allEmojis.forEach(([label,str])=>{
+  const items=str.split(/\s+/).filter(Boolean).filter(e=>!filter||e.includes(filter)||label.toLowerCase().includes(filter.toLowerCase()));
+  if(!items.length)return;
+  const section=document.createElement('div');section.className='category';section.textContent=label;
+  const grid=document.createElement('div');grid.className='emoji-grid';
+  items.forEach(e=>{const b=document.createElement('button');b.className='emoji-cell';b.type='button';b.textContent=e;b.title=e;b.onclick=()=>insertEmoji(e);grid.appendChild(b)});
+  emojiContent.append(section,grid);
+ });
+}
+renderEmojiGroups();
+function insertEmoji(e){insertAtCursor(input,e);input.focus();setPicker(false)}
+function insertAtCursor(el,text){const s=el.selectionStart??el.value.length, end=el.selectionEnd??s;el.value=el.value.slice(0,s)+text+el.value.slice(end);el.selectionStart=el.selectionEnd=s+text.length;el.dispatchEvent(new Event('input',{bubbles:true}))}
+let activePickerTab='emoji';
+$('pickerSearch').addEventListener('input',e=>{const q=e.target.value.trim();if(activePickerTab==='emoji')renderEmojiGroups(q);else if(activePickerTab==='sticker')renderStickerGroups(q);});
+$('emojiBtn').onclick=()=>{picker.classList.toggle('open');if(picker.classList.contains('open')){switchTab('emoji');$('pickerSearch').focus()}};
+function setPicker(open){picker.classList.toggle('open',open)}
+function switchTab(tab){
+ activePickerTab=tab;
+ $('pickerSearch').value='';
+ if(tab==='emoji')renderEmojiGroups('');
+ if(tab==='sticker')renderStickerGroups('');
+ document.querySelectorAll('.picker-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ $('emojiBody').style.display=tab==='emoji'?'block':'none';
+ $('gifBody').style.display=tab==='gif'?'block':'none';
+ $('stickerBody').style.display=tab==='sticker'?'block':'none';
+ $('pickerSearch').placeholder=tab==='emoji'?'Search emoji':tab==='gif'?'Search GIF':'Search stickers';
+}
+document.querySelectorAll('.picker-tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+// Sticker section: reuses the local emoji catalog, so no external sticker service or downloads are needed.
+// Tap any item to send it as a large sticker-style message.
+function renderStickerGroups(filter=''){
+ const grid=$('stickerGrid');grid.innerHTML='';
+ const q=filter.toLocaleLowerCase();
+ allEmojis.forEach(([label,str])=>{
+  const all=str.split(/\s+/).filter(Boolean);
+  const categoryMatches=q && label.toLocaleLowerCase().includes(q);
+  const items=all.filter(e=>!q||categoryMatches||e.includes(filter));
+  if(!items.length)return;
+  const heading=document.createElement('div');heading.className='sticker-category';heading.textContent=label;grid.appendChild(heading);
+  items.forEach(e=>{const b=document.createElement('button');b.type='button';b.className='sticker';b.textContent=e;b.title='Send '+e;b.setAttribute('aria-label','Send sticker '+e);b.onclick=()=>{addMessage(e,null,'sticker');setPicker(false)};grid.appendChild(b)});
+ });
+ if(!grid.children.length){const empty=document.createElement('p');empty.className='sticker-note';empty.textContent='इस खोज से कोई स्टिकर नहीं मिला। दूसरा emoji या category खोजें।';grid.appendChild(empty)}
+}
+renderStickerGroups();
+document.querySelectorAll('[data-gif]').forEach(b=>b.onclick=()=>{addMessage(b.dataset.gif+'  (GIF demo)',null,'text');setPicker(false)});
+function toast(s){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2400)}
+function timeNow(){return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+function fmtBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(1)+' MB'}
+function linkify(text,container){
+ const re=/((https?:\/\/|www\.)[^\s<]+)/gi;let last=0,m;
+ while((m=re.exec(text))!==null){container.append(document.createTextNode(text.slice(last,m.index)));let raw=m[0],url=raw.startsWith('www.')?'https://'+raw:raw;const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=raw;container.appendChild(a);last=re.lastIndex}
+ container.append(document.createTextNode(text.slice(last)));
+}
+function isOnlyEmoji(text){const clean=text.replace(/[\s\uFE0F\u200D]/g,'');if(!clean)return false;try{return /^[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji}\u{1F1E6}-\u{1F1FF}]+$/u.test(clean)&&!/[0-9#*]/.test(clean)}catch(e){return false}}
+
+
+function addMessage(text='',file=null,kind='text',opts={}){
+ const stamp=opts.timestamp||new Date().toISOString(), direction=opts.direction||'sent', status=opts.status||'sent';
+ ensureDayDivider(stamp);
+ const b=document.createElement('div');b.className='msg'+(direction==='received'?' received':'');b.dataset.kind=kind;b.dataset.timestamp=stamp;b.dataset.direction=direction;b.dataset.status=status;
+ if(kind==='sticker'||(!file&&isOnlyEmoji(text)))b.classList.add('emoji-only');
+ if(file){
+  const url=file instanceof Blob?URL.createObjectURL(file):'';b.dataset.fileUrl=url;b.dataset.fileName=file.name||'file';b.dataset.fileType=file.type||'application/octet-stream';
+  if(kind==='image' && file.type.startsWith('image/')){
+   const img=document.createElement('img');img.className='media';img.alt=file.name||'Photo';img.src=url;img.addEventListener('click',()=>openMedia(url,file.name||'Photo',b));b.appendChild(img);
+  }else if(kind==='image' && file.type.startsWith('video/')){
+   const video=document.createElement('video');video.className='media';video.src=url;video.controls=true;video.playsInline=true;b.appendChild(video);
+  }else if(kind==='audio'||file.type.startsWith('audio/')){
+   b.classList.add('audio');const audio=document.createElement('audio');audio.controls=true;audio.src=url;b.appendChild(audio);
+  }else{
+   // Files selected via Attach always stay as file cards, even if the file is JPG/PNG/WebP.
+   const card=document.createElement('div');card.className='filecard';card.setAttribute('role','button');card.tabIndex=0;
+   const ext=(file.name.split('.').pop()||'FILE').toUpperCase();const ico=document.createElement('div');ico.className='fileico';ico.textContent=ext==='PDF'?'📕':(['JPG','JPEG','PNG','WEBP','GIF','BMP','SVG'].includes(ext)?'🖼️':(['MP4','MOV','WEBM','AVI'].includes(ext)?'🎬':(['MP3','WAV','M4A','OGG'].includes(ext)?'🎵':'📄')));
+   const info=document.createElement('div');info.style.minWidth='0';const name=document.createElement('div');name.className='filename';name.textContent=file.name||'File';const size=document.createElement('div');size.className='filesize';size.textContent=ext+' · '+fmtBytes(file.size);info.append(name,size);card.append(ico,info);
+   const openFile=()=>openOriginalFile(url,file.name||'file',file.type||'application/octet-stream');card.addEventListener('click',openFile);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openFile()}});b.appendChild(card);
+  }
+ }
+ if(text){const body=document.createElement('div');linkify(text,body);b.appendChild(body)}
+ const meta=document.createElement('div');meta.className='meta';const tm=document.createElement('span');tm.textContent=new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});const ticks=document.createElement('span');ticks.className='ticks';if(direction==='sent'){ticks.textContent=status==='sent'?'✓': '✓✓';if(status==='read')ticks.classList.add('read');ticks.title=status==='read'?'पढ़ लिया (डेमो)':status==='delivered'?'डिलीवर (डेमो)':'भेज दिया (डेमो)';ticks.style.cursor='pointer';ticks.addEventListener('click',()=>{const states=['sent','delivered','read'];const next=states[(states.indexOf(b.dataset.status)+1)%states.length];b.dataset.status=next;ticks.textContent=next==='sent'?'✓':'✓✓';ticks.classList.toggle('read',next==='read');ticks.title=next==='read'?'पढ़ लिया (डेमो)':next==='delivered'?'डिलीवर (डेमो)':'भेज दिया (डेमो)';updateStoredStatus(b.dataset.timestamp,next)})}meta.append(tm,ticks);b.appendChild(meta);messages.appendChild(b);messages.scrollTop=messages.scrollHeight;wireMessageActions(b);if(!opts.noSave){storeChatRecord({text,file:file||null,kind,timestamp:stamp,direction,status})}return b;
+}
+
+
+function updateStoredStatus(timestamp,status){if(chatDB){chatDB.transaction('messages','readwrite').objectStore('messages').getAll().onsuccess=function(e){const tx=chatDB.transaction('messages','readwrite'),st=tx.objectStore('messages');(e.target.result||[]).filter(r=>r.timestamp===timestamp).forEach(r=>{r.status=status;st.put(r)})}}else{try{const a=JSON.parse(localStorage.getItem(CHAT_STORE)||'[]');a.forEach(r=>{if(r.timestamp===timestamp)r.status=status});localStorage.setItem(CHAT_STORE,JSON.stringify(a))}catch(e){}}}
+async function restoreChat(){await openChatDB();const records=await readChatRecords();records.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));restoringChat=true;messages.innerHTML='';lastRenderedDay='';for(const r of records){try{addMessage(r.text||'',r.file||null,r.kind||'text',{timestamp:r.timestamp,direction:r.direction||'sent',status:r.status||'sent',noSave:true})}catch(e){console.warn('Could not restore a chat message',e)}}restoringChat=false;messages.scrollTop=messages.scrollHeight}
+// For backend integration later: render a received message on the left in a white bubble.
+function addIncomingMessage(text='',file=null,kind='text',timestamp=new Date().toISOString()){return addMessage(text,file,kind,{timestamp,direction:'received',status:'received'})}
+window.addIncomingMessage=addIncomingMessage;
+function openOriginalFile(url,name,type){
+ // Keep the original format. Formats supported by the browser open in a new tab;
+ // unsupported formats (e.g. DOC/DOCX on most phones) are handled by the browser download/viewer.
+ const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+ if(type==='text/plain'||type==='text/html'||type==='text/csv'||type==='application/json'||type.startsWith('image/')||type.startsWith('video/')||type.startsWith('audio/')||type==='application/pdf'){
+   a.removeAttribute('download');
+ }else{a.download=name;}
+ document.body.appendChild(a);a.click();a.remove();
+}
+function openMedia(url,name,msg){$('previewImage').src=url;$('mediaOverlay').classList.add('open');$('mediaOverlay').dataset.url=url;$('mediaOverlay').dataset.name=name;$('mediaOverlay').dataset.message=msg?'yes':''}
+$('closeMedia').onclick=()=>{$('mediaOverlay').classList.remove('open');$('previewImage').src=''};
+$('mediaOverlay').addEventListener('click',e=>{if(e.target===$('mediaOverlay'))$('closeMedia').click()});
+$('shareMedia').onclick=async()=>{const url=$('mediaOverlay').dataset.url;try{if(navigator.share){await navigator.share({title:$('mediaOverlay').dataset.name||'Media',url})}else{await navigator.clipboard.writeText(url);toast('फाइल लिंक कॉपी हुआ (यह लिंक इसी डिवाइस के लिए है)।')}}catch(e){}}
+
+
+
+async function deleteStoredMessage(msg) {
+    const timestamp = msg.dataset.timestamp;
+
+    // IndexedDB से मैसेज हटाएँ
+    if (chatDB) {
+        try {
+            const tx = chatDB.transaction('messages', 'readwrite');
+            const store = tx.objectStore('messages');
+            const request = store.openCursor();
+
+            request.onsuccess = () => {
+                const cursor = request.result;
+
+                if (!cursor) return;
+
+                const record = cursor.value;
+
+                if (
+                    String(record.timestamp) === String(timestamp) &&
+                    record.profileKey === chatProfileKey
+                ) {
+                    cursor.delete();
+                }
+
+                cursor.continue();
+            };
+
+            tx.onerror = () => {
+                console.error('IndexedDB delete failed:', tx.error);
+            };
+
+        } catch (e) {
+            console.error('Delete error:', e);
+        }
+    } else {
+        // LocalStorage से मैसेज हटाएँ
+        try {
+            const records = JSON.parse(
+                localStorage.getItem(CHAT_STORE) || '[]'
+            );
+
+            const updated = records.filter(record =>
+                !(
+                    String(record.timestamp) === String(timestamp) &&
+                    record.profileKey === chatProfileKey
+                )
+            );
+
+            localStorage.setItem(
+                CHAT_STORE,
+                JSON.stringify(updated)
+            );
+
+        } catch (e) {
+            console.error('LocalStorage delete error:', e);
+        }
+    }
+
+    // File URL साफ करें
+    if (msg.dataset.fileUrl) {
+        URL.revokeObjectURL(msg.dataset.fileUrl);
+    }
+
+    // मैसेज हटाएँ
+    const day = msg.previousElementSibling;
+    msg.remove();
+
+    // खाली तारीख Divider हटाएँ
+    if (
+        day?.classList.contains('day') &&
+        !day.nextElementSibling?.classList.contains('msg')
+    ) {
+        day.remove();
+    }
+
+    toast('मैसेज डिलीट कर दिया गया।');
+}
+
+
+
+function wireMessageActions(msg){
+ let timer=null,started=false;
+ const start=e=>{if(e.target.closest('a,button,audio,video,.filecard') && e.type!=='contextmenu')return;started=false;timer=setTimeout(()=>{started=true;showMessageMenu(msg,e);},520)};
+ const cancel=()=>{if(timer)clearTimeout(timer);timer=null};
+ msg.addEventListener('touchstart',start,{passive:true});msg.addEventListener('touchend',cancel);msg.addEventListener('touchmove',cancel,{passive:true});
+ msg.addEventListener('mousedown',start);msg.addEventListener('mouseup',cancel);msg.addEventListener('mouseleave',cancel);
+ msg.addEventListener('contextmenu',e=>{e.preventDefault();showMessageMenu(msg,e)});
+}
+let activeMessage=null;
+function showMessageMenu(msg,e){activeMessage=msg;document.querySelectorAll('.msg.selected').forEach(x=>x.classList.remove('selected'));msg.classList.add('selected');const menu=$('msgActionMenu');menu.classList.add('open');let x=e.clientX||window.innerWidth/2,y=e.clientY||window.innerHeight/2;if(e.changedTouches&&e.changedTouches[0]){x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY}menu.style.left=Math.max(8,Math.min(x,window.innerWidth-195))+'px';menu.style.top=Math.max(8,Math.min(y,window.innerHeight-205))+'px';}
+function closeMessageMenu(){$('msgActionMenu').classList.remove('open');if(activeMessage)activeMessage.classList.remove('selected');activeMessage=null}
+$('msgActionMenu').addEventListener('click',async e=>{const btn=e.target.closest('button[data-action]');if(!btn||!activeMessage)return;const msg=activeMessage,action=btn.dataset.action;const txt=Array.from(msg.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim()||msg.innerText.replace(/\n?\d{1,2}:\d{2}\s*✓✓?$/,'').trim();
+ 
+ 
+ 
+ //--- chat ke kisi dta message ko delete karne par hamesa ke liye delete hone wala js--->
+ if (action === 'delete') {
+    await deleteStoredMessage(msg);
+    closeMessageMenu();
+    return;
+}
+ 
+ if(action==='copy'){try{await navigator.clipboard.writeText(txt||msg.dataset.fileName||'');toast('कॉपी हो गया।')}catch(e){toast('कॉपी करने के लिए ब्राउज़र अनुमति चाहिए।')}}
+ if(action==='reply'){input.value=(msg.dataset.fileName?'📎 '+msg.dataset.fileName:txt).slice(0,500)+'\n';input.focus();resizeInput();syncSendButton()}
+ if(action==='share'){const url=msg.dataset.fileUrl;try{if(navigator.share&&url&&msg.dataset.fileName){const file=await fetch(url).then(r=>r.blob()).then(blob=>new File([blob],msg.dataset.fileName,{type:msg.dataset.fileType}));if(!navigator.canShare||navigator.canShare({files:[file]}))await navigator.share({files:[file],title:msg.dataset.fileName});else await navigator.share({text:txt||msg.dataset.fileName})}else if(navigator.share){await navigator.share({text:txt||msg.dataset.fileName||msg.innerText})}else{await navigator.clipboard.writeText(txt||url||msg.dataset.fileName||'');toast('शेयर सपोर्ट नहीं है — कंटेंट कॉपी किया।')}}catch(err){if(err.name!=='AbortError')toast('इस ब्राउज़र में शेयर उपलब्ध नहीं है।')}}
+ closeMessageMenu();
+});
+document.addEventListener('click',e=>{if(!$('msgActionMenu').contains(e.target)&&!e.target.closest('.msg'))closeMessageMenu()});
+function sendText(){const v=input.value.trim();if(!v)return;addMessage(v);input.value='';resizeInput();syncSendButton();setPicker(false)}
+function resizeInput(){input.style.height='40px';input.style.height=Math.min(input.scrollHeight,112)+'px'}
+function syncSendButton(){const has=input.value.trim().length>0;$('sendBtn').classList.toggle('hidden',!has);$('micBtn').classList.toggle('hidden',has)}
+input.addEventListener('input',()=>{resizeInput();syncSendButton()});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendText()}});
+$('sendBtn').onclick=sendText;
+$('attachBtn').onclick=()=>$('docInput').click();
+$('cameraBtn').onclick=()=>openCamera();
+$('docInput').onchange=e=>{Array.from(e.target.files||[]).forEach(f=>addMessage('',f,'file'));e.target.value=''};
+$('photoInput').onchange=e=>{const files=Array.from(e.target.files||[]);if(files.length){files.forEach(f=>{if(f.type.startsWith('image/')||f.type.startsWith('video/'))addMessage('',f,'image');else addMessage('',f,'file')});if($('cameraOverlay').classList.contains('open'))closeCamera();}e.target.value=''};
+$('cameraInput').onchange=e=>{Array.from(e.target.files||[]).filter(f=>f.type.startsWith('image/')).forEach(f=>addMessage('',f,'image'));e.target.value=''};
+let cameraStream=null,cameraFacing='environment';
+async function openCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){toast('कैमरा खोलने के लिए इस पेज को HTTPS/localhost पर चलाएँ।');$('cameraInput').click();return}
+ $('cameraOverlay').classList.add('open');try{await startCamera()}catch(err){$('cameraOverlay').classList.remove('open');toast('कैमरा अनुमति नहीं मिली। गैलरी से फोटो चुनें।');$('photoInput').click()}
+}
+async function startCamera(){if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing}},audio:false});$('cameraVideo').srcObject=cameraStream;await $('cameraVideo').play().catch(()=>{});}
+function closeCamera(){if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;$('cameraVideo').srcObject=null;$('cameraOverlay').classList.remove('open')}
+$('closeCamera').onclick=closeCamera;
+$('flipCamera').onclick=async()=>{cameraFacing=cameraFacing==='environment'?'user':'environment';try{await startCamera()}catch(e){cameraFacing=cameraFacing==='environment'?'user':'environment';toast('यह कैमरा उपलब्ध नहीं है।')}};
+$('openGallery').onclick=()=>{$('photoInput').click()};
+$('cameraHelp').onclick=()=>toast('बीच का बटन फोटो लेगा; बाएँ से गैलरी और ऊपर से कैमरा बदलें।');
+$('capturePhoto').onclick=()=>{const v=$('cameraVideo'),c=$('captureCanvas');if(!v.videoWidth){toast('कैमरा तैयार हो रहा है, एक पल रुकें।');return}c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(blob=>{if(blob){const f=new File([blob],'Photo-'+Date.now()+'.jpg',{type:'image/jpeg'});addMessage('',f,'image');closeCamera()}},'image/jpeg',.92)};
+
+// Three-dot options: local UI actions work in this prototype; account-wide actions need backend integration.
+const MORE_STATE_KEY = 'redchilli_chat_more_state_v1_' + (
+  new URLSearchParams(window.location.search).get('userId')
+    ? new URLSearchParams(window.location.search).get('userId').toLowerCase().trim()
+    : (
+        (new URLSearchParams(window.location.search).get('name') || 'Chat') + '_' +
+        (new URLSearchParams(window.location.search).get('age') || '')
+      ).toLowerCase().trim()
+);
+
+
+
+let moreState={muted:false,pinned:false,archived:false,blocked:false};
+try{moreState={...moreState,...JSON.parse(localStorage.getItem(MORE_STATE_KEY)||'{}')}}catch(e){}
+
+
+
+function saveMoreState(){try{localStorage.setItem(MORE_STATE_KEY,JSON.stringify(moreState))}catch(e){}}
+function syncMoreStateUI(){ $('muteMenuLabel').textContent=moreState.muted?'Unmute notifications':'Mute notifications';$('pinMenuLabel').textContent=moreState.pinned?'Unpin chat':'Pin chat';$('archiveMenuLabel').textContent=moreState.archived?'Unarchive chat':'Archive chat';$('blockMenuLabel').textContent=moreState.blocked?'Unblock user':'Block user';$('pinnedBanner').classList.toggle('show',moreState.pinned);$('contactSub').textContent=moreState.muted?'Notifications muted':(moreState.archived?'Chat archived':'Message'); }
+syncMoreStateUI();
+function closeMoreMenu(){$('moreMenu').classList.remove('open')}
+function showChatDialog(title,description,buttons){$('chatDialogTitle').textContent=title;$('chatDialogText').textContent=description;const area=$('chatDialogActions');area.innerHTML='';buttons.forEach(item=>{const b=document.createElement('button');b.textContent=item.label;if(item.className)b.className=item.className;b.onclick=()=>{closeChatDialog();item.onClick&&item.onClick()};area.appendChild(b)});$('chatDialogShade').classList.add('open')}
+function closeChatDialog(){$('chatDialogShade').classList.remove('open')}
+
+
+
+async function clearLocalChat() {
+messages.querySelectorAll('.msg').forEach(m => {
+if (m.dataset.fileUrl) {
+try { URL.revokeObjectURL(m.dataset.fileUrl); } catch (e) {}
+}
+m.remove();
+});
+
+messages.querySelectorAll('.day').forEach(d => d.remove());
+lastRenderedDay = '';
+
+if (chatDB) {
+try {
+const tx = chatDB.transaction('messages', 'readwrite');
+const store = tx.objectStore('messages');
+const req = store.openCursor();
+
+  req.onsuccess = () => {
+    const cursor = req.result;
+    if (!cursor) return;
+
+    if (cursor.value.profileKey === chatProfileKey) {
+      cursor.delete();
+    }
+
+    cursor.continue();
+  };
+} catch (e) {
+  console.warn('Could not clear this chat', e);
+}
+
+}
+
+try {
+const all = JSON.parse(localStorage.getItem(CHAT_STORE) || '[]');
+const remaining = all.filter(
+record => record.profileKey !== chatProfileKey
+);
+localStorage.setItem(CHAT_STORE, JSON.stringify(remaining));
+} catch (e) {
+console.warn('Could not clear local chat', e);
+}
+}
+
+
+
+function doSearchChat(){const q=window.prompt('चैट में क्या खोजना है?');if(q===null||!q.trim())return;const needle=q.trim().toLocaleLowerCase();const found=Array.from(messages.querySelectorAll('.msg')).find(m=>(m.innerText||'').toLocaleLowerCase().includes(needle));if(found){found.scrollIntoView({behavior:'smooth',block:'center'});found.classList.add('selected');setTimeout(()=>found.classList.remove('selected'),1800)}else toast('इस चैट में यह संदेश नहीं मिला।')}
+$('moreBtn').onclick=e=>{e.stopPropagation();$('moreMenu').classList.toggle('open')};
+$('moreMenu').addEventListener('click',e=>{const b=e.target.closest('button[data-more]');if(!b)return;const action=b.dataset.more;closeMoreMenu();
+ if(action==='search'){doSearchChat();return}
+ if(action==='mute'){moreState.muted=!moreState.muted;saveMoreState();syncMoreStateUI();toast(moreState.muted?'इस चैट के नोटिफिकेशन म्यूट हैं।':'नोटिफिकेशन फिर चालू हैं।');return}
+ if(action==='pin'){moreState.pinned=!moreState.pinned;saveMoreState();syncMoreStateUI();toast(moreState.pinned?'चैट पिन की गई।':'चैट अनपिन की गई।');return}
+ if(action==='archive'){moreState.archived=!moreState.archived;saveMoreState();syncMoreStateUI();toast(moreState.archived?'चैट आर्काइव की गई (डेमो)।':'चैट अनआर्काइव की गई।');return}
+ if(action==='clear'){showChatDialog('Clear chat?','आप चुन सकते हैं कि चैट केवल इस डिवाइस पर साफ करनी है या सभी के लिए। “सभी के लिए” वास्तविक रूप से काम करने के लिए बैकएंड जरूरी है।',[{label:'Cancel'},{label:'Only for me',onClick:()=>{clearLocalChat();toast('इस डिवाइस की चैट साफ कर दी गई।')}},{label:'Delete for everyone',className:'danger',onClick:()=>{clearLocalChat();toast('इस डेमो में चैट स्थानीय रूप से साफ हुई। सभी के लिए हटाने हेतु बैकएंड चाहिए।')}}]);return}
+ if(action==='delete'){showChatDialog('Delete chat?','यह चैट इस डिवाइस की बातचीत से हट जाएगी। दूसरे व्यक्ति की चैट अपने-आप नहीं हटेगी।',[{label:'Cancel'},{label:'Delete chat',className:'danger',onClick:()=>{clearLocalChat();moreState.archived=false;saveMoreState();syncMoreStateUI();toast('इस डिवाइस से चैट हटाई गई।')}}]);return}
+ if(action==='block'){const next=!moreState.blocked;showChatDialog(next?'Block this user?':'Unblock this user?',next?'यह प्रोटोटाइप में इस यूज़र को ब्लॉक मार्क करेगा। वास्तविक मैसेज/कॉल रोकने के लिए बैकएंड नियम चाहिए।':'यूज़र को ब्लॉक सूची से हटाएँ?',[{label:'Cancel'},{label:next?'Block user':'Unblock user',className:next?'danger':'primary',onClick:()=>{moreState.blocked=next;saveMoreState();syncMoreStateUI();toast(next?'यूज़र ब्लॉक मार्क किया गया (डेमो)।':'यूज़र अनब्लॉक किया गया (डेमो)।')}}]);return}
+ if(action==='report'){showChatDialog('Report user?','रिपोर्ट करने पर इस प्रोटोटाइप में कोई रिपोर्ट सर्वर पर नहीं भेजी जाती। लाइव रिपोर्टिंग के लिए बैकएंड चाहिए।',[{label:'Cancel'},{label:'Report user',className:'danger',onClick:()=>toast('रिपोर्ट डेमो में दिखाई गई; अभी सर्वर पर नहीं भेजी गई।')}]);return}
+});
+document.addEventListener('click',e=>{if(!$('moreMenu').contains(e.target)&&e.target!==$('moreBtn'))closeMoreMenu()});
+$('chatDialogShade').addEventListener('click',e=>{if(e.target===$('chatDialogShade'))closeChatDialog()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMoreMenu();closeChatDialog()}});
+let pendingVoiceFile=null,pendingVoiceUrl=null;
+function resetVoiceReview(){if(pendingVoiceUrl)URL.revokeObjectURL(pendingVoiceUrl);pendingVoiceUrl=null;pendingVoiceFile=null;$('voiceReviewAudio').removeAttribute('src');$('voiceReviewOverlay').classList.remove('open')}
+$('discardVoice').onclick=()=>{resetVoiceReview();toast('रिकॉर्डिंग हटाई गई। अब फिर से माइक दबाएँ।')};
+$('sendVoice').onclick=()=>{if(!pendingVoiceFile)return;addMessage('',pendingVoiceFile,'audio');resetVoiceReview();toast('Voice message भेज दिया गया।')};
+$('micBtn').onclick=async()=>{
+ const btn=$('micBtn');
+ if(window.chatRecorder&&chatRecorder.state==='recording'){btn.disabled=true;chatRecorder.stop();return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('माइक के लिए इस HTML को HTTPS वेबसाइट या localhost पर खोलें; फोन के file:// मोड में माइक अक्सर काम नहीं करता।');return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];
+  const mimeCandidates=['audio/webm;codecs=opus','audio/webm','audio/mp4'];
+  const supported=mimeCandidates.find(t=>MediaRecorder.isTypeSupported?.(t));
+  const r=new MediaRecorder(stream,supported?{mimeType:supported}:undefined);window.chatRecorder=r;
+  btn.classList.add('recording');btn.setAttribute('aria-label','Stop voice recording');$('contactSub').textContent='Recording voice message…';
+  r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  r.onerror=()=>toast('रिकॉर्डिंग में समस्या आई। दोबारा कोशिश करें।');
+  r.onstop=()=>{
+   btn.disabled=false;btn.classList.remove('recording');btn.setAttribute('aria-label','Record voice message');$('contactSub').textContent='Message';stream.getTracks().forEach(t=>t.stop());
+   if(chunks.length){const blob=new Blob(chunks,{type:r.mimeType||chunks[0].type||'audio/webm'});pendingVoiceFile=new File([blob],'Voice-message.'+(blob.type.includes('mp4')?'m4a':'webm'),{type:blob.type});pendingVoiceUrl=URL.createObjectURL(blob);$('voiceReviewAudio').src=pendingVoiceUrl;$('voiceReviewOverlay').classList.add('open');}
+   else toast('आवाज़ रिकॉर्ड नहीं हुई। फिर से कोशिश करें।');
+  };
+  r.start(250);toast('रिकॉर्डिंग चालू है। बोलने के बाद माइक दोबारा दबाकर रोकें, फिर सुनकर Send करें।');
+ }catch(e){toast(e.name==='NotAllowedError'?'फोन/ब्राउज़र सेटिंग में माइक्रोफोन अनुमति दें।':'माइक उपलब्ध नहीं है। HTTPS पर खोलकर दोबारा कोशिश करें।')}
+};
+document.addEventListener('click',e=>{if(picker.classList.contains('open')&&!picker.contains(e.target)&&e.target!==$('emojiBtn')&&!$('emojiBtn').contains(e.target))setPicker(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMessageMenu();$('closeMedia').click();if($('cameraOverlay').classList.contains('open'))closeCamera();if($('voiceReviewOverlay').classList.contains('open'))resetVoiceReview()}});
+restoreChat();
+
+
+
+
+//---- Redchilli html ka message ka profile name age auto fetch wala hai--->
+const chatParams = new URLSearchParams(window.location.search);
+const contactUserId = chatParams.get("userId") || "";
+
+const contactName = chatParams.get("name") || "Chat";
+const contactAge = chatParams.get("age") || "";
+const contactStatus = chatParams.get("status") || "offline";
+
+const chatProfileKey = `${contactName}_${contactAge}`.toLowerCase().trim();
+
+
+
+document.getElementById("contactTitle").textContent =
+  contactAge ? `${contactName}, ${contactAge}` : contactName;
+
+document.getElementById("contactAvatar").textContent =
+  [...contactName][0]?.toUpperCase() || "🙂";
+
+document.getElementById("contactSub").textContent =
+  contactStatus.toLowerCase() === "online" ? "● Online" : "○ Offline";
+  
+  
+  
+  // जब चैट विंडो से कोई नया मैसेज भेजना हो या रिसीव हो:
+if (window.opener && typeof window.opener.rcAddNotification === "function") {
+    window.opener.rcAddNotification({
+        type: "message",
+        name: "Aanya",       // जिस यूजर से चैट हो रही है उसका नाम
+        age: 26,             // उसकी उम्र
+        photo: "",           // फोटो का लिंक (खाली छोड़ने पर पहला अक्षर अपने आप आ जाएगा)
+        message: "यहाँ वो मैसेज आएगा जो भेजा या मिला है!"
+    });
+}
+
+
+
+//== back arow btn wapas मुख्य menu me jane keliye
+document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
+  if (window.opener && !window.opener.closed) {
+    window.close();
+  } else {
+    history.back();
+  }
+});
+</script>
+
+
+
+
+
+<!-- RED CHILLI FINAL CHROME STYLE ZOOM SYSTEM -->
+<style>
+#rcZoomFab,
+#rcZoomSheet,
+#rcZoomSheet * {
+  box-sizing: border-box;
+}
+
+/* Floating Zoom Button */
+#rcZoomFab {
+  position: fixed;
+  right: 17px;
+  bottom: 22px;
+  z-index: 2147483647;
+
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 50%;
+
+  background: rgba(255,255,255,.88);
+  color: #202124;
+
+  font-size: 23px;
+
+  box-shadow: 0 3px 14px rgba(0,0,0,.18);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Zoom Panel */
+#rcZoomSheet {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+
+  width: calc(100% - 28px);
+  max-width: 410px;
+
+  padding: 16px 16px 17px;
+
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 22px;
+
+  background: rgba(255,255,255,.94);
+  color: #202124;
+
+  box-shadow: 0 5px 25px rgba(0,0,0,.18);
+
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+
+  font-family: Arial, sans-serif;
+
+  z-index: 2147483646;
+
+  transform: translate(-50%, 150%);
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    transform .32s ease,
+    opacity .25s ease,
+    visibility .32s;
+}
+
+#rcZoomSheet.rc-show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Header */
+#rcZoomSheet .rc-zoom-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Close Button */
+#rcZoomClose {
+  width: 30px;
+  height: 30px;
+
+  border: none;
+  border-radius: 50%;
+
+  background: #f1f3f4;
+  color: #5f6368;
+
+  font-size: 19px;
+  cursor: pointer;
+}
+
+/* Percentage */
+#rcZoomSheet .rc-zoom-value {
+  text-align: center;
+
+  font-size: 23px;
+  font-weight: 600;
+
+  margin: 12px 0 14px;
+  color: #202124;
+}
+
+/* Slider Row */
+#rcZoomSheet .rc-zoom-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#rcZoomSheet .rc-zoom-slider-row button {
+  flex: 0 0 36px;
+
+  width: 36px;
+  height: 36px;
+
+  border: none;
+  border-radius: 50%;
+
+  background: #f1f3f4;
+  color: #202124;
+
+  font-size: 22px;
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  -webkit-tap-highlight-color: transparent;
+}
+
+#rcZoomRange {
+  flex: 1;
+  width: 100%;
+  height: 5px;
+
+  margin: 0;
+
+  accent-color: #4285f4;
+  cursor: pointer;
+}
+
+/* Small percentage labels */
+#rcZoomSheet .rc-zoom-labels {
+  display: flex;
+  justify-content: space-between;
+
+  margin: 8px 48px 0;
+
+  color: #777;
+  font-size: 10px;
+}
+
+/* Hide floating button while panel is open */
+#rcZoomFab.rc-fab-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+</style>
+
+
+<!-- Floating Button -->
+<button
+  id="rcZoomFab"
+  type="button"
+  aria-label="Open Zoom controls"
+>
+  ⊕
+</button>
+
+
+<!-- Zoom Panel -->
+<div id="rcZoomSheet">
+
+  <div class="rc-zoom-top">
+    <span>Zoom</span>
+
+    <button
+      id="rcZoomClose"
+      type="button"
+      aria-label="Close Zoom"
+    >×</button>
+  </div>
+
+  <div
+    class="rc-zoom-value"
+    id="rcZoomValue"
+  >100%</div>
+
+  <div class="rc-zoom-slider-row">
+
+    <button
+      id="rcZoomMinus"
+      type="button"
+      aria-label="Zoom out"
+    >−</button>
+
+    <input
+      id="rcZoomRange"
+      type="range"
+      min="80"
+      max="300"
+      step="1"
+      value="100"
+    >
+
+    <button
+      id="rcZoomPlus"
+      type="button"
+      aria-label="Zoom in"
+    >+</button>
+
+  </div>
+
+  <div class="rc-zoom-labels">
+    <span>80%</span>
+    <span>300%</span>
+  </div>
+
+</div>
+
+
+<script>
+(function () {
+
+  const app = document.querySelector(".app");
+  const sheet = document.getElementById("rcZoomSheet");
+  const fab = document.getElementById("rcZoomFab");
+  const range = document.getElementById("rcZoomRange");
+  const valueText = document.getElementById("rcZoomValue");
+
+  const closeBtn = document.getElementById("rcZoomClose");
+  const minusBtn = document.getElementById("rcZoomMinus");
+  const plusBtn = document.getElementById("rcZoomPlus");
+
+  if (
+    !app || !sheet || !fab ||
+    !range || !valueText ||
+    !closeBtn || !minusBtn || !plusBtn
+  ) {
+    console.error("RED CHILLI Zoom: Required element missing.");
+    return;
+  }
+
+  let hideTimer = null;
+
+  /* Apply and save Zoom */
+  function setZoom(value) {
+
+    value = Math.round(
+      Math.max(80, Math.min(300, Number(value) || 100))
+    );
+
+    range.value = value;
+    valueText.textContent = value + "%";
+
+    app.style.zoom = value / 100;
+
+    try {
+      localStorage.setItem(
+        "rcChatZoomLevel",
+        String(value)
+      );
+    } catch (e) {}
+
+  }
+
+
+  /* Close panel */
+  function closePanel() {
+
+    clearTimeout(hideTimer);
+
+    sheet.classList.remove("rc-show");
+    fab.classList.remove("rc-fab-hidden");
+
+  }
+
+
+  /* Open panel */
+  function openPanel() {
+
+    clearTimeout(hideTimer);
+
+    sheet.classList.add("rc-show");
+    fab.classList.add("rc-fab-hidden");
+
+    hideTimer = setTimeout(() => {
+      closePanel();
+    }, 5000);
+
+  }
+
+
+  /* Reset auto-hide timer while using controls */
+  function keepPanelOpen() {
+
+    clearTimeout(hideTimer);
+
+    hideTimer = setTimeout(() => {
+      closePanel();
+    }, 5000);
+
+  }
+
+
+  /* Floating button */
+  fab.addEventListener("click", openPanel);
+
+
+  /* Close button */
+  closeBtn.addEventListener("click", closePanel);
+
+
+  /* Slider */
+  range.addEventListener("input", () => {
+
+    setZoom(range.value);
+    keepPanelOpen();
+
+  });
+
+
+  /* Minus */
+  minusBtn.addEventListener("click", () => {
+
+    setZoom(Number(range.value) - 5);
+    keepPanelOpen();
+
+  });
+
+
+  /* Plus */
+  plusBtn.addEventListener("click", () => {
+
+    setZoom(Number(range.value) + 5);
+    keepPanelOpen();
+
+  });
+
+
+  /* Keep panel open while touching it */
+  sheet.addEventListener("touchstart", () => {
+    clearTimeout(hideTimer);
+  }, { passive: true });
+
+
+  sheet.addEventListener("touchend", keepPanelOpen, {
+    passive: true
+  });
+
+
+  /* Restore saved Zoom */
+  let savedZoom = 100;
+
+  try {
+
+    savedZoom =
+      Number(localStorage.getItem("rcChatZoomLevel")) || 100;
+
+  } catch (e) {}
+
+
+  setZoom(savedZoom);
+
+
+  /* Show panel on first opening */
+  openPanel();
+
+})();
+</script>
+<!-- END RED CHILLI FINAL ZOOM SYSTEM -->
+
+
+
+<script>
+/* RED CHILLI - Zoom Safe Message Menu */
+(function () {
+  const menu = document.getElementById('msgActionMenu');
+  if (!menu) return;
+
+  // Move menu outside the clipped .app container
+  document.body.appendChild(menu);
+
+  menu.style.setProperty('position', 'fixed', 'important');
+  menu.style.setProperty('z-index', '999999', 'important');
+
+  let normalLeft = '';
+  let normalTop = '';
+
+  function fixMenuForZoom() {
+    if (!menu.classList.contains('open')) return;
+
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    // Keep original position at normal zoom
+    if (vv.scale <= 1.02) {
+      if (normalLeft) menu.style.left = normalLeft;
+      if (normalTop) menu.style.top = normalTop;
+      return;
+    }
+
+    const gap = 8;
+    const width = menu.offsetWidth;
+    const height = menu.offsetHeight;
+
+    const visibleWidth = vv.width;
+    const visibleHeight = vv.height;
+
+    const left = vv.offsetLeft +
+      Math.max(gap, (visibleWidth - width) / 2);
+
+    const top = vv.offsetTop +
+      Math.max(gap, (visibleHeight - height) / 2);
+
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
+
+  const observer = new MutationObserver(() => {
+    if (menu.classList.contains('open')) {
+      normalLeft = menu.style.left;
+      normalTop = menu.style.top;
+      requestAnimationFrame(fixMenuForZoom);
+    }
+  });
+
+  observer.observe(menu, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fixMenuForZoom);
+    window.visualViewport.addEventListener('scroll', fixMenuForZoom);
+  }
+})();
+</script>
+
+</body>
+</html>

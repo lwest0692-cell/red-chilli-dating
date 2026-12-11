@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+   <script>
+  if (sessionStorage.getItem("rc_google_redirect_pending") === "1") {
+    document.documentElement.classList.add("rc-skip-preloader");
+  }
+</script>
+<style>
+  html.rc-skip-preloader #redchilli-preloader,
+  html.rc-skip-preloader #landingApp,
+  html.rc-skip-preloader #loginModal {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+</style>
+
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Website</title>
+  
+  <!-- 1. FIREBASE SDK (सबसे पहले लोड होगा) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+  <!-- 2. TAILWIND & OTHER LIBRARIES -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: 'var(--primary)',
+            accent: 'var(--accent)',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script type="text/javascript" async src="https://tenor.com/embed.js"></script>
+</head>
+<body>
+
+  <!-- ===== 🔥 RED CHILLI PRELOADER ===== -->
+  <div id="redchilli-preloader">
+    <div class="chilli-container" id="chilliContainer">
+      <img id="mainChilli" src="https://files.catbox.moe/81051q.png" alt="Burning Red Chilli">
+    </div>
+    <canvas id="fireCanvas"></canvas>
+  </div>
+
+  <!-- NAVBAR HEADER -->
+  <div id="landingApp">
+  <header>
+      <div class="logo">
+          <div class="logo-icon">🌶</div>
+          Red chilli
+      </div>
+      <div class="nav-links">
+          <a href="#">VIP MEMBERSHIP</a>
+          <a href="#">MATCHES</a>
+      </div>
+      <div class="nav-right-tinder">
+          <div class="tinder-lang-wrapper">
+              <button class="tinder-lang-btn">
+                  <span>🌐</span>
+                  <span>Language</span>
+              </button>
+              <div class="tinder-lang-dropdown">
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('en')">🇬🇧 English</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('hi')">🇮🇳 हिंदी (Hindi)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('ur')">🇵🇰 اردو (Urdu)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('bn')">🇧🇩 বাংলা (Bengali)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('ne')">🇳🇵 नेपाली (Nepali)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('dz')">🇧🇹 རྫོང་ཁ (Dzongkha)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('si')">🇱🇰 සිංහල (Sinhala)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('my')">🇲🇲 မြန်မာစာ (Burmese)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('dv')">🇲🇻 ދިވެހި (Dhivehi)</a>
+                  <a href="javascript:void(0)" onclick="autoTranslatePage('zh-CN')">🇨🇳 中文 (Chinese)</a>
+              </div>
+          </div>
+          <a href="javascript:void(0)" class="tinder-login-btn" onclick="openLoginModal()">Log in</a>
+      </div>
+  </header>
+
+  <!-- SECTION 1: HERO -->
+  <section class="hero-section">
+      <div class="bg-big-text">Redchilli</div>
+
+      <div class="hero-left">
+          <h1>Find Your<br>Perfect Match</h1>
+          <p>Meet new people, make real connections and find your someone.</p>
+          
+ <a href="javascript:void(0)" class="join-btn" onclick="openLoginModal()">
+    <span>Join Redchilli</span>
+    <span>&rarr;</span>
+</a>
+          <div class="features-row">
+              <div class="feature-box">
+                  <span style="font-size: 20px;">🛡️</span>
+                  <span>Verified Profiles</span>
+              </div>
+              <div class="feature-box">
+                  <span style="font-size: 20px;">💬</span>
+                  <span>Connections</span>
+              </div>
+              <div class="feature-box">
+                  <span style="font-size: 20px;">⭐</span>
+                  <span>Safe & Trusted</span>
+              </div>
+          </div>
+      </div>
+
+      <div class="card-stage">
+          <div class="card-3d-wrapper">
+              <div class="card-column">
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80" alt="Danna">
+                      <div class="card-tag">Danna, 28 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=500&auto=format&fit=crop&q=80" alt="Ayesha">
+                      <div class="card-tag">Ayesha, 26 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=500&auto=format&fit=crop&q=80" alt="Riya">
+                      <div class="card-tag">Riya, 25 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80" alt="Danna">
+                      <div class="card-tag">Danna, 28 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=500&auto=format&fit=crop&q=80" alt="Ayesha">
+                      <div class="card-tag">Ayesha, 26 <span class="heart-badge">❤️</span></div>
+                  </div>
+              </div>
+
+              <div class="card-column delayed">
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80" alt="Josh">
+                      <div class="card-tag">Josh, 31 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&auto=format&fit=crop&q=80" alt="Olivia">
+                      <div class="card-tag">Olivia, 27 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=500&auto=format&fit=crop&q=80" alt="Tiana">
+                      <div class="card-tag">Tiana, 30 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=80" alt="Josh">
+                      <div class="card-tag">Josh, 31 <span class="heart-badge">❤️</span></div>
+                  </div>
+                  <div class="bumble-card">
+                      <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&auto=format&fit=crop&q=80" alt="Olivia">
+                      <div class="card-tag">Olivia, 27 <span class="heart-badge">❤️</span></div>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </section>
+
+  <!-- SECTION 2: COLLAGE -->
+  <section class="collage-section">
+      <div class="collage-container">
+          <div class="collage-card c-card-1">
+              <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=500&auto=format&fit=crop&q=80" alt="Profile 1">
+          </div>
+          <div class="collage-card c-card-2">
+              <img src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=500&auto=format&fit=crop&q=80" alt="Profile 2">
+          </div>
+          <div class="collage-card c-card-3">
+              <img src="https://files.catbox.moe/qrhlox.jpg" alt="Profile 3">
+          </div>
+          <div class="collage-card c-card-4">
+              <img src="https://files.catbox.moe/byj4ic.jpg" alt="Profile 4">
+          </div>
+          <div class="collage-card c-card-5">
+              <img src="https://files.catbox.moe/2gykd2.jpg" alt="Profile 5">
+          </div>
+      </div>
+
+      <div class="chat-partner-badge">
+          Find Your Perfect Chat Partner
+      </div>
+  </section>
+
+  <!-- SECTION 3: DYNAMIC COMMUNICATION -->
+  <section class="dynamic-comm-section">
+      <div class="dcs-container">
+          <div class="dcs-left">
+              <h1 class="dcs-title">
+                  We are a Dynamic <br>
+                  Lover <span class="dcs-highlight">Communication</span>
+              </h1>
+              <p class="dcs-subtitle">
+                  It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout. The point of using Lorem Ipsum.
+              </p>
+
+              <div class="dcs-stats">
+                  <div class="dcs-stat-item">
+                      <h2>24</h2>
+                      <p>Years of<br>Experience</p>
+                  </div>
+                  <div class="dcs-stat-item">
+                      <h2>10.5m</h2>
+                      <p>Active User</p>
+                  </div>
+              </div>
+
+              <a href="javascript:void(0)" class="dcs-btn" onclick="openLoginModal()">Get start &rarr;</a>
+              
+          </div>
+
+          <div class="dcs-right">
+              <div class="dcs-frame"></div>
+              <div class="dcs-card dcs-card-1">
+                  <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80" alt="User Woman">
+              </div>
+              <div class="dcs-card dcs-card-2">
+                  <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80" alt="User Man">
+              </div>
+              <div class="dcs-call-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                      <path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1.02 1.02 0 0 0-1.02.24l-2.2 2.2a15.045 15.045 0 0 1-6.59-6.59l2.2-2.21a.96.96 0 0 0 .25-1A11.36 11.36 0 0 1 8.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1z"/>
+                  </svg>
+              </div>
+              <div class="dcs-badge">
+                  <div class="dcs-avatars">
+                      <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100" alt="u1">
+                      <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100" alt="u2">
+                      <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=100" alt="u3">
+                      <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=100" alt="u4">
+                      <span class="dcs-more">+16</span>
+                  </div>
+                  <div class="dcs-timer">
+                      In a Call: <span>08:20</span>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </section>
+
+  <!-- ===== FEATURES & HOW TO WORK ===== -->
+  <section class="py-10 px-4 bg-gray-900 text-white">
+      <div class="max-w-4xl mx-auto text-center mb-8">
+          <span class="text-xs font-black bg-red-500/20 text-red-500 px-4 py-1.5 rounded-full uppercase tracking-widest border border-red-500/30">Features</span>
+          <h2 class="text-3xl font-black mt-3 tracking-tight">Everything You Need To Connect</h2>
+          <p class="text-sm font-medium text-gray-400 mt-2">Find your perfect match safely and easily on Red Chilli.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 max-w-4xl mx-auto mb-10">
+          <div class="bg-gray-800/90 p-5 rounded-2xl border-2 border-gray-700/80 shadow-lg hover:border-yellow-400 transition-all">
+              <i class="fa-solid fa-phone-volume text-green-400 text-3xl mb-3"></i>
+              <h3 class="font-black text-lg text-white">Audio Calls</h3>
+              <p class="text-xs text-gray-300 font-medium mt-1 leading-relaxed">Instant high-quality voice connection with matches.</p>
+          </div>
+
+          <div class="bg-gray-800/90 p-5 rounded-2xl border-2 border-gray-700/80 shadow-lg hover:border-yellow-400 transition-all">
+              <i class="fa-solid fa-comments text-pink-400 text-3xl mb-3"></i>
+              <h3 class="font-black text-lg text-white">Instant Chat</h3>
+              <p class="text-xs text-gray-300 font-medium mt-1 leading-relaxed">Real-time messaging with photos, gifts, & reactions.</p>
+          </div>
+
+          <div class="bg-gray-800/90 p-5 rounded-2xl border-2 border-gray-700/80 shadow-lg hover:border-yellow-400 transition-all">
+              <i class="fa-solid fa-user-shield text-blue-400 text-3xl mb-3"></i>
+              <h3 class="font-black text-lg text-white">Verified Profiles</h3>
+              <p class="text-xs text-gray-300 font-medium mt-1 leading-relaxed">Photo-verified profiles. No bots, 100% genuine users.</p>
+          </div>
+
+          <div class="bg-gray-800/90 p-5 rounded-2xl border-2 border-gray-700/80 shadow-lg hover:border-yellow-400 transition-all">
+              <i class="fa-solid fa-bolt text-yellow-400 text-3xl mb-3"></i>
+              <h3 class="font-black text-lg text-white">Smart Matching</h3>
+              <p class="text-xs text-gray-300 font-medium mt-1 leading-relaxed">Find best matches nearby based on your interests.</p>
+          </div>
+      </div>
+
+      <div class="max-w-4xl mx-auto bg-gradient-to-r from-red-600 via-red-500 to-pink-600 rounded-2xl p-5 shadow-2xl border border-red-400/30">
+          <div class="grid grid-cols-4 gap-2 text-center text-white">
+              <div>
+                  <h4 class="text-xl sm:text-2xl font-black tracking-tight">2M+</h4>
+                  <p class="text-[10px] sm:text-xs opacity-90 uppercase font-bold tracking-wider">Matches Made</p>
+              </div>
+              <div>
+                  <h4 class="text-xl sm:text-2xl font-black tracking-tight">500K+</h4>
+                  <p class="text-[10px] sm:text-xs opacity-90 uppercase font-bold tracking-wider">Active Users</p>
+              </div>
+              <div>
+                  <h4 class="text-xl sm:text-2xl font-black tracking-tight">50K+</h4>
+                  <p class="text-[10px] sm:text-xs opacity-90 uppercase font-bold tracking-wider">Verified Hosts</p>
+              </div>
+              <div>
+                  <h4 class="text-xl sm:text-2xl font-black tracking-tight">4.9★</h4>
+                  <p class="text-[10px] sm:text-xs opacity-90 uppercase font-bold tracking-wider">App Rating</p>
+              </div>
+          </div>
+      </div>
+  </section>
+
+  <!-- ================= HOW IT WORKS SECTION ================= -->
+  <section class="py-10 px-4 bg-yellow-400 text-black">
+      <div class="max-w-4xl mx-auto text-center mb-8">
+          <span class="text-xs font-black bg-black text-yellow-400 px-4 py-1.5 rounded-full uppercase tracking-widest shadow-md">Simple Steps</span>
+          <h2 class="text-3xl font-black mt-3 tracking-tight">How Red Chilli Works</h2>
+          <p class="text-sm font-bold text-gray-900 mt-1">Four simple steps to find your perfect match.</p>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
+          <div class="bg-black/10 p-5 rounded-2xl text-center border-2 border-black/10 shadow-md">
+              <div class="w-11 h-11 bg-black text-yellow-400 font-black rounded-full flex items-center justify-center mx-auto mb-3 text-lg shadow-lg">1</div>
+              <h3 class="font-black text-base text-black">Create Profile</h3>
+              <p class="text-xs font-bold text-gray-800 mt-1">Sign up in seconds & add your photos.</p>
+          </div>
+
+          <div class="bg-black/10 p-5 rounded-2xl text-center border-2 border-black/10 shadow-md">
+              <div class="w-11 h-11 bg-black text-yellow-400 font-black rounded-full flex items-center justify-center mx-auto mb-3 text-lg shadow-lg">2</div>
+              <h3 class="font-black text-base text-black">Get Coins</h3>
+              <p class="text-xs font-bold text-gray-800 mt-1">Buy pocket coins starting at just ₹19.</p>
+          </div>
+
+          <div class="bg-black/10 p-5 rounded-2xl text-center border-2 border-black/10 shadow-md">
+              <div class="w-11 h-11 bg-black text-yellow-400 font-black rounded-full flex items-center justify-center mx-auto mb-3 text-lg shadow-lg">3</div>
+              <h3 class="font-black text-base text-black">Swipe & Match</h3>
+              <p class="text-xs font-bold text-gray-800 mt-1">Browse profiles nearby & match fast.</p>
+          </div>
+
+          <div class="bg-black/10 p-5 rounded-2xl text-center border-2 border-black/10 shadow-md">
+              <div class="w-11 h-11 bg-black text-yellow-400 font-black rounded-full flex items-center justify-center mx-auto mb-3 text-lg shadow-lg">4</div>
+              <h3 class="font-black text-base text-black">Start Talking</h3>
+              <p class="text-xs font-bold text-gray-800 mt-1">Enjoy audio calls & instant chat.</p>
+          </div>
+      </div>
+  </section>
+
+  <!-- TENOR GIF EMBED -->
+  <div class="tenor-gif-embed" data-postid="24850206" data-share-method="host" data-aspect-ratio="0.878125" data-width="100%">
+      <a href="https://tenor.com/view/long-kiss-gif-24850206">Long Kiss Sticker</a>from 
+      <a href="https://tenor.com/search/long+kiss-stickers">Long Kiss Stickers</a>
+  </div> 
+
+  <!-- CUSTOM COUPLE FOOTER -->
+  <footer class="custom-couple-footer">
+      <div class="couple-grid-wrapper">
+          <div class="couple-img-box">
+              <img src="https://files.catbox.moe/qlswub.jpg" alt="Dating Couple">
+          </div>
+          <div class="couple-text-box">
+              <div class="cards-layout-wrapper">
+                  <div class="solid-card card-yellow active-card" onclick="bringToFront(this)">
+                      <h2 class="card-heading">From first hello <t></t>to forever.</h2>
+                  </div>
+                  <div class="solid-card card-green" onclick="bringToFront(this)">
+                      <p class="card-text">Find love that's real, deep, and meaningful. Start your dating journey with us today and connect with verified singles.</p>
+                  </div>
+                  <div class="solid-card card-blue" onclick="bringToFront(this)">
+                      <a href="javascript:void(0)" class="signup-btn-custom" onclick="openLoginModal()">Sign Up Now</a>
+                      
+                  </div>
+              </div>
+          </div>
+      </div>
+  </footer>
+
+  <!-- MAIN SITE FOOTER -->
+  <footer class="site-footer">
+      <div class="footer-container">
+          <div class="footer-col brand-col">
+              <h3 class="footer-logo">🌶 Red<span>chilli</span></h3>
+              <p>Find your perfect chat partner safely and securely. Connect with genuine people around the world.</p>
+              <div class="social-icons">
+                  <a href="#" aria-label="Instagram">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                  </a>
+                  <a href="#" aria-label="Twitter">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path></svg>
+                  </a>
+                  <a href="#" aria-label="Telegram">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                  </a>
+              </div>
+              <span class="age-badge">18+ Dating</span>
+          </div>
+
+          <div class="footer-col">
+              <h4>Navigation</h4>
+              <ul>
+<li><a href="#" onclick="openLoginModal(); return false;">VIP Membership</a></li>
+<li><a href="#" onclick="openLoginModal(); return false;">Chat Rooms</a></li>
+              </ul>
+          </div>
+
+          <div class="footer-col">
+              <h4>Trust & Safety</h4>
+              <ul>
+<li><a href="#" onclick="openPublicPage('safety'); return false;">Safety Tips</a></li>
+
+<li><a href="#" onclick="openPublicPage('guidelines'); return false;">Community Guidelines</a></li>
+
+<li><a href="#" onclick="openPublicPage('help'); return false;">Help & FAQ</a></li>
+              </ul>
+          </div>
+
+          <div class="footer-col">
+              <h4>Legal & Privacy</h4>
+              <ul>
+<li><a href="#" onclick="openPublicPage('privacy'); return false;">Privacy Policy</a></li>
+
+<li><a href="#" onclick="openPublicPage('terms'); return false;">Terms of Service</a></li>
+
+<li><a href="#" onclick="openPublicPage('cookies'); return false;">Cookie Policy</a></li>
+
+<li><a href="#" onclick="openPublicPage('contact'); return false;">Contact Support</a></li>                 
+              </ul>
+          </div>
+      </div>
+
+      <div class="footer-bottom">
+          <p>© 2026 🌶 Redchilli. All Rights Reserved.</p>
+      </div>
+  </footer>
+  </div>
+  
+  <!-- PUBLIC LEGAL PAGES -->
+<div id="publicPageView" style="display:none;">
+
+    <div class="public-page-container">
+
+        <button type="button"
+                class="public-back-btn"
+                onclick="closePublicPage()">
+            ← Back to Home
+        </button>
+
+        <div id="publicPageContent"></div>
+
+    </div>
+</div>
+
+
+  <!-- LOGIN MODAL -->
+  <div class="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50 transition-all duration-300" id="loginModal">
+      <div class="bg-white text-gray-900 w-[95%] sm:w-full max-w-[420px] rounded-3xl p-6 sm:p-8 shadow-2xl relative text-center space-y-6 border border-gray-100">
+          <button class="absolute top-4 right-4 bg-gray-100 hover:bg-gray-200 text-gray-700 w-9 h-9 rounded-full flex items-center justify-center text-xl font-bold transition cursor-pointer" onclick="closeLoginModal()">
+              &times;
+          </button>
+
+          <div class="space-y-2 pt-2">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-4xl shadow-inner">
+                  🌶️
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">Get Started</h2>
+              <p class="text-xs font-bold text-red-500 uppercase tracking-widest">Welcome to Redchilli</p>
+          </div>
+
+          <p class="text-xs text-gray-500 leading-relaxed px-2">
+              By tapping Log In or Continue, you agree to our 
+              <a href="javascript:void(0)" onclick="openPublicPageFromModal('terms')" class="font-bold text-gray-900 underline hover:text-red-600">Terms</a>. Learn how we process your data in our 
+              <a href="javascript:void(0)" onclick="openPublicPageFromModal('privacy')" class="font-bold text-gray-900 underline hover:text-red-600">Privacy Policy</a>.
+          </p>
+          
+         
+
+          <div class="space-y-3.5 pt-1">
+              <button onclick="handleEmailLogin()" class="w-full bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-700 hover:to-rose-600 text-white font-extrabold py-4 px-5 rounded-full text-base shadow-lg transition-all flex items-center justify-center gap-3 active:scale-95 cursor-pointer">
+                  <i class="fa-solid fa-envelope text-lg"></i>
+                  <span>Log in with phone</span>
+              </button>
+
+
+              <button onclick="handleGoogleLogin()" class="w-full bg-white border-2 border-gray-200 hover:border-gray-400 text-gray-800 font-bold py-3.5 px-5 rounded-full text-base shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-3 active:scale-95 cursor-pointer">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.27v3.15C3.25 21.3 7.31 24 12 24z"/>
+                      <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.27C.46 8.2.0 10.04.0 12s.46 3.8 1.27 5.42l4.01-3.15z"/>
+                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.58l4.01 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                  </svg>
+                  <span>Continue with Google</span>
+              </button>
+          </div>
+
+          <div class="pt-1">
+              <a href="javascript:void(0)" onclick="handleTroubleLogin()" class="text-xs font-bold text-red-600 hover:text-red-800 transition underline underline-offset-2">
+                  Trouble Logging In?
+              </a>
+          </div>
+      </div>
+  </div>
+
+  <!-- Trouble Logging In / Account Recovery Modal -->
+  <div id="troubleModal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-sm text-center relative shadow-2xl">
+      
+      <button type="button" onclick="closeTroubleModal()" class="absolute top-3 right-4 text-gray-500 text-2xl font-bold">&times;</button>
+      
+      <div class="text-red-500 text-2xl mb-1">🌶</div>
+      <h2 class="text-xl font-bold text-gray-800">Account Recovery</h2>
+      <p class="text-xs text-gray-500 mt-1 mb-4">Enter your email address to receive a password reset link</p>
+      
+      <div class="text-left mb-4">
+        <label class="text-xs font-semibold text-gray-600 block mb-1">Email Address</label>
+        <input type="email" id="recoveryEmail" placeholder="email@example.com" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+      </div>
+      
+      <!-- id="recoveryBtn" देकर अलग से इवेंट लिसनर लगा रहे हैं -->
+      <button type="button" id="recoveryBtn" class="w-full bg-red-500 text-white font-semibold py-2 rounded-full">
+        Send email
+      </button>
+    </div>
+  </div>
+
+  <!-- FIREBASE INITIALIZATION -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
+      authDomain: "redchilli-online-dating.firebaseapp.com",
+      projectId: "redchilli-online-dating",
+      storageBucket: "redchilli-online-dating.firebasestorage.app",
+      messagingSenderId: "581259008314",
+      appId: "1:581259008314:web:1d4a5eed339bfe5bd45803",
+      measurementId: "G-1RXPQ3Z602"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+  </script>
+
+  <!-- 3. MAIN SCRIPT (सब कुछ लोड होने के बाद आख़िर में) -->
+  <script src="script.js"></script>
+
+</body>
+</html>

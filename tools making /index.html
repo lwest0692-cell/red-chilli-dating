@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ink Sketch Studio</title>
+<style>
+  :root { color-scheme: light; --ink:#171717; --paper:#f4f0e7; --panel:#fffdf8; --line:#d8d0c2; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--paper); color:var(--ink); }
+  header { padding:24px 18px 18px; text-align:center; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 6px; font-size:clamp(1.5rem,4vw,2.3rem); letter-spacing:-.04em; }
+  header p { margin:0; color:#5e584f; }
+  .app { max-width:1200px; margin:auto; padding:18px; display:grid; grid-template-columns:minmax(260px,340px) 1fr; gap:18px; }
+  .panel,.preview { background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:0 8px 24px #2820150a; }
+  .panel { padding:18px; align-self:start; }
+  .panel h2 { font-size:1.05rem; margin:0 0 16px; }
+  .upload { display:block; border:1.5px dashed #a69b8a; border-radius:12px; padding:16px; text-align:center; cursor:pointer; background:#faf7f0; }
+  .upload input { display:none; }
+  .upload strong { display:block; margin-bottom:4px; }
+  .upload span { font-size:.86rem; color:#6d655a; }
+  .control { margin-top:17px; }
+  .control label { display:flex; justify-content:space-between; gap:10px; font-size:.92rem; font-weight:650; margin-bottom:8px; }
+  input[type=range] { width:100%; accent-color:#222; }
+  select,button { font:inherit; }
+  select { width:100%; padding:10px; border:1px solid var(--line); border-radius:9px; background:white; }
+  .checks { display:grid; gap:10px; margin-top:16px; font-size:.92rem; }
+  .checks label { display:flex; gap:9px; align-items:center; }
+  input[type=checkbox] { accent-color:#222; width:16px; height:16px; }
+  .buttons { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:20px; }
+  button { border:1px solid #222; border-radius:10px; padding:11px 12px; cursor:pointer; font-weight:700; }
+  .primary { background:#222; color:white; }
+  .secondary { background:transparent; color:#222; }
+  .preview { padding:16px; min-width:0; }
+  .preview-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+  .preview-top h2 { margin:0; font-size:1.05rem; }
+  .badge { font-size:.75rem; border:1px solid var(--line); padding:5px 8px; border-radius:99px; color:#625a50; }
+  .stage { min-height:440px; display:grid; place-items:center; overflow:hidden; border-radius:12px; background-color:#f2eee5; background-image:radial-gradient(#d7d0c4 0.7px,transparent 0.7px); background-size:10px 10px; }
+  canvas { display:block; max-width:100%; max-height:72vh; width:auto; height:auto; object-fit:contain; }
+  .empty { padding:28px; text-align:center; color:#6d655a; }
+  .empty .icon { font-size:3rem; margin-bottom:8px; }
+  .note { color:#6d655a; font-size:.82rem; line-height:1.5; margin:14px 0 0; }
+  @media (max-width:800px) { .app { grid-template-columns:1fr; padding:12px; } .stage { min-height:320px; } .panel { order:2; } .preview { order:1; } }
+
+  textarea,input[type="text"]{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:white;font:inherit}
+  textarea{min-height:76px;resize:vertical}
+  .addon{border-top:1px solid var(--line);margin-top:16px;padding-top:15px}
+  .addon label{display:block;margin:10px 0 6px;font-size:.9rem;font-weight:650}
+  .addon .two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .addon button{width:100%;margin-top:8px}
+  .camera-box{display:none;margin-top:10px}.camera-box video{width:100%;border-radius:10px;background:#111}
+  .font-sample{padding:8px;border:1px dashed var(--line);border-radius:8px;text-align:center;overflow-wrap:anywhere;margin-top:8px}
+  .compare-row{display:flex;gap:8px;align-items:center;font-size:.82rem;margin-top:10px}.compare-row input{flex:1;min-width:50px}
+
+#signatureSizeOut {
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 6px;
+  text-align: left;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>✒️ Ink Sketch Studio</h1>
+  <p>Upload your photo and create a live ink-sketch effect.</p>
+</header>
+<main class="app">
+  <section class="panel">
+    <h2>sketch settings</h2>
+    <label class="upload">
+      <input id="fileInput" type="file" accept="image/*">
+      <strong>＋ select a photo</strong>
+      <span>JPG, PNG or WebP</span>
+    </label>
+
+    <div class="control">
+      <label for="style">sketch style</label>
+      <select id="style">
+        <option value="ink">Classic Ink Sketch</option>
+        <option value="cross">Cross-hatch Ink</option>
+        <option value="stippling">Dotted Ink / Stippling</option>
+        <option value="threshold">Bold Black Ink</option>
+        <option value="portrait" selected>Professional Ink Portrait (Clean Detail)</option>
+      </select>
+    </div>
+    <!-- Extra controls only the Bold Black Ink style; all other styles stay unchanged. -->
+    <div class="control" id="boldModeControl">
+      <label for="boldMode">Bold Black Ink Mode</label>
+      <select id="boldMode">
+        <option value="auto" selected>Auto Ink — Smart Balance</option>
+        <option value="soft">Soft Ink — Smooth Shadows</option>
+        <option value="bold">Bold Ink — Deep Black Lines</option>
+        <option value="detail">Extra Detail — Fine Lines</option>
+      </select>
+    </div>
+    <div class="control">
+      <label for="strength">Ink strength <output id="strengthOut">68</output></label>
+      <input id="strength" type="range" min="15" max="100" value="68">
+    </div>
+    <div class="control">
+      <label for="detail">Details <output id="detailOut">60</output></label>
+      <input id="detail" type="range" min="10" max="100" value="60">
+    </div>
+    <div class="control">
+      <label for="contrast">contrast <output id="contrastOut">72</output></label>
+      <input id="contrast" type="range" min="0" max="100" value="72">
+    </div>
+    <div class="control">
+      <label for="paper">paper</label>
+      <select id="paper">
+        <option value="warm">Warm sketch paper</option>
+        <option value="white">White paper</option>
+        <option value="transparent">Transparent / no paper tint</option>
+      </select>
+    </div>
+    <div class="checks">
+      <label><input id="invert" type="checkbox"> Invert Inc (white lines)</label>
+      <label><input id="grain" type="checkbox" checked>Lightweight paper</label>
+    </div>
+    <div class="buttons">
+      <button class="primary" id="download">PNG download</button>
+      <button class="secondary" id="reset">reset</button>
+    </div>
+
+    <div class="addon">
+      <h2>✍️ poetry or caption</h2>
+      <label for="captionText">Write your own poetry or caption</label>
+      <textarea id="captionText" maxlength="240" placeholder="खामोशी भी बहुत कुछ कह जाती है…"></textarea>
+      <label for="captionFont">Caption Font — 155 styles</label>
+      <select id="captionFont"><option value="Dancing Script">Dancing Script</option><option value="Caveat">Caveat</option><option value="Zeyada">Zeyada</option><option value="Pacifico">Pacifico</option><option value="Shadows Into Light">Shadows Into Light</option><option value="Great Vibes">Great Vibes</option><option value="Satisfy">Satisfy</option><option value="Permanent Marker">Permanent Marker</option><option value="Indie Flower">Indie Flower</option><option value="Kalam">Kalam</option><option value="Delius">Delius</option><option value="Yellowtail">Yellowtail</option><option value="Amatic SC">Amatic SC</option><option value="Comic Neue">Comic Neue</option><option value="Courgette">Courgette</option><option value="Allura">Allura</option><option value="Kaushan Script">Kaushan Script</option><option value="Sacramento">Sacramento</option><option value="Patrick Hand">Patrick Hand</option><option value="Nanum Gothic Coding">Nanum Gothic Coding</option><option value="Tangerine">Tangerine</option><option value="Pinyon Script">Pinyon Script</option><option value="Homemade Apple">Homemade Apple</option><option value="Gloria Hallelujah">Gloria Hallelujah</option><option value="Cookie">Cookie</option><option value="Damion">Damion</option><option value="Reenie Beanie">Reenie Beanie</option><option value="Architects Daughter">Architects Daughter</option><option value="Alex Brush">Alex Brush</option><option value="Parisienne">Parisienne</option><option value="Italianno">Italianno</option><option value="Nothing You Could Do">Nothing You Could Do</option><option value="Merienda">Merienda</option><option value="Handlee">Handlee</option><option value="Rock Salt">Rock Salt</option><option value="Mrs Saint Delafield">Mrs Saint Delafield</option><option value="Nanum Pen Script">Nanum Pen Script</option><option value="Sriracha">Sriracha</option><option value="Mr Dafoe">Mr Dafoe</option><option value="Bad Script">Bad Script</option><option value="Berkshire Swash">Berkshire Swash</option><option value="Marck Script">Marck Script</option><option value="Ms Madi">Ms Madi</option><option value="Caveat Brush">Caveat Brush</option><option value="Pangolin">Pangolin</option><option value="Gochi Hand">Gochi Hand</option><option value="Leckerli One">Leckerli One</option><option value="Cedarville Cursive">Cedarville Cursive</option><option value="La Belle Aurore">La Belle Aurore</option><option value="Covered By Your Grace">Covered By Your Grace</option><option value="Sofia">Sofia</option><option value="Just Another Hand">Just Another Hand</option><option value="Itim">Itim</option><option value="Qwitcher Grypen">Qwitcher Grypen</option><option value="Playpen Sans">Playpen Sans</option><option value="Charm">Charm</option><option value="Ma Shan Zheng">Ma Shan Zheng</option><option value="Mali">Mali</option><option value="Hachi Maru Pop">Hachi Maru Pop</option><option value="Neucha">Neucha</option><option value="Herr Von Muellerhoff">Herr Von Muellerhoff</option><option value="Niconne">Niconne</option><option value="Oooh Baby">Oooh Baby</option><option value="Petit Formal Script">Petit Formal Script</option><option value="Shadows Into Light Two">Shadows Into Light Two</option><option value="Klee One">Klee One</option><option value="Norican">Norican</option><option value="Sedgwick Ave Display">Sedgwick Ave Display</option><option value="Allison">Allison</option><option value="Dawning of a New Day">Dawning of a New Day</option><option value="Grand Hotel">Grand Hotel</option><option value="Coming Soon">Coming Soon</option><option value="Nanum Brush Script">Nanum Brush Script</option><option value="Schoolbell">Schoolbell</option><option value="Delicious Handrawn">Delicious Handrawn</option><option value="Rancho">Rancho</option><option value="Fondamento">Fondamento</option><option value="Style Script">Style Script</option><option value="Annie Use Your Telescope">Annie Use Your Telescope</option><option value="Mansalva">Mansalva</option><option value="Arizonia">Arizonia</option><option value="Quintessential">Quintessential</option><option value="Corinthia">Corinthia</option><option value="Kristi">Kristi</option><option value="Calligraffitti">Calligraffitti</option><option value="Waiting for the Sunrise">Waiting for the Sunrise</option><option value="Over the Rainbow">Over the Rainbow</option><option value="Vujahday Script">Vujahday Script</option><option value="Yesteryear">Yesteryear</option><option value="Meddon">Meddon</option><option value="Hurricane">Hurricane</option><option value="Monsieur La Doulaise">Monsieur La Doulaise</option><option value="Fuzzy Bubbles">Fuzzy Bubbles</option><option value="Rouge Script">Rouge Script</option><option value="Birthstone">Birthstone</option><option value="Hi Melody">Hi Melody</option><option value="Meow Script">Meow Script</option><option value="Rochester">Rochester</option><option value="Ephesis">Ephesis</option><option value="Square Peg">Square Peg</option><option value="Short Stack">Short Stack</option><option value="Qwigley">Qwigley</option><option value="Gaegu">Gaegu</option><option value="Eagle Lake">Eagle Lake</option><option value="Patrick Hand SC">Patrick Hand SC</option><option value="Mr De Haviland">Mr De Haviland</option><option value="Shalimar">Shalimar</option><option value="Aguafina Script">Aguafina Script</option><option value="Give You Glory">Give You Glory</option><option value="Just Me Again Down Here">Just Me Again Down Here</option><option value="Kavivanar">Kavivanar</option><option value="Vibur">Vibur</option><option value="Sue Ellen Francisco">Sue Ellen Francisco</option><option value="Crafty Girls">Crafty Girls</option><option value="Moon Dance">Moon Dance</option><option value="Walter Turncoat">Walter Turncoat</option><option value="Euphoria Script">Euphoria Script</option><option value="Beth Ellen">Beth Ellen</option><option value="League Script">League Script</option><option value="Birthstone Bounce">Birthstone Bounce</option><option value="Whisper">Whisper</option><option value="Sedgwick Ave">Sedgwick Ave</option><option value="Carattere">Carattere</option><option value="Montez">Montez</option><option value="MonteCarlo">MonteCarlo</option><option value="Charmonman">Charmonman</option><option value="Redressed">Redressed</option><option value="Julee">Julee</option><option value="The Girl Next Door">The Girl Next Door</option><option value="Gamja Flower">Gamja Flower</option><option value="Sunshiney">Sunshiney</option><option value="Licorice">Licorice</option><option value="Swanky and Moo Moo">Swanky and Moo Moo</option><option value="Borel">Borel</option><option value="Loved by the King">Loved by the King</option><option value="Meie Script">Meie Script</option><option value="Grape Nuts">Grape Nuts</option><option value="Clicker Script">Clicker Script</option><option value="Yomogi">Yomogi</option><option value="Bilbo Swash Caps">Bilbo Swash Caps</option><option value="Lovers Quarrel">Lovers Quarrel</option><option value="Playwrite US Trad">Playwrite US Trad</option><option value="The Nautigal">The Nautigal</option><option value="Solitreo">Solitreo</option><option value="Zhi Mang Xing">Zhi Mang Xing</option><option value="Fuggles">Fuggles</option><option value="Lavishly Yours">Lavishly Yours</option><option value="Bonheur Royale">Bonheur Royale</option><option value="Long Cang">Long Cang</option><option value="Imperial Script">Imperial Script</option><option value="Anton">Anton</option><option value="Lobster Two">Lobster Two</option><option value="Love Ya Like A Sister">Love Ya Like A Sister</option><option value="Merriweather">Merriweather</option><option value="Roboto">Roboto</option></select>
+      <label for="captionSize">Txt size <output id="captionSizeOut">30</output></label>
+      <input id="captionSize" type="range" min="12" max="72" value="30">
+      <div class="two"><div><label for="captionColor">clour</label><select id="captionColor"><option value="#171717">Ink Black</option><option value="#59351f">Vintage Brown</option><option value="#173d70">Blue Ink</option><option value="#ffffff">White</option></select></div>
+      <div><label for="captionPlace">place</label><select id="captionPlace"><option value="bottom">down</down></option><option value="top">top</option><option value="middle">middle</option></select></div></div>
+      <div id="fontSample" class="font-sample">our poetry will appear here</div>
+    </div>
+    <div class="addon">
+      <h2>🖋️ Stylish Signature</h2>
+      <label for="signatureText">your name / signature</label><input id="signatureText" type="text" maxlength="50" placeholder="write your name…">
+      <label for="signatureFont">Signature Font</label><select id="signatureFont"><option value="Dancing Script">Dancing Script</option><option value="Caveat">Caveat</option><option value="Zeyada">Zeyada</option><option value="Pacifico">Pacifico</option><option value="Shadows Into Light">Shadows Into Light</option><option value="Great Vibes">Great Vibes</option><option value="Satisfy">Satisfy</option><option value="Permanent Marker">Permanent Marker</option><option value="Indie Flower">Indie Flower</option><option value="Kalam">Kalam</option><option value="Delius">Delius</option><option value="Yellowtail">Yellowtail</option><option value="Amatic SC">Amatic SC</option><option value="Comic Neue">Comic Neue</option><option value="Courgette">Courgette</option><option value="Allura">Allura</option><option value="Kaushan Script">Kaushan Script</option><option value="Sacramento">Sacramento</option><option value="Patrick Hand">Patrick Hand</option><option value="Nanum Gothic Coding">Nanum Gothic Coding</option><option value="Tangerine">Tangerine</option><option value="Pinyon Script">Pinyon Script</option><option value="Homemade Apple">Homemade Apple</option><option value="Gloria Hallelujah">Gloria Hallelujah</option><option value="Cookie">Cookie</option><option value="Damion">Damion</option><option value="Reenie Beanie">Reenie Beanie</option><option value="Architects Daughter">Architects Daughter</option><option value="Alex Brush">Alex Brush</option><option value="Parisienne">Parisienne</option><option value="Italianno">Italianno</option><option value="Nothing You Could Do">Nothing You Could Do</option><option value="Merienda">Merienda</option><option value="Handlee">Handlee</option><option value="Rock Salt">Rock Salt</option><option value="Mrs Saint Delafield">Mrs Saint Delafield</option><option value="Nanum Pen Script">Nanum Pen Script</option><option value="Sriracha">Sriracha</option><option value="Mr Dafoe">Mr Dafoe</option><option value="Bad Script">Bad Script</option><option value="Berkshire Swash">Berkshire Swash</option><option value="Marck Script">Marck Script</option><option value="Ms Madi">Ms Madi</option><option value="Caveat Brush">Caveat Brush</option><option value="Pangolin">Pangolin</option><option value="Gochi Hand">Gochi Hand</option><option value="Leckerli One">Leckerli One</option><option value="Cedarville Cursive">Cedarville Cursive</option><option value="La Belle Aurore">La Belle Aurore</option><option value="Covered By Your Grace">Covered By Your Grace</option><option value="Sofia">Sofia</option><option value="Just Another Hand">Just Another Hand</option><option value="Itim">Itim</option><option value="Qwitcher Grypen">Qwitcher Grypen</option><option value="Playpen Sans">Playpen Sans</option><option value="Charm">Charm</option><option value="Ma Shan Zheng">Ma Shan Zheng</option><option value="Mali">Mali</option><option value="Hachi Maru Pop">Hachi Maru Pop</option><option value="Neucha">Neucha</option><option value="Herr Von Muellerhoff">Herr Von Muellerhoff</option><option value="Niconne">Niconne</option><option value="Oooh Baby">Oooh Baby</option><option value="Petit Formal Script">Petit Formal Script</option><option value="Shadows Into Light Two">Shadows Into Light Two</option><option value="Klee One">Klee One</option><option value="Norican">Norican</option><option value="Sedgwick Ave Display">Sedgwick Ave Display</option><option value="Allison">Allison</option><option value="Dawning of a New Day">Dawning of a New Day</option><option value="Grand Hotel">Grand Hotel</option><option value="Coming Soon">Coming Soon</option><option value="Nanum Brush Script">Nanum Brush Script</option><option value="Schoolbell">Schoolbell</option><option value="Delicious Handrawn">Delicious Handrawn</option><option value="Rancho">Rancho</option><option value="Fondamento">Fondamento</option><option value="Style Script">Style Script</option><option value="Annie Use Your Telescope">Annie Use Your Telescope</option><option value="Mansalva">Mansalva</option><option value="Arizonia">Arizonia</option><option value="Quintessential">Quintessential</option><option value="Corinthia">Corinthia</option><option value="Kristi">Kristi</option><option value="Calligraffitti">Calligraffitti</option><option value="Waiting for the Sunrise">Waiting for the Sunrise</option><option value="Over the Rainbow">Over the Rainbow</option><option value="Vujahday Script">Vujahday Script</option><option value="Yesteryear">Yesteryear</option><option value="Meddon">Meddon</option><option value="Hurricane">Hurricane</option><option value="Monsieur La Doulaise">Monsieur La Doulaise</option><option value="Fuzzy Bubbles">Fuzzy Bubbles</option><option value="Rouge Script">Rouge Script</option><option value="Birthstone">Birthstone</option><option value="Hi Melody">Hi Melody</option><option value="Meow Script">Meow Script</option><option value="Rochester">Rochester</option><option value="Ephesis">Ephesis</option><option value="Square Peg">Square Peg</option><option value="Short Stack">Short Stack</option><option value="Qwigley">Qwigley</option><option value="Gaegu">Gaegu</option><option value="Eagle Lake">Eagle Lake</option><option value="Patrick Hand SC">Patrick Hand SC</option><option value="Mr De Haviland">Mr De Haviland</option><option value="Shalimar">Shalimar</option><option value="Aguafina Script">Aguafina Script</option><option value="Give You Glory">Give You Glory</option><option value="Just Me Again Down Here">Just Me Again Down Here</option><option value="Kavivanar">Kavivanar</option><option value="Vibur">Vibur</option><option value="Sue Ellen Francisco">Sue Ellen Francisco</option><option value="Crafty Girls">Crafty Girls</option><option value="Moon Dance">Moon Dance</option><option value="Walter Turncoat">Walter Turncoat</option><option value="Euphoria Script">Euphoria Script</option><option value="Beth Ellen">Beth Ellen</option><option value="League Script">League Script</option><option value="Birthstone Bounce">Birthstone Bounce</option><option value="Whisper">Whisper</option><option value="Sedgwick Ave">Sedgwick Ave</option><option value="Carattere">Carattere</option><option value="Montez">Montez</option><option value="MonteCarlo">MonteCarlo</option><option value="Charmonman">Charmonman</option><option value="Redressed">Redressed</option><option value="Julee">Julee</option><option value="The Girl Next Door">The Girl Next Door</option><option value="Gamja Flower">Gamja Flower</option><option value="Sunshiney">Sunshiney</option><option value="Licorice">Licorice</option><option value="Swanky and Moo Moo">Swanky and Moo Moo</option><option value="Borel">Borel</option><option value="Loved by the King">Loved by the King</option><option value="Meie Script">Meie Script</option><option value="Grape Nuts">Grape Nuts</option><option value="Clicker Script">Clicker Script</option><option value="Yomogi">Yomogi</option><option value="Bilbo Swash Caps">Bilbo Swash Caps</option><option value="Lovers Quarrel">Lovers Quarrel</option><option value="Playwrite US Trad">Playwrite US Trad</option><option value="The Nautigal">The Nautigal</option><option value="Solitreo">Solitreo</option><option value="Zhi Mang Xing">Zhi Mang Xing</option><option value="Fuggles">Fuggles</option><option value="Lavishly Yours">Lavishly Yours</option><option value="Bonheur Royale">Bonheur Royale</option><option value="Long Cang">Long Cang</option><option value="Imperial Script">Imperial Script</option><option value="Anton">Anton</option><option value="Lobster Two">Lobster Two</option><option value="Love Ya Like A Sister">Love Ya Like A Sister</option><option value="Merriweather">Merriweather</option><option value="Roboto">Roboto</option></select>
+      <label for="signatureSize">signature size<output id="signatureSizeOut"> 28</output></label><input id="signatureSize" type="range" min="12" max="64" value="28">
+      <p class="note">The signature will appear in the bottom-right corner of the PNG!</p>
+    </div>
+    <div class="addon">
+      <h2>📷 camra + Before / After</h2>
+      <div class="two"><button class="secondary" id="openCamera" type="button">📷 camra open</button><button class="secondary" id="capturePhoto" type="button" disabled>capture photo</button></div>
+      <div class="camera-box" id="cameraBox"><video id="cameraVideo" autoplay playsinline muted></video><div class="two"><button class="secondary" id="switchCamera" type="button">🔄 कैमरा बदलें</button><button class="secondary" id="closeCamera" type="button">कैमरा बंद</button></div></div>
+      <label><input id="compareToggle" type="checkbox"> Original / Edited split line show</label>
+      <div class="compare-row"><span>Original</span><input id="comparePosition" type="range" min="10" max="90" value="50"><span>Edited</span></div>
+      <p class="note">On one side of the line, you will see the original photo, and on the other, your custom sketch. The app will request camera permission; please note that on some mobile devices, the camera only functions within an HTTPS-secured website.</p>
+    </div>
+    <div class="buttons"><button class="primary" id="shareImage" type="button">↗ share<ere/button><button class="secondary" id="downloadImage" type="button">PNG download</button></div>
+
+    <p class="note">Tip: Choose “Professional Ink Portrait” for a clear face, bold ink lines, and fewer blemishes. For more texture, try “Dotted Ink” or “Cross-hatch Ink.” The image is processed directly within your browser; the processing resolution has been increased to ensure better output.</p>
+  </section>
+
+  <section class="preview">
+    <div class="preview-top">
+      <h2>live preview</h2>
+      <span class="badge" id="status">Waiting for the photo.</span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="empty" id="empty"><div class="icon">🖼️</div><strong>Your ink sketch will appear here</strong><br><span>select a photo to get started</span></div>
+      <canvas id="canvas" hidden></canvas>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fileInput = $('fileInput'), canvas = $('canvas'), ctx = canvas.getContext('2d', {willReadFrequently:true});
+  const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently:true});
+  let image = null, fileName = 'ink-sketch';
+  const controls = ['style','strength','detail','contrast','paper','invert','grain'];
+  const clamp = (v,a=0,b=255) => Math.max(a,Math.min(b,v));
+  const gray = (r,g,b) => .299*r + .587*g + .114*b;
+
+  fileInput.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { alert('कृपया image file चुनें।'); return; }
+    fileName = (file.name.replace(/\.[^.]+$/,'') || 'ink-sketch') + '-ink-sketch';
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      image = img;
+      $('empty').hidden = true; canvas.hidden = false;
+      $('status').textContent = 'लाइव • ' + img.naturalWidth + '×' + img.naturalHeight;
+      renderExtra(); URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { alert('यह फोटो खुल नहीं पाई। दूसरी फोटो आज़माएँ।'); URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+
+  function render() {
+    if (!image) return;
+    const maxSide = 1600, scale = Math.min(1, maxSide / Math.max(image.naturalWidth,image.naturalHeight));
+    const W = Math.max(1, Math.round(image.naturalWidth*scale)), H = Math.max(1, Math.round(image.naturalHeight*scale));
+    canvas.width = work.width = W; canvas.height = work.height = H;
+    wctx.clearRect(0,0,W,H); wctx.drawImage(image,0,0,W,H);
+    const src = wctx.getImageData(0,0,W,H), input = src.data;
+    const out = ctx.createImageData(W,H), d = out.data;
+    const style = $('style').value, strength = +$('strength').value/100, detail = +$('detail').value/100;
+    const boldMode = $('boldMode') ? $('boldMode').value : 'auto';
+    const contrast = 0.65 + (+$('contrast').value/100)*1.2;
+    const paper = $('paper').value, invert = $('invert').checked, grain = $('grain').checked;
+    const lum = new Float32Array(W*H);
+    for(let i=0,p=0;i<input.length;i+=4,p++){
+      let g = gray(input[i],input[i+1],input[i+2]);
+      g = clamp((g-128)*contrast+128);
+      lum[p] = g;
+    }
+    const at = (x,y) => lum[clamp(y,0,H-1)*W + clamp(x,0,W-1)];
+    const edgeAt = (x,y) => {
+      const gx = -at(x-1,y-1)+at(x+1,y-1)-2*at(x-1,y)+2*at(x+1,y)-at(x-1,y+1)+at(x+1,y+1);
+      const gy = -at(x-1,y-1)-2*at(x,y-1)-at(x+1,y-1)+at(x-1,y+1)+2*at(x,y+1)+at(x+1,y+1);
+      return Math.min(255, Math.sqrt(gx*gx+gy*gy)*.55);
+    };
+    const paperRGB = paper==='warm'?[244,240,231]:paper==='white'?[255,255,255]:[250,250,250];
+    const cell = Math.max(3, Math.round(10-detail*6));
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+      const p=y*W+x, idx=p*4, g=lum[p], edge=edgeAt(x,y);
+      const darkness=(255-g)/255;
+      let ink=0;
+      if(style==='portrait'){
+        // Professional portrait: keep facial midtones, suppress tiny speckles,
+        // and use restrained edges so hair stays dark without swallowing features.
+        const left=at(x-1,y), right=at(x+1,y), up=at(x,y-1), down=at(x,y+1);
+        const smooth=(g*4+left+right+up+down)/8;
+        const smoothDark=Math.pow((255-smooth)/255,1.22);
+        const edgeLine=Math.max(0,(edge-22)/190);
+        const shadow= smoothDark * (0.48 + strength*0.22);
+        const outline=Math.min(0.78,edgeLine*strength*0.72);
+        // Only add fine detail where there is a meaningful tonal/edge change.
+        const detailLine=detail>0.45 ? Math.max(0,(edge-48)/230)*detail*0.22 : 0;
+        ink=Math.min(0.94, Math.max(shadow,outline)+detailLine);
+        // Reduce isolated noise in bright skin/paper areas.
+        if(smooth>208 && edge<38) ink*=0.22;
+      } else if(style==='threshold'){
+        // Adaptive Bold Black Ink; this branch runs only for Bold Black Ink.
+        const left = at(x-1, y), right = at(x+1, y);
+        const up = at(x, y-1), down = at(x, y+1);
+        const localMean = (g + left + right + up + down) / 5;
+        const edgeStrength = Math.min(1, edge / 150);
+        let threshold, edgeFactor, localFactor;
+        if (boldMode === 'soft') {
+          threshold = 125 - strength * 15;
+          edgeFactor = 0.55;
+          localFactor = 0.18;
+        } else if (boldMode === 'bold') {
+          threshold = 145 - strength * 20;
+          edgeFactor = 0.90;
+          localFactor = 0.12;
+        } else if (boldMode === 'detail') {
+          threshold = 135 - strength * 12;
+          edgeFactor = 0.95;
+          localFactor = 0.30;
+        } else {
+          // Auto Ink balances shadows and edges for varied photo brightness.
+          threshold = 132 - strength * 12;
+          edgeFactor = 0.78;
+          localFactor = 0.25;
+        }
+        const adaptiveThreshold = threshold + (localMean - 128) * localFactor;
+        const darkPixel = g < adaptiveThreshold ? 1 : 0;
+        ink = Math.max(
+          darkPixel * (boldMode === 'soft' ? 0.78 : 1),
+          edgeStrength * strength * edgeFactor
+        );
+        ink = Math.max(0, Math.min(1, ink));
+      } else if(style==='stippling'){
+        const n=((x*374761393+y*668265263) ^ ((x+y)*1274126177))>>>0;
+        const noise=(n%1000)/1000;
+        const probability=Math.pow(darkness,1.35)*strength*.95;
+        ink = noise < probability ? 1 : edge/255*strength*.45;
+      } else if(style==='cross'){
+        const line1 = ((x+y)%cell)<1.25;
+        const line2 = ((x-y+W*2)%cell)<1.25;
+        const line3 = ((x+2*y)%Math.max(4,cell+2))<1.0;
+        ink = Math.max(edge/255*strength*1.1, darkness*strength*((line1||line2?0.9:0)+(darkness>.55&&line3?.45:0)));
+      } else {
+        const edgeInk = Math.min(1,edge/125)*strength;
+        const shadeInk = Math.pow(darkness,1.55)*strength*.52;
+        const hatch = (((x+y)%cell)<1.1 || ((x-y+W*2)%cell)<1.1) ? darkness*strength*.36 : 0;
+        ink = Math.max(edgeInk, shadeInk*.55, hatch*(darkness>.38?1:0));
+      }
+      if(style==='threshold') ink=clamp(ink*255)/255;
+      else ink=clamp(ink*255)/255;
+      if(invert) ink=1-ink;
+      let paperNoise = 0;
+      if(grain && paper!=='transparent'){
+        const hash=((x*73856093)^(y*19349663))>>>0;
+        paperNoise=((hash%11)-5)*.65;
+      }
+      const v=clamp((paperRGB[0]*(1-ink)+8*ink)+paperNoise);
+      const r=clamp((paperRGB[0]*(1-ink)+7*ink)+paperNoise);
+      const gg=clamp((paperRGB[1]*(1-ink)+7*ink)+paperNoise);
+      const b=clamp((paperRGB[2]*(1-ink)+7*ink)+paperNoise);
+      d[idx]=r; d[idx+1]=gg; d[idx+2]=b;
+      d[idx+3]=paper==='transparent' ? Math.round(255*ink) : 255;
+    }
+    ctx.putImageData(out,0,0);
+    $('strengthOut').textContent=$('strength').value;
+    $('detailOut').textContent=$('detail').value;
+    $('contrastOut').textContent=$('contrast').value;
+    $('status').textContent='live Preview';
+  }
+
+  controls.forEach(id => $(id).addEventListener('input',render));
+  $('reset').addEventListener('click',()=>{
+    $('style').value='portrait'; if($('boldMode')) $('boldMode').value='auto'; $('strength').value=68; $('detail').value=60; $('contrast').value=72;
+    $('paper').value='warm'; $('invert').checked=false; $('grain').checked=true; if(typeof renderExtra==='function')renderExtra();else render();
+  });
+  $('download').addEventListener('click',async()=>{
+    const blob=await getPngBlob(); if(!blob)return;
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url; a.download=fileName+'.png'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  });
+
+  // Extra caption fonts, signature, camera capture, image sharing and before/after comparison.
+  const extraFontPromises = {};
+  let cameraStream = null, cameraFacing = 'environment';
+  function loadExtraFont(name) {
+    if (!extraFontPromises[name]) {
+      extraFontPromises[name] = new Promise(resolve => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name).replace(/%20/g, '+') + '&display=swap';
+        link.onload = () => resolve();
+        link.onerror = () => resolve(); // offline fallback
+        document.head.appendChild(link);
+        setTimeout(resolve, 2500);
+      }).then(() => document.fonts.load('24px "' + name.replace(/"/g,'') + '"').catch(()=>{}));
+    }
+    return extraFontPromises[name];
+  }
+  function wrapCaption(text, maxWidth, font) {
+    ctx.font = font;
+    const lines = [];
+    text.split('\n').forEach(paragraph => {
+      if (!paragraph) { lines.push(''); return; }
+      let line = '';
+      paragraph.split(/\s+/).forEach(word => {
+        const candidate = line ? line + ' ' + word : word;
+        if (ctx.measureText(candidate).width > maxWidth && line) { lines.push(line); line = word; }
+        else line = candidate;
+      });
+      lines.push(line);
+    });
+    return lines;
+  }
+  function renderExtra() {
+    if (!image || !$('captionText')) return;
+    // First rebuild the original ink effect using the existing code.
+    render();
+    const W=canvas.width,H=canvas.height,margin=Math.max(16,W*.04);
+    const caption=$('captionText').value.trim();
+    if (caption) {
+      const font=$('captionFont').value;
+      const size=+$('captionSize').value*Math.max(.75,Math.min(1.35,W/700));
+      const spec='500 '+size+'px "'+font+'", cursive, sans-serif';
+      const lines=wrapCaption(caption,W-margin*2,spec),lh=size*1.28,total=lines.length*lh;
+      let y=$('captionPlace').value==='top'?margin+size:$('captionPlace').value==='middle'?(H-total)/2+size:H-margin-total+lh;
+      if ($('captionPlace').value==='bottom') {ctx.fillStyle='rgba(244,240,231,.86)';ctx.fillRect(0,H-total-margin*.8,W,total+margin*.8);}
+      ctx.save();ctx.font=spec;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=$('captionColor').value;
+      ctx.shadowColor=$('captionColor').value==='#ffffff'?'rgba(0,0,0,.7)':'rgba(255,255,255,.45)';ctx.shadowBlur=1.5;
+      lines.forEach(line=>{ctx.fillText(line,W/2,y,W-margin*2);y+=lh;});ctx.restore();
+    }
+    const signature=$('signatureText').value.trim();
+    if(signature){
+      const font=$('signatureFont').value,size=+$('signatureSize').value*Math.max(.75,Math.min(1.35,W/700));
+      ctx.save();ctx.font='italic 500 '+size+'px "'+font+'", cursive, sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';
+      ctx.fillStyle='#171717';ctx.shadowColor='rgba(244,240,231,.95)';ctx.shadowBlur=3;ctx.fillText(signature,W-margin,H-margin,W*.7);ctx.restore();
+    }
+    // Compare mode: original photo left, customized result right, with draggable divider.
+    if($('compareToggle').checked){
+      const pos=+$('comparePosition').value/100,edited=document.createElement('canvas');
+      edited.width=W;edited.height=H;edited.getContext('2d').drawImage(canvas,0,0);
+      ctx.save();ctx.beginPath();ctx.rect(0,0,W*pos,H);ctx.clip();ctx.drawImage(image,0,0,W,H);ctx.restore();
+      ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,W*.003);ctx.beginPath();ctx.moveTo(W*pos,0);ctx.lineTo(W*pos,H);ctx.stroke();
+      ctx.strokeStyle='#171717';ctx.lineWidth=Math.max(1,W*.0015);ctx.beginPath();ctx.moveTo(W*pos,0);ctx.lineTo(W*pos,H);ctx.stroke();
+      ctx.fillStyle='#171717';ctx.beginPath();ctx.arc(W*pos,H/2,Math.max(9,W*.018),0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold '+Math.max(10,W*.018)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↔',W*pos,H/2);ctx.restore();
+    }
+    $('captionSizeOut').textContent=$('captionSize').value;$('signatureSizeOut').textContent=$('signatureSize').value;
+    $('fontSample').style.fontFamily='"'+$('captionFont').value+'", cursive';$('fontSample').textContent=caption||'आपकी शायरी यहाँ दिखेगी';
+  }
+  async function refreshExtraFont(id) { await loadExtraFont($(id).value); if(image) renderExtra(); else {$('fontSample').style.fontFamily='"'+$('captionFont').value+'", cursive';} }
+  $('captionFont').addEventListener('change',()=>refreshExtraFont('captionFont'));
+  $('signatureFont').addEventListener('change',()=>refreshExtraFont('signatureFont'));
+  ['captionText','captionSize','captionColor','captionPlace','signatureText','signatureSize','compareToggle','comparePosition'].forEach(id=>{
+    $(id).addEventListener('input',()=>{if(image)renderExtra();});
+    $(id).addEventListener('change',()=>{if(image)renderExtra();});
+  });
+  // Re-run the extended renderer after changes to the original ink controls.
+  ['style','strength','detail','contrast','paper','invert','grain','boldMode'].forEach(id=>{
+    $(id).addEventListener('input',()=>{if(image)renderExtra();});
+    $(id).addEventListener('change',()=>{if(image)renderExtra();});
+  });
+  async function stopCamera(){
+    if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+    cameraStream=null;
+    if($('cameraVideo'))$('cameraVideo').srcObject=null;
+    if($('cameraBox'))$('cameraBox').style.display='none';
+    if($('capturePhoto'))$('capturePhoto').disabled=true;
+  }
+  async function startCamera(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert('इस ब्राउज़र में कैमरा उपलब्ध नहीं है। HTTPS वेबसाइट या आधुनिक ब्राउज़र में खोलें।');return;}
+    await stopCamera();
+    try{
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:false});
+      $('cameraVideo').srcObject=cameraStream;$('cameraBox').style.display='block';$('capturePhoto').disabled=false;
+      await $('cameraVideo').play().catch(()=>{});
+    }catch(e){alert('कैमरा शुरू नहीं हुआ। ब्राउज़र की Camera permission दें और फिर कोशिश करें।');}
+  }
+  $('openCamera').addEventListener('click',startCamera);
+  $('closeCamera').addEventListener('click',stopCamera);
+  $('switchCamera').addEventListener('click',()=>{cameraFacing=cameraFacing==='environment'?'user':'environment';startCamera();});
+  $('capturePhoto').addEventListener('click',()=>{
+    const video=$('cameraVideo');if(!video.videoWidth){alert('कैमरा तैयार होने तक एक पल रुकें।');return;}
+    const shot=document.createElement('canvas');shot.width=video.videoWidth;shot.height=video.videoHeight;shot.getContext('2d').drawImage(video,0,0);
+    const taken=new Image();taken.onload=()=>{image=taken;fileName='camera-ink-sketch';$('empty').hidden=true;canvas.hidden=false;$('status').textContent='LIVE PREVIEW';renderExtra();stopCamera();};
+    taken.src=shot.toDataURL('image/jpeg',.95);
+  });
+  async function getPngBlob(){
+    if(!image){alert('First, select a photo or take a photo using the camera.');return null;}
+    await Promise.all([loadExtraFont($('captionFont').value),loadExtraFont($('signatureFont').value)]);
+    renderExtra();return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  }
+  $('downloadImage').addEventListener('click',async()=>{
+    const blob=await getPngBlob();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=fileName+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  });
+  $('shareImage').addEventListener('click',async()=>{
+    const blob=await getPngBlob();if(!blob)return;const file=new File([blob],fileName+'.png',{type:'image/png'});
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Ink Sketch & Shayari',text:'my Ink Sketch creation'});
+      else if(navigator.share){await navigator.share({title:'Ink Sketch & Shayari',text:'my Ink Sketch creation'});alert('यह ब्राउज़र PNG को सीधे शेयर नहीं कर पाया। PNG डाउनलोड करके भेजें।');}
+      else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);alert('इस ब्राउज़र में शेयर मेन्यू नहीं है; PNG डाउनलोड की गई है।');}
+    }catch(e){if(e.name!=='AbortError')alert('शेयर नहीं हो पाया। PNG डाउनलोड करके शेयर करें।');}
+  });
+  window.addEventListener('pagehide',stopCamera);
+
+})();
+</script>
+</body>
+</html>

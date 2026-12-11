@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#190711">
+<title>RED CHILLI | Audio</title>
+
+<style>
+:root{
+  --bg:#190711;
+  --bg2:#260a15;
+  --red:#ed174c;
+  --red2:#ff416b;
+  --pink:#ff7895;
+  --white:#fff8fa;
+  --muted:#b99da7;
+  --green:#20d98a;
+  --line:rgba(255,255,255,.11);
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;min-height:100%;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:#10050a;color:var(--white)
+}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid #ff9caf;outline-offset:3px}
+[hidden]{display:none!important}
+
+.app{
+  width:100%;max-width:430px;min-height:100dvh;margin:auto;
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(237,23,76,.23),transparent 48%),
+    linear-gradient(160deg,#260a14 0%,#17070d 55%,#10050a 100%);
+}
+.screen{
+  min-height:100dvh;
+  padding:env(safe-area-inset-top) 22px env(safe-area-inset-bottom);
+  display:flex;flex-direction:column;
+}
+.topbar{
+  height:66px;display:flex;align-items:center;justify-content:space-between
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:1.5px;font-size:17px}
+.brand-mark{
+  width:35px;height:35px;border-radius:12px;
+  background:linear-gradient(145deg,#ff5476,#bd002f);
+  display:grid;place-items:center;
+  box-shadow:0 6px 20px #ed174c55
+}
+.brand-mark svg{width:21px;height:21px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.8px;margin:0 0 10px}
+h2{font-size:21px;margin:0 0 8px}
+p{line-height:1.55}
+
+.primary{
+  width:100%;min-height:54px;border-radius:17px;
+  background:linear-gradient(135deg,#ff456d,#d8003d);
+  font-weight:800;display:flex;align-items:center;
+  justify-content:center;gap:10px;
+  box-shadow:0 12px 28px #e9004540,inset 0 1px 0 #ffffff55;
+}
+.primary svg{width:22px;height:22px}
+.secondary{
+  min-height:48px;padding:0 18px;border-radius:15px;
+  border:1px solid var(--line);background:#ffffff0c;
+  font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px
+}
+.icon{width:22px;height:22px;display:block;flex:none}
+
+/* DASHBOARD */
+.home-content{padding-top:25px}
+.hero-copy{margin-bottom:27px}
+.hero-copy p{color:var(--muted);font-size:14px;max-width:290px}
+.section-label{
+  font-size:11px;text-transform:uppercase;letter-spacing:1.7px;
+  color:#d49aa9;font-weight:800;margin-bottom:13px
+}
+.highlight{color:#ff6485}
+
+.audio-card{
+  padding:20px;border:1px solid #ff527344;border-radius:23px;
+  background:linear-gradient(135deg,rgba(237,23,76,.17),rgba(255,255,255,.035));
+  box-shadow:0 18px 45px #0003;position:relative;overflow:hidden
+}
+.card-head{display:flex;align-items:center;gap:13px}
+.mic-tile{
+  width:52px;height:52px;border-radius:17px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,#ff5578,#c8003a);
+  box-shadow:0 8px 20px #e9004545
+}
+.mic-tile svg{width:26px;height:26px}
+.card-head h2{font-size:18px;margin:0 0 4px}
+.card-head p{font-size:12px;color:var(--muted);margin:0}
+.card-description{font-size:13px;color:#d6b9c2;margin:17px 0}
+.card-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card-bottom .primary{width:auto;min-width:145px;padding:0 17px;min-height:47px;border-radius:15px}
+.card-caption{font-size:11px;color:#d4a8b6}
+.card-caption strong{display:block;font-size:16px;color:white;margin-bottom:3px}
+.bottom-note{font-size:10px;color:#957b85;text-align:center;margin-top:auto;padding:22px 0 14px}
+
+/* CALL SCREENS */
+.call-screen{
+  justify-content:space-between;text-align:center;
+  padding-bottom:calc(env(safe-area-inset-bottom) + 20px)
+}
+.call-top{height:60px;display:flex;align-items:center;justify-content:space-between}
+.call-top .label{font-size:11px;letter-spacing:2px;color:#d8a1b0;font-weight:800}
+.round-back{
+  width:43px;height:43px;border-radius:50%;
+  background:#ffffff0c;border:1px solid var(--line);
+  display:grid;place-items:center
+}
+.call-center{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;flex:1;padding:20px 0
+}
+.avatar-wrap{
+  width:190px;height:190px;position:relative;
+  display:grid;place-items:center;margin-bottom:29px
+}
+.avatar{
+  width:136px;height:136px;border-radius:50%;
+  display:grid;place-items:center;font-size:38px;font-weight:900;
+  color:white;border:4px solid #ffffff32;
+  box-shadow:0 12px 40px #0006
+}
+.ring,.ring2{
+  position:absolute;inset:0;border-radius:50%;
+  border:1px solid #ff557866;animation:ring 2.7s ease-out infinite
+}
+.ring2{animation-delay:1.3s}
+@keyframes ring{
+  0%{transform:scale(.72);opacity:.9}
+  100%{transform:scale(1.17);opacity:0}
+}
+.call-name{font-size:29px;font-weight:800;letter-spacing:-.5px;margin-bottom:7px}
+.call-meta{color:#c7a6b2;font-size:13px;margin-bottom:17px}
+.call-status{font-size:13px;color:#ff8ca5;font-weight:700;letter-spacing:.5px}
+.call-status:before{
+  content:"";display:inline-block;width:7px;height:7px;
+  border-radius:50%;background:currentColor;margin-right:8px
+}
+.call-status.connected{color:#55e7ad}
+.call-timer{font-size:15px;color:#f7dce4;margin-top:10px;font-variant-numeric:tabular-nums}
+.call-bottom{width:100%}
+
+/* CONTROLS */
+.call-controls{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:22px 10px;max-width:330px;margin:0 auto 26px
+}
+.control{
+  display:flex;flex-direction:column;align-items:center;
+  gap:9px;background:none;font-size:11px;color:#d9c2ca
+}
+.control-circle{
+  width:62px;height:62px;border-radius:50%;
+  background:#ffffff12;border:1px solid #ffffff17;
+  display:grid;place-items:center;transition:.2s
+}
+.control-circle svg{width:23px;height:23px}
+.control.active .control-circle{
+  background:#ed174c35;border-color:#ff5578aa;color:#ff8ba5
+}
+.control.end .control-circle{
+  background:linear-gradient(145deg,#ff4568,#c80034);
+  border:0;width:68px;height:68px;
+  box-shadow:0 8px 25px #e9004550
+}
+.control.next .control-circle{background:#ffffff18}
+.end-row{display:flex;justify-content:center;align-items:center}
+
+/* INCOMING CALL */
+.incoming-actions{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:35px;max-width:270px;margin:0 auto
+}
+.incoming-actions button{
+  background:none;display:flex;flex-direction:column;
+  align-items:center;gap:11px;font-size:12px;font-weight:700
+}
+.action-circle{
+  width:70px;height:70px;border-radius:50%;
+  display:grid;place-items:center
+}
+.action-circle svg{width:27px;height:27px}
+.reject .action-circle{
+  background:linear-gradient(145deg,#ff4667,#bd0031);
+  box-shadow:0 10px 25px #e9004545
+}
+.accept .action-circle{
+  background:linear-gradient(145deg,#2ce69c,#079d63);
+  box-shadow:0 10px 25px #09b87545
+}
+.incoming-hint{font-size:11px;color:#9f8490;margin-top:28px}
+
+/* SEARCH */
+.search-orb{
+  width:145px;height:145px;border-radius:50%;
+  display:grid;place-items:center;
+  background:radial-gradient(circle,#ff5279 0%,#d4003e 65%,#760d2b 100%);
+  box-shadow:0 0 0 15px #ed174c12,0 0 65px #ed174c44;
+  animation:breathe 2s ease-in-out infinite;margin-bottom:30px
+}
+.search-orb svg{width:52px;height:52px}
+@keyframes breathe{
+  50%{transform:scale(1.06);box-shadow:0 0 0 25px #ed174c09,0 0 80px #ed174c66}
+}
+.cancel-search{margin:0 auto;max-width:220px}
+
+.toast{
+  position:fixed;z-index:99;bottom:25px;left:50%;
+  transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:#32101e;border:1px solid #ff557755;
+  padding:12px 17px;border-radius:14px;font-size:12px;
+  box-shadow:0 10px 30px #0008;transition:.25s;
+  max-width:90%;text-align:center
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important}
+}
+
+
+/*---famle dot---*/
+.female-dotted {
+  width: min(260px, 75vw);
+  margin: 20px auto;
+  filter: drop-shadow(0 0 5px #ffffff80);
+}
+
+.female-dotted svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+
+
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+<!-- DASHBOARD -->
+<section class="screen" id="home">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M12 3c-2 3-5 5-5 10a5 5 0 0 0 10 0c0-5-3-7-5-10Z"/>
+          <path d="M9 14c0 2 1 3 3 3"/>
+        </svg>
+      </div>
+      RED CHILLI
+    </div>
+  </header>
+
+  <main class="home-content">
+    <div class="hero-copy">
+      <div class="section-label">Your voice, your connection</div>
+      <h1>Meet someone.<br><span class="highlight">Talk freely.</span></h1>
+      <p>Discover someone new and start a spontaneous audio conversation.</p>
+    </div>
+
+    <div class="audio-card">
+      <div class="card-head">
+        <div class="mic-tile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round">
+            <rect x="9" y="2.5" width="6" height="12" rx="3"/>
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/>
+          </svg>
+        </div>
+        <div>
+          <h2>Audio Mode</h2>
+          <p>Find someone to talk to</p>
+        </div>
+      </div>
+
+      <p class="card-description">
+        One tap. A new voice. A new connection. No video, just conversation.
+      </p>
+
+      <div class="card-bottom">
+        <div class="card-caption">
+          <strong>Voice</strong>
+          Audio conversations
+        </div>
+        <button class="primary" id="startBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="9" y="2.5" width="6" height="12" rx="3"/>
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/>
+          </svg>
+          Start Audio
+        </button>
+      </div>
+    </div>
+  </main>
+
+
+
+<!--- dot outline human girls-->
+<div class="female-dotted">
+  <svg viewBox="0 0 512 1314"
+       xmlns="http://www.w3.org/2000/svg">
+
+    <defs>
+      <pattern id="whiteDots"
+        width="7" height="7"
+        patternUnits="userSpaceOnUse">
+        <circle cx="3.5" cy="3.5" r="1.35"
+                fill="#fff"/>
+      </pattern>
+
+      <mask id="femaleMask"
+            maskUnits="userSpaceOnUse"
+            x="0" y="0" width="512" height="1314">
+        <image
+          href="https://upload.wikimedia.org/wikipedia/commons/c/c1/Human_female_Outline_%28NIH_BioArt_221%29.svg"
+          x="0" y="0"
+          width="512" height="1314"
+          preserveAspectRatio="none"
+          style="filter:brightness(0) invert(1)"/>
+      </mask>
+    </defs>
+
+    <rect width="512" height="1314"
+          fill="url(#whiteDots)"
+          mask="url(#femaleMask)"/>
+  </svg>
+</div>
+
+
+</section> 
+<!-- SEARCHING -->
+<section class="screen call-screen" id="searchScreen" hidden>
+  <div class="call-top">
+    <button class="round-back" id="searchBack" aria-label="Back">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span class="label">AUDIO MODE</span>
+    <span style="width:42px"></span>
+  </div>
+
+  <div class="call-center">
+    <div class="search-orb">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round">
+        <path d="M12 3v18m-5-5a5 5 0 0 1-2-4V9m12 3a5 5 0 0 0 2-4V9M8 6a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0V6Z"/>
+      </svg>
+    </div>
+    <h2>Finding someone...</h2>
+    <p class="muted small">Looking for your next connection</p>
+    <p class="call-status" style="margin-top:14px">Searching available profiles</p>
+  </div>
+
+  <div class="call-bottom">
+    <button class="secondary cancel-search" id="cancelSearch">Cancel</button>
+  </div>
+</section>
+
+<!-- OUTGOING CALL -->
+<section class="screen call-screen" id="outgoingScreen" hidden>
+  <div class="call-top">
+    <button class="round-back" id="outBack" aria-label="Back">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span class="label">OUTGOING CALL</span>
+    <span style="width:42px"></span>
+  </div>
+
+  <div class="call-center">
+    <div class="avatar-wrap">
+      <div class="ring"></div>
+      <div class="ring2"></div>
+      <div class="avatar" id="outAvatar"></div>
+    </div>
+    <div class="call-name" id="outName">Aanya</div>
+    <div class="call-meta" id="outMeta">26 · Ranchi</div>
+    <div class="call-status">Calling...</div>
+    <div class="call-timer">Ringing...</div>
+  </div>
+
+  <div class="call-bottom">
+    <div class="end-row">
+      <button class="control end" id="cancelCall">
+        <span class="control-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+            <path d="M4 14c4-4 12-4 16 0l-2 4-4-2v-2H10v2l-4 2-2-4Z"/>
+          </svg>
+        </span>
+        <span>Cancel</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- INCOMING CALL -->
+<section class="screen call-screen" id="incomingScreen" hidden>
+  <div class="call-top">
+    <span></span>
+    <span class="label">INCOMING AUDIO CALL</span>
+    <span></span>
+  </div>
+
+  <div class="call-center">
+    <div class="avatar-wrap">
+      <div class="ring"></div>
+      <div class="ring2"></div>
+      <div class="avatar" id="inAvatar"></div>
+    </div>
+    <div class="call-name" id="inName">Meera</div>
+    <div class="call-meta" id="inMeta">24 · Bokaro</div>
+    <div class="call-status">Incoming audio call</div>
+    <div class="incoming-hint">RED CHILLI Audio</div>
+  </div>
+
+  <div class="call-bottom">
+    <div class="incoming-actions">
+      <button class="reject" id="rejectCall">
+        <span class="action-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+            <path d="M4 14c4-4 12-4 16 0l-2 4-4-2v-2H10v2l-4 2-2-4Z"/>
+          </svg>
+        </span>
+        Reject
+      </button>
+
+      <button class="accept" id="acceptCall">
+        <span class="action-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+            <path d="M7 3 4 5c0 8 7 15 15 15l2-3-5-4-3 2c-2-1-3-2-4-4l2-3-4-5Z"/>
+          </svg>
+        </span>
+        Accept
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- CONNECTED CALL -->
+<section class="screen call-screen" id="connectedScreen" hidden>
+  <div class="call-top">
+    <button class="round-back" id="connectedBack" aria-label="Back">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span class="label">RED CHILLI AUDIO</span>
+    <span style="width:42px"></span>
+  </div>
+
+  <div class="call-center">
+    <div class="avatar-wrap">
+      <div class="ring" style="animation-duration:4s"></div>
+      <div class="avatar" id="connectedAvatar"></div>
+    </div>
+    <div class="call-name" id="connectedName">Aanya</div>
+    <div class="call-meta" id="connectedMeta">26 · Ranchi</div>
+    <div class="call-status connected">Connected</div>
+    <div class="call-timer" id="callTimer">00:00</div>
+  </div>
+
+  <div class="call-bottom">
+    <div class="call-controls">
+      <button class="control" id="muteBtn">
+        <span class="control-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <rect x="9" y="2.5" width="6" height="12" rx="3"/>
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/>
+          </svg>
+        </span>
+        <span id="muteText">Mute</span>
+      </button>
+
+      <button class="control" id="speakerBtn">
+        <span class="control-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 10v4h4l5 4V6l-5 4H4Z"/>
+            <path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>
+          </svg>
+        </span>
+        <span id="speakerText">Speaker</span>
+      </button>
+
+      <button class="control next" id="nextBtn">
+        <span class="control-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h13m-5-5 5 5-5 5"/>
+            <path d="M19 5v14"/>
+          </svg>
+        </span>
+        <span>Next</span>
+      </button>
+    </div>
+
+    <div class="end-row">
+      <button class="control end" id="endBtn">
+        <span class="control-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+            <path d="M4 14c4-4 12-4 16 0l-2 4-4-2v-2H10v2l-4 2-2-4Z"/>
+          </svg>
+        </span>
+        <span>End Call</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- CALL ENDED -->
+<section class="screen call-screen" id="endedScreen" hidden>
+  <div class="call-top">
+    <span></span>
+    <span class="label">AUDIO MODE</span>
+    <span></span>
+  </div>
+
+  <div class="call-center">
+    <div class="mic-tile" style="width:78px;height:78px;border-radius:26px;margin-bottom:25px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" style="width:35px;height:35px">
+        <path d="M12 3v18m-5-5a5 5 0 0 1-2-4V9m12 3a5 5 0 0 0 2-4V9M8 6a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0V6Z"/>
+      </svg>
+    </div>
+    <h2>Call ended</h2>
+    <p class="muted small" id="endedMessage">Your audio conversation has ended.</p>
+  </div>
+
+  <div class="call-bottom">
+    <button class="primary" id="findAgain">Find someone else</button>
+    <button class="secondary" id="goHome" style="width:100%;margin-top:12px">Back to Dashboard</button>
+  </div>
+</section>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================
+   RED CHILLI AUDIO CALLING SYSTEM
+   Caller + Receiver + Unique Call IDs
+========================================= */
+
+const $ = id => document.getElementById(id);
+
+const screens = [
+  "home",
+  "searchScreen",
+  "outgoingScreen",
+  "incomingScreen",
+  "connectedScreen",
+  "endedScreen"
+];
+
+/*
+  Connect these values to your existing RED CHILLI
+  login/session system and backend.
+*/
+
+const AUDIO_CONFIG = {
+  wsUrl: window.RED_CHILLI_AUDIO_WS_URL || null,
+  userId: window.RED_CHILLI_USER_ID || null
+};
+
+let myUserId = AUDIO_CONFIG.userId;
+
+let socket = null;
+let currentCall = null;
+let currentUser = null;
+
+let callInterval = null;
+let seconds = 0;
+
+let muted = false;
+let speaker = false;
+
+let reconnectTimer = null;
+let toastTimer = null;
+
+let isSearching = false;
+let isConnected = false;
+
+
+/* =========================================
+   SCREEN MANAGEMENT
+========================================= */
+
+function showScreen(id) {
+  screens.forEach(screen => {
+    const screenElement = $(screen);
+
+    if (screenElement) {
+      screenElement.hidden = screen !== id;
+    }
+  });
+
+  window.scrollTo(0, 0);
+}
+
+/* =========================================
+   NOTIFICATION
+========================================= */
+
+function notify(message) {
+  const toast = $("toast");
+
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  clearTimeout(toastTimer);
+
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2500);
+}
+
+
+/* =========================================
+   USER IDENTITY
+========================================= */
+
+function getMyUserId() {
+  return (
+    myUserId ||
+    window.RED_CHILLI_USER_ID ||
+    null
+  );
+}
+
+
+/*
+  Backend se milne wale user data ka format:
+
+  {
+    userId: "RC102",
+    name: "Meera",
+    age: 24,
+    city: "Bokaro",
+    initials: "M",
+    colors: ["#e5a16b", "#8b3d55"]
+  }
+*/
+
+
+function normalizeUser(user) {
+  if (!user || !user.userId) {
+    throw new Error("Invalid user identity received.");
+  }
+
+  return {
+    userId: String(user.userId),
+    name: user.name || "RED CHILLI User",
+    age: user.age || "",
+    city: user.city || "",
+    initials: user.initials || "?",
+    colors: user.colors || ["#ed174c", "#650b29"]
+  };
+}
+
+
+/* =========================================
+   AVATAR
+========================================= */
+
+function setAvatar(id, user) {
+  const colors = user.colors || ["#ed174c", "#650b29"];
+
+  $(id).innerHTML = `
+    <span style="
+      width:100%;
+      height:100%;
+      border-radius:50%;
+      display:grid;
+      place-items:center;
+      background:linear-gradient(
+        145deg,
+        ${colors[0]},
+        ${colors[1]}
+      );
+    ">
+      ${user.initials || "?"}
+    </span>
+  `;
+}
+
+
+/* =========================================
+   ASSIGN CALL USER
+========================================= */
+
+function assignUser(user) {
+  currentUser = normalizeUser(user);
+
+  setAvatar("outAvatar", currentUser);
+  setAvatar("inAvatar", currentUser);
+  setAvatar("connectedAvatar", currentUser);
+
+  $("outName").textContent = currentUser.name;
+  $("inName").textContent = currentUser.name;
+  $("connectedName").textContent = currentUser.name;
+
+  const meta = `${currentUser.age} · ${currentUser.city}`;
+
+  $("outMeta").textContent = meta;
+  $("inMeta").textContent = meta;
+  $("connectedMeta").textContent = meta;
+}
+
+
+/* =========================================
+   UNIQUE CALL DATA
+========================================= */
+
+function createCallData(data) {
+  if (!data.callId || !data.callerId || !data.receiverId) {
+    throw new Error("Incomplete call information.");
+  }
+
+  return {
+    callId: String(data.callId),
+    callerId: String(data.callerId),
+    receiverId: String(data.receiverId),
+    status: data.status || "ringing"
+  };
+}
+
+
+/* =========================================
+   WEBSOCKET CONNECTION
+========================================= */
+
+function getWebSocketUrl() {
+  if (AUDIO_CONFIG.wsUrl) {
+    return AUDIO_CONFIG.wsUrl;
+  }
+
+  const protocol =
+    location.protocol === "https:" ? "wss:" : "ws:";
+
+  return `${protocol}//${location.host}/ws/audio`;
+}
+
+
+function connectSignaling() {
+  return new Promise((resolve, reject) => {
+
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      resolve();
+      return;
+    }
+
+    if (socket && socket.readyState === WebSocket.CONNECTING) {
+      socket.addEventListener("open", () => resolve(), {
+        once: true
+      });
+
+      socket.addEventListener("error", () => reject(
+        new Error("Connection failed.")
+      ), { once: true });
+
+      return;
+    }
+
+    try {
+      socket = new WebSocket(getWebSocketUrl());
+    } catch (error) {
+      reject(error);
+      return;
+    }
+
+    socket.addEventListener("open", () => {
+
+      const userId = getMyUserId();
+
+      if (!userId) {
+        reject(new Error("User ID is missing."));
+        return;
+      }
+
+      sendSignal("register", {
+        userId
+      });
+
+      resolve();
+    }, { once: true });
+
+
+    socket.addEventListener("message", event => {
+      try {
+        const message = JSON.parse(event.data);
+        handleSignal(message);
+      } catch (error) {
+        console.error("Invalid signaling message:", error);
+      }
+    });
+
+
+    socket.addEventListener("error", () => {
+      reject(new Error("Audio connection unavailable."));
+    }, { once: true });
+
+
+    socket.addEventListener("close", () => {
+      if (isSearching || currentCall) {
+        notify("Connection lost. Please try again.");
+      }
+    });
+
+  });
+}
+
+
+/* =========================================
+   SEND SIGNAL
+========================================= */
+
+function sendSignal(type, data = {}) {
+
+  if (!socket || socket.readyState !== WebSocket.OPEN) {
+    notify("Connection unavailable.");
+    return false;
+  }
+
+  socket.send(JSON.stringify({
+    type,
+    ...data
+  }));
+
+  return true;
+}
+
+
+/* =========================================
+   SIGNALING MESSAGE HANDLER
+
+   Backend events:
+
+   match_found
+   incoming_call
+   call_accepted
+   call_rejected
+   call_ended
+   match_not_found
+   error
+========================================= */
+
+function handleSignal(message) {
+
+  switch (message.type) {
+
+    case "match_found":
+      handleMatchFound(message);
+      break;
+
+
+    case "incoming_call":
+      receiveIncomingCall(message);
+      break;
+
+
+    case "call_accepted":
+      handleCallAccepted(message);
+      break;
+
+
+    case "call_rejected":
+      handleCallRejected(message);
+      break;
+
+
+    case "call_ended":
+      handleRemoteEnd(message);
+      break;
+
+
+    case "match_not_found":
+      handleMatchNotFound();
+      break;
+
+
+    case "error":
+      notify(message.message || "Something went wrong.");
+      break;
+
+  }
+}
+
+
+/* =========================================
+   SEARCH / MATCHING
+========================================= */
+
+async function startSearch() {
+
+  clearCallTimers();
+
+  currentCall = null;
+  currentUser = null;
+
+  isConnected = false;
+  isSearching = true;
+
+  showScreen("searchScreen");
+
+  try {
+
+    const userId = getMyUserId();
+
+    if (!userId) {
+      throw new Error("Please connect your RED CHILLI user ID.");
+    }
+
+    await connectSignaling();
+
+    sendSignal("find_match", {
+      userId,
+      excludedUserIds: []
+    });
+
+  } catch (error) {
+
+    isSearching = false;
+
+    notify(error.message || "Unable to start matching.");
+
+    showScreen("home");
+  }
+}
+
+
+/* =========================================
+   CALLER SIDE: MATCH FOUND
+========================================= */
+
+function handleMatchFound(message) {
+
+  if (!isSearching) return;
+
+  const userId = getMyUserId();
+
+  if (String(message.callerId) !== String(userId)) {
+    return;
+  }
+
+  const call = createCallData(message);
+
+  if (call.callerId !== String(userId)) {
+    return;
+  }
+
+  isSearching = false;
+
+  currentCall = call;
+
+  assignUser(message.receiver);
+
+  startOutgoingCall();
+}
+
+
+/* =========================================
+   OUTGOING CALL
+========================================= */
+
+function startOutgoingCall() {
+
+  showScreen("outgoingScreen");
+
+  /*
+    Important:
+    No automatic connection here.
+
+    Caller waits until the receiver accepts.
+  */
+
+}
+
+
+/* =========================================
+   RECEIVER SIDE: INCOMING CALL
+========================================= */
+
+function receiveIncomingCall(message) {
+
+  const userId = getMyUserId();
+
+  if (!userId) return;
+
+  if (String(message.receiverId) !== String(userId)) {
+    return;
+  }
+
+  if (currentCall && currentCall.status === "accepted") {
+    sendSignal("reject_call", {
+      callId: message.callId,
+      receiverId: userId,
+      reason: "busy"
+    });
+
+    return;
+  }
+
+  clearCallTimers();
+
+  const call = createCallData(message);
+
+  currentCall = call;
+
+  isSearching = false;
+
+  assignUser(message.caller);
+
+  showScreen("incomingScreen");
+}
+
+
+/* =========================================
+   ACCEPT CALL
+========================================= */
+
+function acceptIncomingCall() {
+
+  if (!currentCall) return;
+
+  const userId = getMyUserId();
+
+  if (currentCall.receiverId !== String(userId)) {
+    return;
+  }
+
+  sendSignal("accept_call", {
+    callId: currentCall.callId,
+    callerId: currentCall.callerId,
+    receiverId: currentCall.receiverId
+  });
+
+  /*
+    Wait for call_accepted event.
+    Timer does not start before confirmation.
+  */
+
+}
+
+
+/* =========================================
+   REJECT CALL
+========================================= */
+
+function rejectIncomingCall() {
+
+  if (!currentCall) return;
+
+  sendSignal("reject_call", {
+    callId: currentCall.callId,
+    callerId: currentCall.callerId,
+    receiverId: currentCall.receiverId
+  });
+
+  clearCallTimers();
+
+  currentCall = null;
+
+  showScreen("home");
+}
+
+
+/* =========================================
+   CALLER + RECEIVER ACCEPTED
+========================================= */
+
+function handleCallAccepted(message) {
+
+  if (!currentCall) return;
+
+  if (String(message.callId) !== currentCall.callId) {
+    return;
+  }
+
+  if (message.status !== "accepted") {
+    return;
+  }
+
+  currentCall.status = "accepted";
+
+  connectCall();
+}
+
+
+/* =========================================
+   CALL REJECTED
+========================================= */
+
+function handleCallRejected(message) {
+
+  if (!currentCall) return;
+
+  if (String(message.callId) !== currentCall.callId) {
+    return;
+  }
+
+  clearCallTimers();
+
+  currentCall = null;
+
+  $("endedMessage").textContent =
+    "The other person declined the call.";
+
+  showScreen("endedScreen");
+}
+
+
+/* =========================================
+   CONNECTED CALL
+========================================= */
+
+function connectCall() {
+
+  if (!currentCall || currentCall.status !== "accepted") {
+    return;
+  }
+
+  clearCallTimers();
+
+  seconds = 0;
+
+  muted = false;
+  speaker = false;
+
+  isConnected = true;
+
+  updateControls();
+
+  showScreen("connectedScreen");
+
+  updateTimer();
+
+  callInterval = setInterval(() => {
+    seconds++;
+    updateTimer();
+  }, 1000);
+
+}
+
+
+/* =========================================
+   TIMER
+========================================= */
+
+function updateTimer() {
+
+  const minutes = String(
+    Math.floor(seconds / 60)
+  ).padStart(2, "0");
+
+  const secs = String(
+    seconds % 60
+  ).padStart(2, "0");
+
+  $("callTimer").textContent =
+    `${minutes}:${secs}`;
+}
+
+
+/* =========================================
+   MUTE / SPEAKER
+========================================= */
+
+function updateControls() {
+
+  $("muteBtn").classList.toggle("active", muted);
+
+  $("speakerBtn").classList.toggle("active", speaker);
+
+  $("muteText").textContent =
+    muted ? "Unmute" : "Mute";
+
+  $("speakerText").textContent =
+    speaker ? "Speaker On" : "Speaker";
+}
+
+
+function toggleMute() {
+
+  muted = !muted;
+
+  updateControls();
+
+  notify(muted ? "Microphone muted" : "Microphone unmuted");
+
+  /*
+    WebRTC integration:
+    localAudioTrack.enabled = !muted;
+  */
+}
+
+
+function toggleSpeaker() {
+
+  speaker = !speaker;
+
+  updateControls();
+
+  notify(
+    speaker ? "Speaker turned on" : "Speaker turned off"
+  );
+
+  /*
+    Real audio output routing will be
+    connected through supported WebRTC/browser APIs.
+  */
+}
+
+
+/* =========================================
+   END CALL
+========================================= */
+
+function clearCallTimers() {
+
+  clearInterval(callInterval);
+
+  callInterval = null;
+}
+
+
+function endCurrentCall(message = "Your audio conversation has ended.") {
+
+  clearCallTimers();
+
+  isConnected = false;
+  isSearching = false;
+
+  if (currentCall) {
+
+    sendSignal("end_call", {
+      callId: currentCall.callId,
+      userId: getMyUserId()
+    });
+
+  }
+
+  currentCall = null;
+
+  $("endedMessage").textContent = message;
+
+  showScreen("endedScreen");
+}
+
+
+/* =========================================
+   REMOTE USER ENDED CALL
+========================================= */
+
+function handleRemoteEnd(message) {
+
+  if (!currentCall) return;
+
+  if (String(message.callId) !== currentCall.callId) {
+    return;
+  }
+
+  clearCallTimers();
+
+  isConnected = false;
+
+  currentCall = null;
+
+  $("endedMessage").textContent =
+    "The other person ended the conversation.";
+
+  showScreen("endedScreen");
+}
+
+
+/* =========================================
+   NO MATCH FOUND
+========================================= */
+
+function handleMatchNotFound() {
+
+  isSearching = false;
+
+  notify("No available person found. Please try again.");
+
+  showScreen("home");
+}
+
+
+/* =========================================
+   NEXT CONNECTION
+========================================= */
+
+function nextConnection() {
+
+  if (currentCall) {
+
+    sendSignal("end_call", {
+      callId: currentCall.callId,
+      userId: getMyUserId(),
+      reason: "next"
+    });
+
+  }
+
+  clearCallTimers();
+
+  currentCall = null;
+  currentUser = null;
+
+  isConnected = false;
+
+  startSearch();
+}
+
+
+/* =========================================
+   BUTTON EVENTS
+========================================= */
+
+$("startBtn").addEventListener("click", startSearch);
+
+
+$("searchBack").addEventListener("click", () => {
+
+  isSearching = false;
+
+  sendSignal("cancel_match", {
+    userId: getMyUserId()
+  });
+
+  clearCallTimers();
+
+  showScreen("home");
+
+});
+
+
+$("cancelSearch").addEventListener("click", () => {
+
+  isSearching = false;
+
+  sendSignal("cancel_match", {
+    userId: getMyUserId()
+  });
+
+  clearCallTimers();
+
+  showScreen("home");
+
+});
+
+
+$("outBack").addEventListener("click", () => {
+  endCurrentCall("Call cancelled.");
+});
+
+
+$("cancelCall").addEventListener("click", () => {
+  endCurrentCall("You cancelled the call.");
+});
+
+
+$("acceptCall").addEventListener(
+  "click",
+  acceptIncomingCall
+);
+
+
+$("rejectCall").addEventListener(
+  "click",
+  rejectIncomingCall
+);
+
+
+$("muteBtn").addEventListener(
+  "click",
+  toggleMute
+);
+
+
+$("speakerBtn").addEventListener(
+  "click",
+  toggleSpeaker
+);
+
+
+$("nextBtn").addEventListener(
+  "click",
+  nextConnection
+);
+
+
+$("endBtn").addEventListener("click", () => {
+  endCurrentCall("Call ended.");
+});
+
+
+$("connectedBack").addEventListener("click", () => {
+  endCurrentCall("You left the call.");
+});
+
+
+$("findAgain").addEventListener("click", startSearch);
+
+
+$("goHome").addEventListener("click", () => {
+
+  clearCallTimers();
+
+  currentCall = null;
+
+  showScreen("home");
+
+});
+
+
+/* =========================================
+   BACKEND INTEGRATION ENTRY POINTS
+========================================= */
+
+/*
+  The backend should send:
+
+  CALLER:
+  {
+    type: "match_found",
+    callId: "CALL001",
+    callerId: "RC101",
+    receiverId: "RC102",
+    receiver: {
+      userId: "RC102",
+      name: "Meera",
+      age: 24,
+      city: "Bokaro",
+      initials: "M"
+    }
+  }
+
+  RECEIVER:
+  {
+    type: "incoming_call",
+    callId: "CALL001",
+    callerId: "RC101",
+    receiverId: "RC102",
+    caller: {
+      userId: "RC101",
+      name: "Aanya",
+      age: 26,
+      city: "Ranchi",
+      initials: "A"
+    }
+  }
+
+  ACCEPTED:
+  {
+    type: "call_accepted",
+    callId: "CALL001",
+    status: "accepted"
+  }
+
+  REJECTED:
+  {
+    type: "call_rejected",
+    callId: "CALL001"
+  }
+
+  These events must come from the signaling backend.
+*/
+
+window.receiveIncomingCall = receiveIncomingCall;
+
+window.RED_CHILLI_AUDIO = {
+  receiveIncomingCall,
+  startSearch,
+  endCurrentCall
+};
+
+</script>
+
+</body>
+</html>

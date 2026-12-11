@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Micro-Niche Text Engine & Zalgo Generator</title>
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #151d30;
+            --border-color: #273754;
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            --accent: #38bdf8;
+            --accent-hover: #0284c7;
+        }
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow-y: auto !important;
+            scrollbar-width: thin;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            max-width: 950px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        body::-webkit-scrollbar {
+            width: 6px;
+        }
+        body::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+        body::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        h1 { color: var(--accent); border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 5px; }
+        .subtitle { color: var(--text-muted); margin-bottom: 30px; font-size: 14px; }
+        label { display: block; margin: 15px 0 6px; font-weight: bold; color: #94a3b8; font-size: 14px; }
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-card);
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        .control-group { display: flex; flex-direction: column; }
+        select, input[type="range"], input[type="color"] {
+            padding: 10px;
+            background: var(--bg-main);
+            color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        input[type="color"] { height: 42px; cursor: pointer; padding: 2px; }
+        .color-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button {
+            background-color: var(--accent);
+            color: #0b0f19;
+            border: none;
+            padding: 14px 28px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+        button:hover { background-color: var(--accent-hover); color: white; }
+        .output-container { position: relative; margin-top: 25px; }
+        .copy-btn {
+            position: absolute;
+            right: 12px;
+            top: 40px;
+            background: #273754;
+            color: white;
+            padding: 6px 14px;
+            font-size: 12px;
+            z-index: 10;
+        }
+        .preview-box {
+            margin-top: 15px;
+            padding: 20px;
+            border-radius: 8px;
+            background: #05070c;
+            border: 1px dashed var(--border-color);
+            min-height: 50px;
+            font-size: 24px;
+            font-weight: bold;
+            word-wrap: break-word;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .pnt-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            font-family: 'Impact', sans-serif;
+            font-size: 34px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            flex-wrap: wrap;
+        }
+        .pnt-1 { position: relative; color: #000; text-shadow: 2px 2px 0px #ff0033; }
+        .pnt-1::after { content: attr(data-c); position: absolute; left: 0; top: 50%; height: 50%; overflow: hidden; color: #ff0033; width: 100%; }
+        .pnt-2 { color: #fff; text-shadow: 0 0 5px #38bdf8, 0 0 10px #38bdf8; }
+        .pnt-3 { color: #f1f5f9; background: #3f0d0d; padding: 0 4px; border-left: 2px solid #ff0033; }
+        .pnt-4 { color: transparent; -webkit-text-stroke: 1px #ff0033; text-shadow: 2px 2px 0px #000; }
+        .pnt-5 { position: relative; color: #fff; }
+        .pnt-5::before { content: attr(data-c); position: absolute; left: 0; width: 50%; overflow: hidden; color: #ff0033; }
+        .pnt-6 { background: linear-gradient(to bottom, #ff0033, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 900; }
+        .pnt-7 { background: #151d30; color: #38bdf8; padding: 2px 6px; border: 1px dashed #ff0033; }
+        .pnt-8 { color: #fff; text-shadow: 4px 4px 0px rgba(255, 0, 51, 0.6); }
+        .pnt-9 { background: #ff0033; color: #000; padding: 2px 8px; font-weight: bold; box-shadow: 3px 3px 0px #fff; }
+        .pnt-10 { border-bottom: 3px solid #ff0033; color: #fff; padding-bottom: 2px; }
+        
+        /* Footer Wrap to push at the very bottom */
+        .footer-wrap {
+            margin-top: auto;
+            width: 100%;
+        }
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 99999;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+    box-sizing: border-box;
+}
+
+.modal-content {
+    background: #151d30;
+    border: 1px solid #273754;
+    border-radius: 12px;
+    width: 100% !important;
+    max-width: 550px !important;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 25px;
+    color: #f1f5f9;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.9);
+    position: relative;
+    box-sizing: border-box;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.modal-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+    </style>
+</head>
+<body>
+    
+<!-- VIEW 1: DARK THEME HOME VIEW -->
+<div id="homeView">
+    <h1>Universal Text Engine & Zalgo Obfuscator</h1>
+    <div class="subtitle">Generate aesthetic fonts, game tags, secure obfuscation, and HTML/CSS visual configurations natively.</div>
+    
+    <button onclick="showZalgoView()" id="zalgoBubbleBtn" style="background: #151d30; color: #38bdf8; border: 1px solid #38bdf8; padding: 8px 18px; border-radius: 50px; font-size: 13px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2); margin-bottom: 20px;">
+        💀 Advance Zalgo Generator
+    </button>
+
+    <label for="inputText">Input Text</label>
+    <textarea id="inputText" placeholder="Type your text, game tag, or phrase here..." oninput="processText()">ZALGO ENGINE</textarea>
+     
+    <div style="font-size: 13px; color: #94a3b8; text-align: right; margin-top: 4px;">
+        Characters: <span id="charCount" style="color: #38bdf8; font-weight: bold;">0</span> | Words: <span id="wordCount" style="color: #38bdf8; font-weight: bold;">0</span>
+    </div>
+
+    <div class="config-grid">
+        <div class="control-group">
+            <label for="mode">Primary Aesthetic / Mode</label>
+            <select id="mode" onchange="toggleControls();processText();">
+                <optgroup label="👾 Cyber & Gaming / Tattoo Styles">
+                    <option value="pntNeonGlow">Neon Cyberpunk Split</option>
+                    <option value="pntGrungeSlash">Grunge Slash Overlay</option>
+                    <option value="pntDoubleOutline">Double Stroke Outline</option>
+                    <option value="pntVerticalSplit">Vertical Half-Split Style</option>
+                    <option value="pntRetroWave">Retro Gradient Offset</option>
+                    <option value="pntDistortedGlitch">Distorted Artistic Block</option>
+                    <option value="pntShadowFloat">Floating Shadow Typography</option>
+                    <option value="pntBrutalismBox">Brutalism Hard Box Style</option>
+                    <option value="pntMinimalInk">Minimalist Dark Ink Split</option>
+                    <option value="gothic">Gothic / Blackletter</option>
+                    <option value="gothicBold">Fraktur Old English</option>
+                    <option value="vaporwave">Vaporwave / Full-Width</option>
+                    <option value="cyberpunk">Cyberpunk / Glitch Accents</option>
+                    <option value="gamertag">Esports Clan Tag Decor</option>
+                </optgroup>
+                <optgroup label="✨ Aesthetic & Typography Options">
+                    <option value="artLegacy">Legacy Swash Gothic</option>
+                    <option value="artSinner">Sinner Spiky Blackletter</option>
+                    <option value="artVortex">Vortex Thresh Tribal</option>
+                    <option value="artObscure">Obscure Vintage Chalk</option>          
+                    <option value="cursive">Gothic Script / Cursive</option>
+                    <option value="smallcaps">Small Capitals</option>
+                    <option value="superscript">Superscript Tiny</option>
+                    <option value="squares">Inverted Square Blocks</option>
+                    <option value="bubbles">Circled Bubble Text</option>
+                </optgroup>
+                <optgroup label="🔒 System & Security Obfuscation">
+                    <option value="strikethrough">Strikethrough / Cursed Slash</option>
+                    <option value="upsideDown">Upside Down / Flip Text</option> 
+                    <option value="upwardZalgo">Classic Upward Zalgo</option>
+                    <option value="zalgo" selected>Corrupted Zalgo / Glitch Chaos</option>
+                    <option value="homoglyph">Cyrillic Script Spoofing</option>
+                    <option value="matrix">Matrix Grid Spacing</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <div class="control-group" id="zalgoConfig">
+            <label for="intensity">Zalgo Distortion Chaos (1 - 25)</label>
+            <input type="range" id="intensity" min="1" max="25" value="8" oninput="processText()">
+        </div>
+
+        <div class="control-group">
+            <label for="visualStyle">Color Presentation Style</label>
+            <select id="visualStyle" onchange="processText()">
+                <option value="plain">Plain Clipboard Text (No Code)</option>
+                <option value="glow">CSS Neon Text Glow Effect</option>
+                <option value="gradient">CSS Linear Gradient Wrap</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>Custom UI Color Settings</label>
+            <div class="color-row">
+                <input type="color" id="color1" value="#38bdf8" onchange="processText()">
+                <input type="color" id="color2" value="#ec4899" onchange="processText()">
+            </div>
+        </div>
+    </div>
+
+    <div class="output-container">
+        <label for="outputText">Output Result Code / Pure Text</label>
+        <button class="copy-btn" onclick="copyOutput()">Copy Text</button>
+        <textarea id="outputText" readonly placeholder="Result configuration values..."></textarea>
+    </div>
+
+    <label>Live HTML/CSS Graphic Preview</label>
+    <div id="livePreview" class="preview-box">Preview Panel</div>
+</div> <!-- 👈 #homeView यहाँ सही से बंद हो गया है -->
+
+
+<!-- VIEW 2: WHITE THEME ZALGO TOOL (Hidden by default) -->
+<div id="zalgoWhiteView" style="display: none;">
+    <button onclick="showHomeView()" style="background: #e2e8f0; color: #1e293b; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-bottom: 15px; font-weight: bold; border: none;">
+        ← Back to Universal Engine
+    </button>
+
+    <div style="max-width: 850px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px; color: #1e293b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); box-sizing: border-box; position: relative;">
+        
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #64748b; margin-bottom: 6px;">Type something or paste some text</label>
+            <input type="text" id="whiteUserInput" value="This is Zalgo Text" oninput="renderWhiteZalgo()" style="width: 100%; padding: 12px 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; outline: none; box-sizing: border-box; background: #f8fafc;" placeholder="Type something...">
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 20px;">
+            <span style="font-size: 13px; color: #64748b; font-weight: 500;">Preview size</span>
+            <input type="range" id="whitePreviewSize" min="10" max="30" value="16" oninput="renderWhiteZalgo()" style="width: 150px; accent-color: #0ea5e9; cursor: pointer;">
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 15px; margin-bottom: 20px;">
+            
+            <div style="position: relative;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 6px;">Zalgo shape</label>
+                <div onclick="toggleWhiteBox('whiteShapeBox')" id="whiteShapeBtn" style="width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; color: #1e293b; padding: 10px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box;">
+                    <span id="whiteShapeLbl">Slope down</span>
+                    <span style="font-size: 10px; color: #64748b;">▼</span>
+                </div>
+                <div id="whiteShapeBox" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 100; overflow: hidden;">
+                    <div onclick="setWhiteChoice('shape', 'sine', 'Sine wave')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9;">Sine wave</div>
+                    <div onclick="setWhiteChoice('shape', 'up', 'Slope up')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9;">Slope up</div>
+                    <div onclick="setWhiteChoice('shape', 'down', 'Slope down')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9; background: #f8fafc; font-weight: 600;">Slope down</div>
+                    <div onclick="setWhiteChoice('shape', 'classic', 'Zalgo classic™')" style="padding: 10px 12px; font-size: 14px; cursor: pointer;">Zalgo classic™</div>
+                </div>
+            </div>
+
+            <div style="position: relative;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 6px;">Characters</label>
+                <div onclick="toggleWhiteBox('whiteCharsBox')" id="whiteCharsBtn" style="width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; color: #1e293b; padding: 10px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box;">
+                    <span id="whiteCharsLbl">All</span>
+                    <span style="font-size: 10px; color: #64748b;">▼</span>
+                </div>
+                <div id="whiteCharsBox" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 100; overflow: hidden;">
+                    <div onclick="setWhiteChoice('chars', 'all', 'All')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9; background: #f8fafc; font-weight: 600;">All</div>
+                    <div onclick="setWhiteChoice('chars', 'updown', 'Up and down')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9;">Up and down</div>
+                    <div onclick="setWhiteChoice('chars', 'up', 'Up')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9;">Up</div>
+                    <div onclick="setWhiteChoice('chars', 'mid', 'Mid')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9;">Mid</div>
+                    <div onclick="setWhiteChoice('chars', 'down', 'Down')" style="padding: 10px 12px; font-size: 14px; cursor: pointer;">Down</div>
+                </div>
+            </div>
+
+            <div style="position: relative;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 6px;">Font</label>
+                <div onclick="toggleWhiteBox('whiteFontBox')" id="whiteFontBtn" style="width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; color: #1e293b; padding: 10px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box;">
+                    <span id="whiteFontLbl">Default</span>
+                    <span style="font-size: 10px; color: #64748b;">▼</span>
+                </div>
+                <div id="whiteFontBox" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 4px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 100; overflow: hidden;">
+                    <div onclick="setWhiteChoice('font', 'default', 'Default')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9; background: #f8fafc; font-weight: 600;">Default</div>
+                    <div onclick="setWhiteChoice('font', 'fraktur', '𝔉𝔯𝔞𝔨𝔱𝖚𝖗')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9;">𝔉𝔯𝔞𝔨𝔱𝖚𝖗</div>
+                    <div onclick="setWhiteChoice('font', 'monospace', '𝙼𝚘𝚗𝚘𝚜𝚙𝚊𝚌𝚎')" style="padding: 10px 12px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-family: monospace;">𝙼𝚘𝚗𝚘𝚜𝚙𝚊𝚌𝚎</div>
+                    <div onclick="setWhiteChoice('font', 'doublestruct', '𝔻𝕠𝕦𝕓𝕝𝕖 𝕤𝕥𝕣𝕦𝕔𝕥')" style="padding: 10px 12px; font-size: 14px; cursor: pointer;">𝔻𝕠𝕦𝕓𝕝𝕖 𝕤𝕥𝕣𝕦𝕔𝕥</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 25px; background: #f8fafc; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; justify-content: space-between; font-size: 13px; color: #64748b; font-weight: 500;">
+                    <span>Frequency</span>
+                    <span id="whiteFreqVal" style="color: #0ea5e9; font-weight: bold;">15</span>
+                </div>
+                <input type="range" id="whiteFreqRange" min="1" max="30" value="15" oninput="renderWhiteZalgo()" style="accent-color: #0ea5e9; cursor: pointer;">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; justify-content: space-between; font-size: 13px; color: #64748b; font-weight: 500;">
+                    <span>Amplitude</span>
+                    <span id="whiteAmpVal" style="color: #0ea5e9; font-weight: bold;">20</span>
+                </div>
+                <input type="range" id="whiteAmpRange" min="1" max="35" value="20" oninput="renderWhiteZalgo()" style="accent-color: #0ea5e9; cursor: pointer;">
+            </div>
+        </div>
+
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 13px; font-weight: 600; color: #64748b;">Zalgo text</span>
+                <button onclick="copyWhiteOutput()" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #0ea5e9; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;">
+                    📋 Copy
+                </button>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; min-height: 140px; max-height: 250px; overflow-y: auto; overflow-x: auto; position: relative;">
+                <div id="whiteZalgoOutput" style="font-family: monospace; word-break: break-all; color: #0f172a; font-size: 16px; line-height: 1.8;"></div>
+            </div>
+        </div>
+    </div>
+</div> <!-- 👈 #zalgoWhiteView यहाँ सही से बंद हो गया है -->
+
+<!-- FOOTER PLACEHOLDER (Ekdam Neeche Dhakelne ke liye) -->
+<div class="footer-wrap">
+    <footer>
+        
+    <div style="margin-top: auto; width: 100%;">
+    <footer style="text-align: center; margin: 30px 0; font-size: 13px; color: #64748b; border-top: 1px solid #273754; padding-top: 15px;">
+        <p>© 2026 Universal Text Engine. All rights reserved.</p>
+        <p>
+            <a href="javascript:void(0)" onclick="openModal('privacy')" style="color: #38bdf8; text-decoration: none; margin: 0 8px;">Privacy Policy</a> | 
+            <a href="javascript:void(0)" onclick="openModal('terms')" style="color: #38bdf8; text-decoration: none; margin: 0 8px;">Terms & Conditions</a> | 
+            <a href="javascript:void(0)" onclick="openModal('contact')" style="color: #38bdf8; text-decoration: none; margin: 0 8px;">Contact Us</a> | 
+            <a href="javascript:void(0)" onclick="openModal('about')" style="color: #38bdf8; text-decoration: none; margin: 0 8px;">About Us</a>
+        </p>
+    </footer>
+</div>
+
+<!-- Modal Pop-up Box Structure -->
+<div id="infoModal" class="modal-overlay" onclick="outsideClick(event)">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+        <div id="modalBody"></div>
+    </div>
+</div>
+    </footer>
+</div>
+
+
+<!-- JAVASCRIPT LOGIC ENGINE (Jaisa ka taisa rakha hai) -->
+<script>
+    const alphabetMap = {
+        gothic: {
+            'a':'𝔳','b':'𝔟','c':'𝔠','d':'𝔡','e':'𝔢','f':'𝔣','g':'𝔤','h':'𝔥','i':'𝔦','j':'𝔧','k':'𝔨','l':'𝔩','m':'𝔪','n':'𝔫','o':'𝔬','p':'𝔭','q':'𝔮','r':'𝔯','s':'𝔰','t':'𝔱','u':'𝔲','v':'𝔳','w':'𝔴','x':'𝔵','y':'𝔶','z':'𝔷',
+            'A':'𝔄','B':'𝔅','C':'𝔒','D':'𝔇','E':'𝔈','F':'𝔉','G':'𝔊','H':'container','I':'ℑ','J':'𝔍','K':'𝔎','L':'𝔏','M':'𝔐','N':'  ','O':'𝔒','P':'𝔓','Q':'𝔔','R':'ℜ','S':'𝔖','T':'𝔗','U':'𝔘','V':'𝔙','W':'𝔚','X':'𝔛','Y':'𝔜','Z':'𝔨'
+        },
+        gothicBold: {
+            'a':'𝖆','b':'𝖇','c':'𝖈','d':'𝖉','e':'𝖊','f':'𝖋','g':' RAIL','h':'𝖖','i':'𝖎','j':'𝖏','k':'𝖐','l':'𝖑','m':'𝖒','n':'𝖓','o':'𝖔','p':'𝕕','q':'𝖖','r':'𝖗','s':'𝖘','t':'𝖙','u':'𝖚','v':'𝖛','w':'𝖜','x':'𝖝','y':'𝖞','z':'𝖟',
+            'A':'𝕬','B':'𝕭','C':'𝕮','D':'𝕯','E':'𝕰','F':'𝕱','G':'𝕲','H':'𝕳','I':'𝕴','J':'𝕵','K':'𝕶','L':'𝕷','M':'𝕸','N':'𝕹','O':'𝕺','P':'𝕻','Q':'𝕼','R':'𝕽','S':'𝕾','T':'𝕿','U':'𝕾','V':'𝕿','W':'𝕾','X':'𝕿','Y':'𝕾','Z':'𝕿'
+        },
+        vaporwave: {
+            'a':'ａ','b':'ｂ','c':'ｃ','d':'ｄ','e':'ｅ','f':'ｆ','g':'ｇ','h':'ｈ','i':'ｉ','j':'ｊ','k':'ｋ','l':'ｌ','m':'ｍ','n':'ｎ','o':'ｏ','p':'ｐ','q':'ｑ','r':'ｒ','s':'ｓ','t':'ｔ','u':'ｕ','v':'ｖ','w':'ｗ','x':'ｘ','y':'ｙ','z':'ｚ',
+            'A':'Ａ','B':'Ｂ','C':'Ｃ','D':'Ｄ','E':'Ｅ','F':'Ｆ','G':'Ｇ','H':'Ｈ','I':'Ｉ','J':'Ｊ','K':'Ｋ','L':'Ｌ','M':'Ｍ','N':'Ｎ','O':'Ｏ','P':'Ｐ','Q':'Ｑ','R':'Ｒ','S':'Ｓ','T':'Ｔ','U':'Ｕ','V':'Ｖ','W':'Ｗ','X':'Ｘ','Y':'Ｙ','Z':'Ｚ',' ':'  '
+        },
+        cursive: {
+            'a':'𝓪','b':'𝓫','c':'𝓬','d':'𝓭','e':'𝓮','f':'𝓯','g':'𝓰','h':'𝓱','i':'𝓲','j':'𝓳','k':'𝓴','l':'𝓵','m':'𝓶','n':'𝓷','o':'𝓸','p':'𝓹','q':'𝓿','r':'𝓻','s':'𝓼','t':'𝓽','u':'𝓾','v':'𝓿','w':'𝔀','x':'𝔁','y':'𝔂','z':'𝔃',
+            'A':'𝓐','B':'𝓑','C':'𝓒','D':'𝓓','E':'𝔔','F':'𝔕','G':'𝔖','H':'𝔗','I':'𝔘','J':'content','K':'𝓚','L':'𝓛','M':'𝓜','N':'𝔝','O':'𝔞','P':'𝓟','Q':'𝓠','R':'𝓡','S':'𝓢','T':'𝓣','U':'𝓤','V':'𝓥','W':'𝓦','X':'𝓳','Y':'𝓨','Z':'𝓩'
+        },
+        smallcaps: {
+            'a':'ᴀ','b':'ʙ','c':'ᴄ','d':'ᴅ','e':'ᴇ','f':'ꜰ','g':'ɢ','h':'ʜ','i':'ɪ','j':'ᴊ','k':'ᴋ','l':'ʟ','m':'ᴍ','n':'ɴ','o':'ᴏ','p':'ᴘ','q':'ǫ','r':'ʀ','s':'ꜱ','t':'ᴛ','u':'ᴜ','v':'ᴠ','w':'ᴡ','x':'x','y':'ʏ','z':'ᴢ'
+        },
+        superscript: {
+            'a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','i':'ⁱ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','n':'ⁿ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','x':'ˣ','y':'ʸ','z':'𝶻'
+        },
+        squares: {
+            'a':'🄰','b':'🄱','c':'🄲','d':'🄳','e':'🄴','f':'🄵','g':'🄶','h':'🄷','i':'🄸','j':'🄹','k':'🄺','l':'🄻','m':'🄼','n':'🄽','o':'🄾','p':'🄿','q':'🅀','r':'🅁','s':'🅂','t':'🅃','u':'🅄','v':'🅅','w':'🅆','x':'🅇','y':'🅈','z':'🅩',
+            'A':'🄰','B':'🄱','C':'🄲','D':'🄳','E':'🄴','F':'🄵','G':'🄶','H':'🄷','I':'🄸','J':'🄹','K':'🄺','L':'🄻','M':'🄼','N':'🄽','O':'🄾','P':'🄿','Q':'🅀','R':'🅁','S':'🅂','T':'🅃','U':'🅄','V':'🅅','W':'🅆','X':'🅇','Y':'🅈','Z':'🅩'
+        },
+        bubbles: {
+            'a':'ⓐ','b':'ⓑ','c':'ⓒ','d':'ⓓ','e':'ⓔ','f':'ⓕ','g':'ⓖ','h':'ⓗ','i':'ⓘ','j':'ⓙ','k':'ⓚ','l':'ⓛ','m':'ⓜ','n':'ⓝ','o':'ⓞ','p':'ⓟ','q':'ⓠ','r':'ⓡ','s':'ⓢ','t':'ⓣ','u':'ⓤ','v':'ⓥ','w':'ⓦ','x':'ⓧ','y':'ⓨ','z':'ⓩ',
+            'A':'Ⓐ','B':'Ⓑ','C':'Ⓒ','D':'Ⓓ','E':'Ⓔ','F':'Ⓕ','G':'Ⓖ','H':'Ⓗ','I':'Ⓘ','J':'Ⓙ','K':'Ⓚ','L':'Ⓛ','M':'Ⓜ','N':'Ⓝ','O':'Ⓞ','P':'Ⓟ','Q':'Ⓠ','R':'Ⓡ','S':'Ⓢ','T':'Ⓣ','U':'Ⓤ','V':'Ⓥ','W':'Ⓦ','X':'Ⓧ','Y':'Ⓨ','Z':'Ⓩ'
+        },
+        homoglyphs: {
+            'a':'а','c':'с','e':'е','i':'і','j':'ј','o':'о','p':'р','s':'ѕ','x':'х','y':'у','A':'А','C':'С','E':'Е','I':'І','J':'Ј','O':'О','P':'Р','S':'Ѕ','X':'Х','Y':'У'
+        }
+    };
+
+    const zalgoUp = ['\u030d', '\u030e', '\u0304', '\u0305', '\u033f', '\u0311', '\u0306', '\u0310', '\u0352', '\u0357', '\u0351', '\u0307', '\u0308', '\u030a', '\u0342', '\u0343'];
+    const zalgoDown = ['\u0316', '\u0317', '\u0318', '\u0319', '\u031c', '\u031d', '\u031e', '\u0320', '\u0324', '\u0325', '\u0326', '\u0327', '\u0328', '\u0329', '\u0333', '\u0323'];
+    const zalgoMid = ['\u0315', '\u0321', '\u0322', '\u0334', '\u0335', '\u0336', '\u0337', '\u0338', '\u035c', '\u034f'];
+
+    function toggleControls() {
+        const mode = document.getElementById('mode').value;
+        document.getElementById('zalgoConfig').style.opacity = (mode === 'zalgo' || mode === 'upwardZalgo') ? '1' : '0.3';
+    }
+
+    function convertAlphabet(text, mappingKey) {
+        const map = alphabetMap[mappingKey];
+        return text.split('').map(char => map[char] || char).join('');
+    }
+
+    function processText() {
+        const text = document.getElementById('inputText').value;
+        const cleanTextForCount = text.replace(/[\u0300-\u036f]/g, "");
+        document.getElementById('charCount').innerText = cleanTextForCount.length;
+        document.getElementById('wordCount').innerText = cleanTextForCount.trim() === '' ? 0 : cleanTextForCount.trim().split(/\s+/).length;
+
+        const mode = document.getElementById('mode').value;
+        const intensity = parseInt(document.getElementById('intensity').value);
+        const visualStyle = document.getElementById('visualStyle').value;
+        const color1 = document.getElementById('color1').value;
+        const color2 = document.getElementById('color2').value;
+        
+        let output = text;
+
+        if (!text) {
+            document.getElementById('outputText').value = "";
+            document.getElementById('livePreview').innerHTML = "Preview Panel";
+            return;
+        }
+        
+        switch(mode) {
+            case 'artLegacy':
+                {
+                    const map1 = {'a':'𝔄','b':'𝔅','c':'ℭ','d':'𝔇','e':'𝔈','f':'𝔉','g':'𝔊','h':'ℌ','i':'ℑ','j':'𝔍','k':'𝔎','l':'𝔏','m':'𝔐','n':'𝔑','o':'𝔒','p':'𝔓','q':'𝔔','r':'ℜ','s':'𝔖','t':'𝔗','u':'𝔘','v':'𝔙','w':'𝔚','x':'𝔛','y':'𝔜','z':'ℨ'};
+                    let res = text.split('').map(c => map1[c] || map1[c.toLowerCase()] || c).join('');
+                    output = `𝕬 ${res} 𝕬`;
+                }
+                break;
+            case 'artSinner':
+                {
+                    const map2 = {'a':'𝒶','b':'𝒷','c':'𝒸','d':'𝒹','e':'ℯ','f':'𝒻','g':'ℊ','h':'𝒽','i':'𝒾','j':'𝒿','k':'𝓀','l':'𝓁','m':'𝓂','n':'𝓃','o':'ℴ','p':'𝓅','q':'𝓆','r':'𝓇','s':'𝓈','t':'𝓉','u':'𝓊','v':'𝓿','w':'𝓌','x':'𝓍','y':'𝓎','z':'𝒿'};
+                    let res = text.split('').map(c => map2[c] || map2[c.toLowerCase()] || c).join('');
+                    output = `ℳ ${res} ℳ`;
+                }
+                break;
+            case 'artVortex':
+                {
+                    const map3 = {'a':'𝕒','b':'𝕓','c':'𝕔','d':'𝕕','e':'𝕖','f':'𝕗','g':'𝕘','h':'𝕙','i':'𝕚','j':'𝕛','k':'𝕜','l':'𝕝','m':'𝕞','n':'𝕟','o':'𝔬','p':'𝕡','q':'𝕢','r':'𝕣','s':'𝕤','t':'𝕥','u':'𝕦','v':'𝕧','w':'𝕨','x':'𝕩','y':'𝕪','z':'𝕫'};
+                    let res = text.split('').map(c => map3[c] || map3[c.toLowerCase()] || c).join('');
+                    output = `👑 ${res} 👑`;
+                }
+                break;
+            case 'artObscure':
+                {
+                    const map4 = {'a':'𝖆','b':'𝖇','c':'𝖈','d':'𝖉','e':'𝖊','f':'𝖋','g':'𝖌','h':'𝖍','i':'𝖎','j':'𝖏','k':'𝖐','l':'𝖑','m':'𝖒','n':'𝖓','o':'𝖔','p':'𝖕','q':'𝖖','r':'𝖗','s':'𝖘','t':'𝖙','u':'𝖚','v':'𝖛','w':'𝖜','x':'𝖝','y':'𝖞','z':'𝖟'};
+                    let res = text.split('').map(c => map4[c] || map4[c.toLowerCase()] || c).join('');
+                    output = `⚜️ ${res} ⚜️`;
+                }
+                break;
+            case 'strikethrough':
+                output = text.split('').map(c => c + '\u0336').join('');
+                break;
+            case 'upsideDown':
+                const flipMap = {
+                    'a':'ɐ','b':'q','c':'ɔ','d':'p','e':'ǝ','f':'ɟ','g':'ƃ','h':'ɥ','i':'ᴉ','j':'ɾ','k':'ʞ','l':'l','m':'ɯ','n':'u','o':'o','p':'d','q':'b','r':'ɹ','s':'s','t':'ʇ','u':'n','v':'ʌ','w':'ʍ','x':'x','y':'ʎ','z':'z',
+                    'A':'∀','B':'𐐒','C':'Ɔ','D':'◖','E':'Ǝ','F':'Ⅎ','G':'פ','H':'H','I':'I','J':'ſ','K':'ʞ','L':'⅂','M':'W','N':'N','O':'O','P':'Ԁ','Q':'Ò','R':'ᴚ','S':'S','T':'⊥','U':'∩','V':'Λ','W':'M','X':'X','Y':'⅄','Z':'Z'
+                };
+                output = text.split('').reverse().map(c => flipMap[c] || c).join('');
+                break;
+            case 'upwardZalgo':
+                output = generateUpwardZalgo(text, intensity);
+                break;
+            case 'pntNeonGlow':
+            case 'pntGrungeSlash':
+            case 'pntDoubleOutline':
+            case 'pntVerticalSplit':
+            case 'pntRetroWave':
+            case 'pntDistortedGlitch':
+            case 'pntShadowFloat':
+            case 'pntBrutalismBox':
+            case 'pntMinimalInk':
+                let cleanText = text.toUpperCase();
+                let cssClass = '';
+                if (mode === 'pntNeonGlow') cssClass = 'pnt-2';
+                else if (mode === 'pntGrungeSlash') cssClass = 'pnt-3';
+                else if (mode === 'pntDoubleOutline') cssClass = 'pnt-4';
+                else if (mode === 'pntVerticalSplit') cssClass = 'pnt-5';
+                else if (mode === 'pntRetroWave') cssClass = 'pnt-6';
+                else if (mode === 'pntDistortedGlitch') cssClass = 'pnt-7';
+                else if (mode === 'pntShadowFloat') cssClass = 'pnt-8';
+                else if (mode === 'pntBrutalismBox') cssClass = 'pnt-9';
+                else if (mode === 'pntMinimalInk') cssClass = 'pnt-10';
+
+                let htmlBuilder = '<div class="pnt-container">';
+                for (let char of cleanText) {
+                    if (char === ' ') {
+                        htmlBuilder += '<span style="width: 15px;"></span>';
+                    } else {
+                        htmlBuilder += `<span class="${cssClass}" data-c="${char}">${char}</span>`;
+                    }
+                }
+                htmlBuilder += '</div>';
+                output = htmlBuilder;
+                document.getElementById('outputText').value = output;
+                document.getElementById('livePreview').innerHTML = output;
+                return;
+            case 'gothic':
+            case 'gothicBold':
+            case 'vaporwave':
+            case 'cursive':
+            case 'smallcaps':
+            case 'superscript':
+            case 'squares':
+            case 'bubbles':
+                output = convertAlphabet(text, mode);
+                break;
+            case 'homoglyph':
+                output = convertAlphabet(text, 'homoglyphs');
+                break;
+            case 'cyberpunk':
+                output = `◢◤ ${text.toUpperCase().split('').join(' ')} ◢◤`;
+                break;
+            case 'gamertag':
+                output = `⚡『× ${text.trim()} ×』⚡`;
+                break;
+            case 'matrix':
+                output = text.toUpperCase().split('').join(' ⚡ ');
+                break;
+            case 'invisible':
+                output = text.split('').join('\u200b');
+                break;
+            case 'zalgo':
+                let tempZalgo = '';
+                for (let i = 0; i < text.length; i++) {
+                    let currentChar = text[i];
+                    if (currentChar === ' ' || currentChar === '\n') {
+                        tempZalgo += currentChar;
+                        continue;
+                    }
+                    tempZalgo += currentChar;
+                    let upCount = Math.floor(Math.random() * intensity) + 1;
+                    for (let j = 0; j < upCount; j++) {
+                        tempZalgo += zalgoUp[Math.floor(Math.random() * zalgoUp.length)];
+                    }
+                    let midCount = Math.floor(Math.random() * (intensity / 2)) + 1;
+                    for (let j = 0; j < midCount; j++) {
+                        tempZalgo += zalgoMid[Math.floor(Math.random() * zalgoMid.length)];
+                    }
+                    let downCount = Math.floor(Math.random() * intensity) + 1;
+                    for (let j = 0; j < downCount; j++) {
+                        tempZalgo += zalgoDown[Math.floor(Math.random() * zalgoDown.length)];
+                    }
+                }
+                output = tempZalgo;
+                break;
+        }
+
+        const previewEl = document.getElementById('livePreview');
+        previewEl.removeAttribute('style'); 
+
+        if (visualStyle === 'plain') {
+            document.getElementById('outputText').value = output;
+            previewEl.innerText = output;
+            previewEl.style.color = '#ffffff';
+        } else if (visualStyle === 'glow') {
+            const embeddedCSS = `<span style="color: ${color1}; text-shadow: 0 0 10px ${color1}, 0 0 20px ${color2};">${output}</span>`;
+            document.getElementById('outputText').value = embeddedCSS;
+            previewEl.innerHTML = embeddedCSS;
+        } else if (visualStyle === 'gradient') {
+            const embeddedCSS = `<span style="background: linear-gradient(45deg, ${color1}, ${color2}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: bold;">${output}</span>`;
+            document.getElementById('outputText').value = embeddedCSS;
+            previewEl.innerHTML = embeddedCSS;
+        }
+    }
+
+    function copyOutput() {
+        const outputText = document.getElementById('outputText');
+        if (!outputText.value) return;
+        outputText.select();
+        document.execCommand('copy');
+        alert('Aesthetic output copied successfully!');
+    }
+
+    function generateUpwardZalgo(text, intensity) {
+        let resultText = '';
+        for (let i = 0; i < text.length; i++) {
+            let currentChar = text[i];
+            if (currentChar === ' ' || currentChar === '\n') {
+                resultText += currentChar;
+                continue;
+            }
+            resultText += currentChar;
+            let upCount = Math.floor(Math.random() * intensity) + 1;
+            for (let j = 0; j < upCount; j++) {
+                resultText += zalgoUp[Math.floor(Math.random() * zalgoUp.length)];
+            }
+        }
+        return resultText;
+    }
+
+    let whiteActiveShape = 'down';
+    let whiteActiveChars = 'all';
+    let whiteActiveFont = 'default';
+
+    const fontMaps = {
+        fraktur: {
+            upper: ["𝔄","𝔅","ℭ","𝔇","𝔈","𝔉","𝔊","ℌ","ℑ","𝔍","𝔎","𝔏","𝔐","𝔑","𝔒","𝔓","ℚ","Ⓡ","𝔖","𝔗","𝔘","𝔙","𝔚","𝔛","𝔜","ℨ"],
+            lower: ["𝔞","𝔟","𝔠","𝔡","𝔢","𝔣","𝔤","𝔥","𝔦","𝔧","𝔨","𝔩","𝔪","𝔫","𝔬","𝔭","𝔮","𝔯","𝔰","𝔱","𝔲","𝔳","𝔴","𝔵","𝔶","𝔷"]
+        },
+        monospace: {
+            upper: ["𝙰","𝙱","𝙲","𝙳","𝙴","𝙵","𝙶","𝙷","𝙸","𝙹","𝙺","𝙻","𝙼","𝙽","𝙾","𝙿","𝚀","𝚁","𝚂","𝚃","𝚄","𝚅","𝚆","𝚇","𝚈","𝚉"],
+            lower: ["𝚊","𝚋","𝚌","𝚍","𝚎","𝚏","𝚐","𝚑","𝚒","𝚓","𝚔","𝚕","𝚖","𝚗","𝚘","𝚙","𝚚","𝚛","𝚜","𝚝","𝚞","𝚟","𝚠","𝚡","𝚢","𝚣"]
+        },
+        doublestruct: {
+            upper: ["𝔸","𝔹","ℂ","𝔻","𝔼","𝔽","𝔾","ℍ","𝕀","𝕁","𝕂","𝕃","𝕄","ℕ","𝕆","ℙ","ℚ","ℝ","𝕊","𝕋","𝕌","𝕍","𝕎","𝕏","𝕐","ℤ"],
+            lower: ["𝕒","𝕓","𝕔","𝕕","𝕖","𝔽","𝕘","𝕙","𝕚","𝕛","𝕜","𝕝","𝕞","𝕟","𝕠","𝕡","𝕢","𝕣","𝕤","𝕥","𝕦","𝕧","𝕨","𝕩","𝕪","𝕫"]
+        }
+    };
+
+    function toggleWhiteBox(boxId) {
+        document.getElementById('whiteShapeBox').style.display = 'none';
+        document.getElementById('whiteCharsBox').style.display = 'none';
+        document.getElementById('whiteFontBox').style.display = 'none';
+
+        let box = document.getElementById(boxId);
+        box.style.display = box.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function setWhiteChoice(type, val, label) {
+        if (type === 'shape') {
+            whiteActiveShape = val;
+            document.getElementById('whiteShapeLbl').innerText = label;
+        } else if (type === 'chars') {
+            whiteActiveChars = val;
+            document.getElementById('whiteCharsLbl').innerText = label;
+        } else if (type === 'font') {
+            whiteActiveFont = val;
+            document.getElementById('whiteFontLbl').innerText = label;
+        }
+
+        document.getElementById('whiteShapeBox').style.display = 'none';
+        document.getElementById('whiteCharsBox').style.display = 'none';
+        document.getElementById('whiteFontBox').style.display = 'none';
+
+        renderWhiteZalgo();
+    }
+
+    window.onclick = function(e) {
+        if (!e.target.closest('[id$="Btn"]') && !e.target.closest('[id$="Box"]')) {
+            let sBox = document.getElementById('whiteShapeBox');
+            let cBox = document.getElementById('whiteCharsBox');
+            let fBox = document.getElementById('whiteFontBox');
+            if(sBox) sBox.style.display = 'none';
+            if(cBox) cBox.style.display = 'none';
+            if(fBox) fBox.style.display = 'none';
+        }
+    };
+
+    function convertWhiteFont(char, fontType) {
+        if (fontType === 'default') return char;
+        let code = char.charCodeAt(0);
+        let map = fontMaps[fontType];
+        if (!map) return char;
+
+        if (code >= 65 && code <= 90) return map.upper[code - 65] || char;
+        if (code >= 97 && code <= 122) return map.lower[code - 97] || char;
+        return char;
+    }
+
+    function renderWhiteZalgo() {
+        let textInput = document.getElementById('whiteUserInput');
+        if (!textInput) return;
+        let text = textInput.value;
+        let pSize = document.getElementById('whitePreviewSize').value;
+        let freq = parseInt(document.getElementById('whiteFreqRange').value);
+        let amp = parseInt(document.getElementById('whiteAmpRange').value);
+
+        document.getElementById('whiteFreqVal').innerText = freq;
+        document.getElementById('whiteAmpVal').innerText = amp;
+
+        let outputBox = document.getElementById('whiteZalgoOutput');
+        outputBox.style.fontSize = pSize + 'px';
+
+        if (!text) {
+            outputBox.innerText = '';
+            return;
+        }
+
+        let result = '';
+        let length = text.length;
+
+        for (let i = 0; i < length; i++) {
+            let c = text[i];
+            if (c === ' ') {
+                result += ' ';
+                continue;
+            }
+
+            let styledChar = convertWhiteFont(c, whiteActiveFont);
+            result += styledChar;
+
+            let multiplier = 1;
+            if (whiteActiveShape === 'sine') {
+                multiplier = Math.abs(Math.sin((i / length) * Math.PI * 2)) + 0.6;
+            } else if (whiteActiveShape === 'up') {
+                multiplier = (i / length) + 0.3;
+            } else if (whiteActiveShape === 'down') {
+                multiplier = (1 - (i / length)) + 0.3;
+            }
+
+            let count = Math.floor((freq * amp / 25) * multiplier);
+
+            if (whiteActiveChars === 'all' || whiteActiveChars === 'updown' || whiteActiveChars === 'up') {
+                for (let u = 0; u < count; u++) {
+                    result += zalgoUp[Math.floor(Math.random() * zalgoUp.length)];
+                }
+            }
+            if (whiteActiveChars === 'all' || whiteActiveChars === 'mid') {
+                for (let m = 0; m < Math.floor(count / 1.5); m++) {
+                    result += zalgoMid[Math.floor(Math.random() * zalgoMid.length)];
+                }
+            }
+            if (whiteActiveChars === 'all' || whiteActiveChars === 'updown' || whiteActiveChars === 'down') {
+                for (let d = 0; d < count; d++) {
+                    result += zalgoDown[Math.floor(Math.random() * zalgoDown.length)];
+                }
+            }
+        }
+
+        outputBox.innerText = result;
+    }
+
+    function copyWhiteOutput() {
+        let text = document.getElementById('whiteZalgoOutput').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert('Zalgo text copied successfully!');
+        });
+    }
+
+    function showZalgoView() {
+        document.getElementById('homeView').style.display = 'none';
+        document.getElementById('zalgoWhiteView').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showHomeView() {
+        document.getElementById('zalgoWhiteView').style.display = 'none';
+        document.getElementById('homeView').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    const modalData = {
+        privacy: `
+          <h2 style="color: #38bdf8; margin-top: 0;">Privacy Policy</h2>
+            <p><strong>Effective Date:</strong> January 1, 2026</p>
+            <p>At Universal Text Engine, accessible from our web platform, the privacy of our visitors is of extreme importance to us. This Privacy Policy document outlines the types of information that is collected and recorded by Universal Text Engine and how we use it.</p>
+            <p><strong>1. Information We Collect:</strong> Universal Text Engine operates primarily as a client-side web application. All text inputs, aesthetic font conversions, Zalgo glitch formatting, and styling choices are processed directly within your web browser. We do not store, log, or track your personal input texts on our servers.</p>
+            <p><strong>2. Log Files & Analytics:</strong> Like many standard web tools, we may use basic analytics and server log files to track general site traffic, page views, browser types, and timestamps to improve user experience and maintain site security.</p>
+            <p><strong>3. Cookies and Web Beacons:</strong> We may use cookies to store information about visitors' preferences and to optimize the functionality of our typography tools.</p>
+            <p><strong>4. Consent:</strong> By using our website, you hereby consent to our Privacy Policy and agree to its terms.</p>
+        `,
+        terms: `
+            <h2 style="color: #38bdf8; margin-top: 0;">Terms & Conditions</h2>
+            <p><strong>Welcome to Universal Text Engine!</strong></p>
+            <p>These terms and conditions outline the rules and regulations for the use of Universal Text Engine's website and typography tools.</p>
+            <p><strong>1. Acceptance of Terms:</strong> By accessing this website, you accept these terms and conditions in full. Do not continue to use Universal Text Engine if you do not accept all of the terms stated on this page.</p>
+            <p><strong>2. Intellectual Property Rights:</strong> Unless otherwise stated, Universal Text Engine and/or its licensors own the intellectual property rights for all material, code layouts, and tool algorithms on the website. All intellectual property rights are reserved.</p>
+            <p><strong>3. Acceptable Use:</strong> You may use our aesthetic text generators, Zalgo obfuscators, and CSS formatting tools for personal, social media, and commercial projects freely. However, you must not republish, sell, rent, or sub-license material from our platform without explicit permission.</p>
+            <p><strong>4. Limitation of Liability:</strong> In no event shall Universal Text Engine be held liable for any indirect, consequential, or special liability arising out of or in any way related to your use of this website or generated output texts.</p>
+        `,
+        contact: `
+            <h2 style="color: #38bdf8; margin-top: 0;">Contact Us</h2>
+            <p>If you have any questions, concerns, feedback, or suggestions regarding our typography tools, Zalgo generators, or website features, please feel free to reach out to us.</p>
+            <p><strong>Support Email:</strong> <span style="color: #38bdf8;">support@universaltextengine.com</span></p>
+            <p><strong>Business Inquiries:</strong> For advertising, partnerships, or AdSense-related queries, drop us a message at our official email handle. Our support team typically responds within 24 to 48 hours during business days.</p>
+        `,
+        about: `
+            <h2 style="color: #38bdf8; margin-top: 0;">About Us</h2>
+            <p>Welcome to <strong>Universal Text Engine</strong>, the ultimate online platform dedicated to advanced typography, aesthetic text generation, and creative web styling solutions.</p>
+            <p>Our mission is to empower content creators, gamers, designers, and social media enthusiasts with instant access to unique text formats, including Pinterest-inspired styles, gothic fonts, and corrupted Zalgo glitch art.</p>
+            <p>Built with performance and user experience in mind, our tools run seamlessly across all devices directly in your browser. Thank you for choosing Universal Text Engine to bring creativity and style to your digital world!</p>
+        `
+    };
+    function openModal(type) {
+        document.getElementById('modalBody').innerHTML = modalData[type];
+        document.getElementById('infoModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('infoModal').style.display = 'none';
+    }
+
+    function outsideClick(event) {
+        if (event.target.id === 'infoModal') {
+            closeModal();
+        }
+    }
+
+    window.onload = function() {
+        toggleControls();
+        processText();
+        renderWhiteZalgo();
+    }
+</script>
+
+
+<!-- GUIDE HUB STYLES -->
+<style>
+    #guideToggleBtn {
+        position: fixed;
+        right: 0;
+        top: 45%;
+        transform: translateY(-50%);
+        background: #00d2ff;
+        color: #0b0b0e;
+        padding: 16px 10px;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        font-size: 13px;
+        font-weight: bold;
+        border-top-left-radius: 8px;
+        border-bottom-left-radius: 8px;
+        cursor: pointer;
+        z-index: 9999;
+        box-shadow: -3px 0 15px rgba(0,0,0,0.6);
+        letter-spacing: 1.5px;
+    }
+    #guideToggleBtn:hover {
+        background: #00a8cc;
+    }
+
+    #guideDrawer {
+        position: fixed;
+        right: -310px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 300px;
+        max-height: 85vh;
+        background: #121214;
+        border: 1px solid #3f3f46;
+        border-top-left-radius: 12px;
+        border-bottom-left-radius: 12px;
+        box-shadow: -8px 0 30px rgba(0,0,0,0.9);
+        z-index: 10000;
+        transition: right 0.3s ease-in-out;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+    }
+    #guideDrawer.open {
+        right: 0;
+    }
+    .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 15px;
+        border-bottom: 1px solid #27272a;
+        background: #18181b;
+        border-top-left-radius: 12px;
+    }
+    .close-drawer {
+        background: none;
+        border: none;
+        color: #ff007f;
+        font-size: 18px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    .drawer-body {
+        padding: 15px;
+        overflow-y: auto;
+        flex: 1;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #f4f4f5;
+    }
+    .drawer-body strong {
+        color: #38bdf8;
+    }
+</style>
+
+<!-- GUIDE HUB BUTTON & DRAWER HTML -->
+<div id="guideToggleBtn" onclick="toggleGuideDrawer()">💡 GUIDE HUB</div>
+
+<div id="guideDrawer">
+    <div class="drawer-header">
+        <h3 style="color: #00d2ff; margin: 0; font-size: 15px;">✨ Engine Hub & Guide</h3>
+        <button class="close-drawer" onclick="toggleGuideDrawer()">×</button>
+    </div>
+    
+    <div class="drawer-body">
+        <h4 style="color: #f43f5e; margin: 4px 0 6px 0; font-size: 14px; border-bottom: 1px solid #27272a; padding-bottom: 4px;">🔥 Key Features</h4>
+        <ul style="margin: 0 0 15px 15px; padding: 0;">
+            <li><strong>Pinterest & Tattoo Typography:</strong> Generate Pinterest-inspired aesthetic and grunge style words instantly.</li>
+            <li><strong>Classic & Upward Zalgo Chaos:</strong> Add glitch chaos and classic upward Zalgo marks to text.</li>
+            <li><strong>Live HTML/CSS Preview:</strong> Enjoy live graphic preview and custom UI color layouts.</li>
+            <li><strong>One-Click Copy:</strong> Copy raw code or plain text with a single click.</li>
+        </ul>
+
+        <h4 style="color: #f43f5e; margin: 10px 0 6px 0; font-size: 14px; border-bottom: 1px solid #27272a; padding-bottom: 4px;">📖 How to Use</h4>
+        <ol style="margin: 0 0 15px 15px; padding: 0;">
+            <li>Type your custom text or name in the input box above.</li>
+            <li>Choose your preferred style (such as Zalgo or Upward Zalgo) from the dropdown.</li>
+            <li>Adjust the intensity slider to control the glitch chaos level.</li>
+            <li>Click the 'Copy Text' button to copy your final output.</li>
+        </ol>
+
+        <h4 style="color: #f43f5e; margin: 10px 0 6px 0; font-size: 14px; border-bottom: 1px solid #27272a; padding-bottom: 4px;">🎯 Where to Use</h4>
+        <ul style="margin: 0 0 5px 15px; padding: 0;">
+            <li><strong>Social Media Bios:</strong> Perfect for Instagram, Facebook, or X (Twitter) aesthetic bios.</li>
+            <li><strong>Gaming Nicknames:</strong> Create unique glitchy tags for Free Fire, BGMI, PUBG, or Discord.</li>
+            <li><strong>YouTube & Streaming:</strong> Make eye-catching video titles, channel descriptions, or live chat text stand out.</li>
+            <li><strong>Messaging Apps:</strong> Send stylish and glitchy text messages or status updates on WhatsApp and Telegram.</li>
+            <li><strong>Pinterest & Streetwear:</strong> Design custom typography for Pinterest boards, t-shirts, or posters.</li>
+            <li><strong>Blogger Headings:</strong> Style your website or blog headers with cool distinct fonts.</li>
+        </ul>
+    </div>
+</div>
+
+<!-- GUIDE HUB SCRIPT -->
+<script>
+    function toggleGuideDrawer() {
+        const drawer = document.getElementById('guideDrawer');
+        drawer.classList.toggle('open');
+    }
+</script>
+
+
+<script>
+    const modalData = {
+        privacy: `
+            <h2 style="color: #38bdf8; margin-top: 0;">Privacy Policy</h2>
+            <p><strong>Effective Date:</strong> January 1, 2026</p>
+            <p>At Universal Text Engine, accessible from our web platform, the privacy of our visitors is of extreme importance to us. This Privacy Policy document outlines the types of information that is collected and recorded by Universal Text Engine and how we use it.</p>
+            <p><strong>1. Information We Collect:</strong> Universal Text Engine operates primarily as a client-side web application. All text inputs, aesthetic font conversions, Zalgo glitch formatting, and styling choices are processed directly within your web browser. We do not store, log, or track your personal input texts on our servers.</p>
+            <p><strong>2. Log Files & Analytics:</strong> Like many standard web tools, we may use basic analytics and server log files to track general site traffic, page views, browser types, and timestamps to improve user experience and maintain site security.</p>
+            <p><strong>3. Cookies and Web Beacons:</strong> We may use cookies to store information about visitors' preferences and to optimize the functionality of our typography tools.</p>
+            <p><strong>4. Consent:</strong> By using our website, you hereby consent to our Privacy Policy and agree to its terms.</p>
+        `,
+        terms: `
+            <h2 style="color: #38bdf8; margin-top: 0;">Terms & Conditions</h2>
+            <p><strong>Welcome to Universal Text Engine!</strong></p>
+            <p>These terms and conditions outline the rules and regulations for the use of Universal Text Engine's website and typography tools.</p>
+            <p><strong>1. Acceptance of Terms:</strong> By accessing this website, you accept these terms and conditions in full. Do not continue to use Universal Text Engine if you do not accept all of the terms stated on this page.</p>
+            <p><strong>2. Intellectual Property Rights:</strong> Unless otherwise stated, Universal Text Engine and/or its licensors own the intellectual property rights for all material, code layouts, and tool algorithms on the website. All intellectual property rights are reserved.</p>
+            <p><strong>3. Acceptable Use:</strong> You may use our aesthetic text generators, Zalgo obfuscators, and CSS formatting tools for personal, social media, and commercial projects freely. However, you must not republish, sell, rent, or sub-license material from our platform without explicit permission.</p>
+            <p><strong>4. Limitation of Liability:</strong> In no event shall Universal Text Engine be held liable for any indirect, consequential, or special liability arising out of or in any way related to your use of this website or generated output texts.</p>
+        `,
+        contact: `
+            <h2 style="color: #38bdf8; margin-top: 0;">Contact Us</h2>
+            <p>If you have any questions, concerns, feedback, or suggestions regarding our typography tools, Zalgo generators, or website features, please feel free to reach out to us.</p>
+            <p><strong>Support Email:</strong> <span style="color: #38bdf8;">support@universaltextengine.com</span></p>
+            <p><strong>Business Inquiries:</strong> For advertising, partnerships, or AdSense-related queries, drop us a message at our official email handle. Our support team typically responds within 24 to 48 hours during business days.</p>
+        `,
+        about: `
+            <h2 style="color: #38bdf8; margin-top: 0;">About Us</h2>
+            <p>Welcome to <strong>Universal Text Engine</strong>, the ultimate online platform dedicated to advanced typography, aesthetic text generation, and creative web styling solutions.</p>
+            <p>Our mission is to empower content creators, gamers, designers, and social media enthusiasts with instant access to unique text formats, including Pinterest-inspired styles, gothic fonts, and corrupted Zalgo glitch art.</p>
+            <p>Built with performance and user experience in mind, our tools run seamlessly across all devices directly in your browser. Thank you for choosing Universal Text Engine to bring creativity and style to your digital world!</p>
+        `
+    };
+
+    function openModal(type) {
+        document.getElementById('modalBody').innerHTML = modalData[type];
+        document.getElementById('infoModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('infoModal').style.display = 'none';
+    }
+
+    function outsideClick(event) {
+        if (event.target.id === 'infoModal') {
+            closeModal();
+        }
+    }
+    
+    
+
+
+</script>
+
+</body>
+</html>
