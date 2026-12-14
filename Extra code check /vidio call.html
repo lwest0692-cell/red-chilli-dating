@@ -8,8 +8,6 @@
 
 <!-- Official ZegoCloud WebRTC SDK -->
 <script src="https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.5.0/index.js"></script>
-<!-- Official Snap Camera Kit UMD Bundle (No ESM/grpc export errors) -->
-<script src="https://cdn.jsdelivr.net/npm/@snap/camera-kit@1.3.0/dist/index.umd.js"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -409,6 +407,7 @@ button{cursor:pointer}
  inset:0;
  width:100%;
  height:100%;
+ object-fit:cover;
  pointer-events:none;
  z-index:5;
  display:none;
@@ -1040,7 +1039,7 @@ button{cursor:pointer}
    <div class="hero-features">
     <div class="hero-feature">✦ Live Dual Video</div>
     <div class="hero-feature">✦ Official Snap 3D Lenses</div>
-    <div class="hero-feature">✦ Smart Discovery</div>
+    <div class="hero-feature">✦ Unlimited Smart Match</div>
     <div class="hero-feature">✦ Live 2X Gifts</div>
    </div>
    <div class="visual-cards">
@@ -1128,8 +1127,8 @@ button{cursor:pointer}
    <div class="video-placeholder" id="remotePlaceholder">
     <div class="placeholder-inner">
      <div class="avatar">RC</div>
-     <h3 id="matchStatusTitle">Connecting Live Room...</h3>
-     <p id="matchStatusDesc">Joining ZegoCloud Live Video Network...</p>
+     <h3 id="matchStatusTitle">Finding Live Match...</h3>
+     <p id="matchStatusDesc">Connecting to ZegoCloud Live Video Network...</p>
     </div>
    </div>
 
@@ -1185,7 +1184,7 @@ button{cursor:pointer}
   <button class="more-item" id="giftButton"><span class="more-icon">🎁</span><span>GIFT</span></button>
  </div>
 
- <!-- NEXT MATCH -->
+ <!-- UNLIMITED NEXT MATCH -->
  <div class="bottom-actions" id="bottomActions">
   <button id="nextButton">NEXT MATCH →</button>
  </div>
@@ -1250,14 +1249,14 @@ button{cursor:pointer}
 </section>
 
 <!-- ============================================================================
-     OFFICIAL ZEGOCLOUD + SNAP CAMERA KIT UMD CONTROLLER
+     OFFICIAL ZEGOCLOUD + SNAP CAMERA KIT (ESM BUNDLED) + UNLIMITED MATCHMAKER
 ============================================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot,
-  serverTimestamp, increment
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection,
+  query, where, limit, getDocs, onSnapshot, serverTimestamp, increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
@@ -1291,8 +1290,9 @@ const RedChilliState = {
   uid: null,
   sessionId: SESSION_USER_ID,
   profile: { fullName: "Guest", gender: "male", age: 22, vibes: ["Friendly"], chilliCoins: 100 },
-  currentRoomId: "redchilli_live_room_1",
-  roomIndex: 1,
+  currentRoomId: null,
+  matchCount: 0,
+  recentRooms: new Set(),
   unsubRoom: null,
   unsubCoins: null,
   zegoEngine: null,
@@ -1312,11 +1312,15 @@ onAuthStateChanged(auth, async (user) => {
   const userRef = doc(db, "users", user.uid);
   try {
     const snap = await getDoc(userRef);
-    if (snap.exists() && typeof snap.data().chilliCoins === "number") {
-      RedChilliState.profile.chilliCoins = snap.data().chilliCoins;
+    const existingCoins = snap.exists() ? snap.data().chilliCoins : null;
+    if (typeof existingCoins === "number" && existingCoins >= 10) {
+      RedChilliState.profile.chilliCoins = existingCoins;
     } else {
-      await setDoc(userRef, { uid: user.uid, chilliCoins: 100, createdAt: serverTimestamp() }, { merge: true });
+      // Auto-grant 100 welcome/refill coins if new or low balance
+      RedChilliState.profile.chilliCoins = 100;
+      await setDoc(userRef, { uid: user.uid, chilliCoins: 100, updatedAt: serverTimestamp() }, { merge: true });
     }
+    $("callCoinsBadge").textContent = `🪙 ${RedChilliState.profile.chilliCoins}`;
 
     if (RedChilliState.unsubCoins) RedChilliState.unsubCoins();
     RedChilliState.unsubCoins = onSnapshot(userRef, (docSnap) => {
@@ -1329,17 +1333,32 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ----------------------------------------------------------------------------
-// 2. OFFICIAL SNAP CAMERA KIT (UMD WINDOW GLOBAL — ZERO GRPC ERRORS)
+// 2. OFFICIAL SNAP CAMERA KIT (PRE-BUNDLED ESM — ZERO GRPC ERRORS)
 // ----------------------------------------------------------------------------
+async function loadSnapCameraKitModule() {
+  const urls = [
+    "https://esm.sh/@snap/camera-kit@1.8.0?bundle",
+    "https://cdn.skypack.dev/@snap/camera-kit@1.8.0"
+  ];
+  let lastError = null;
+  for (const url of urls) {
+    try {
+      const mod = await import(url);
+      if (mod && typeof mod.bootstrapCameraKit === "function") {
+        return mod;
+      }
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error("Could not load Snap Camera Kit bundle.");
+}
+
 async function initSnapCameraKit(existingStream, outputCanvas) {
   try {
     $("snapStatusNote").textContent = "Connecting to Snap Camera Kit...";
-    const sdk = window.SnapCameraKit || window.CameraKit;
-    if (!sdk || typeof sdk.bootstrapCameraKit !== "function") {
-      throw new Error("Snap Camera Kit UMD script blocked or failed to load.");
-    }
+    const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await loadSnapCameraKitModule();
 
-    const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = sdk;
     const cameraKit = await bootstrapCameraKit({ apiToken: SNAP_CONFIG.apiToken });
     const session = await cameraKit.createSession({ liveRenderTarget: outputCanvas });
     RedChilliState.snapSession = session;
@@ -1377,8 +1396,49 @@ async function applySnapFilter(index) {
 }
 
 // ----------------------------------------------------------------------------
-// 3. OFFICIAL ZEGOCLOUD TOKEN04 + SINGLE CAMERA STREAM SHARING
+// 3. UNLIMITED SMART MATCHMAKER + OFFICIAL ZEGOCLOUD TOKEN04
 // ----------------------------------------------------------------------------
+async function findUnlimitedMatchRoom() {
+  RedChilliState.matchCount += 1;
+  const queueCol = collection(db, "live_match_queue");
+
+  try {
+    // Look for an open waiting room from another user that we haven't just visited
+    const q = query(queueCol, where("status", "==", "waiting"), limit(10));
+    const snap = await getDocs(q);
+    const now = Date.now();
+
+    for (const docSnap of snap.docs) {
+      const data = docSnap.data();
+      if (
+        data.hostSessionId !== RedChilliState.sessionId &&
+        !RedChilliState.recentRooms.has(docSnap.id) &&
+        (!data.createdAtMs || now - data.createdAtMs < 120000)
+      ) {
+        // Pair immediately and remove from waiting queue so a 3rd person doesn't intrude
+        await deleteDoc(doc(db, "live_match_queue", docSnap.id)).catch(() => {});
+        RedChilliState.recentRooms.add(docSnap.id);
+        return docSnap.id;
+      }
+    }
+
+    // No open partner waiting right now -> create our own fresh room and wait for next person
+    const newRoomId = `rc_match_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    RedChilliState.recentRooms.add(newRoomId);
+    await setDoc(doc(db, "live_match_queue", newRoomId), {
+      roomId: newRoomId,
+      hostSessionId: RedChilliState.sessionId,
+      hostName: RedChilliState.profile.fullName,
+      status: "waiting",
+      createdAtMs: Date.now()
+    });
+    return newRoomId;
+  } catch (_) {
+    // Fallback cycling room if Firestore queue is unreachable
+    return `redchilli_live_room_${((RedChilliState.matchCount - 1) % 3) + 1}`;
+  }
+}
+
 async function generateZegoToken04(appId, userId, secret, effectiveTimeInSeconds, payload = "") {
   const createTime = Math.floor(Date.now() / 1000);
   const expireTime = createTime + effectiveTimeInSeconds;
@@ -1435,11 +1495,12 @@ async function getZegoSDKClass() {
 }
 
 async function connectInstantZegoRoom(roomID) {
+  RedChilliState.currentRoomId = roomID;
   $("remoteVideo").srcObject = null;
   $("remotePlaceholder").style.display = "flex";
-  $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Room #${RedChilliState.roomIndex}</span>`;
-  $("matchStatusTitle").textContent = `Joining Room #${RedChilliState.roomIndex}...`;
-  $("matchStatusDesc").textContent = "Syncing with ZegoCloud Live Network...";
+  $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Match #${RedChilliState.matchCount}</span>`;
+  $("matchStatusTitle").textContent = `Searching Match #${RedChilliState.matchCount}...`;
+  $("matchStatusDesc").textContent = "Connecting to ZegoCloud Live Video Network...";
 
   try {
     const ZegoClass = await getZegoSDKClass();
@@ -1468,9 +1529,9 @@ async function connectInstantZegoRoom(roomID) {
           const rVid = $("remoteVideo");
           if (rVid) rVid.srcObject = null;
           $("remotePlaceholder").style.display = "flex";
-          $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Room #${RedChilliState.roomIndex}</span>`;
+          $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Left</span>`;
           $("matchStatusTitle").textContent = "Match Left the Call";
-          $("matchStatusDesc").textContent = "Tap NEXT MATCH below or wait for someone new!";
+          $("matchStatusDesc").textContent = "Tap NEXT MATCH below to meet someone new!";
         }
       });
 
@@ -1495,9 +1556,9 @@ async function connectInstantZegoRoom(roomID) {
           const rVid = $("remoteVideo");
           if (rVid) rVid.srcObject = null;
           $("remotePlaceholder").style.display = "flex";
-          $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Room #${RedChilliState.roomIndex}</span>`;
+          $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Left</span>`;
           $("matchStatusTitle").textContent = "Match Left the Call";
-          $("matchStatusDesc").textContent = "Tap NEXT MATCH below or wait for someone new!";
+          $("matchStatusDesc").textContent = "Tap NEXT MATCH below to meet someone new!";
         }
       });
     }
@@ -1521,8 +1582,8 @@ async function connectInstantZegoRoom(roomID) {
     await zg.startPublishingStream(`stream_${myId}`, publishStream);
 
     subscribeToRoomEvents(roomID);
-    $("matchStatusTitle").textContent = `Room #${RedChilliState.roomIndex} Ready!`;
-    $("matchStatusDesc").textContent = "Waiting for partner's video feed to appear...";
+    $("matchStatusTitle").textContent = "Waiting for Live Match...";
+    $("matchStatusDesc").textContent = "You're live! Next user joining will appear here instantly.";
   } catch (err) {
     console.error("Zego Error:", err);
     const errDetail = err?.message || (err?.code ? `Code ${err.code}: ${err.msg || "Zego Error"}` : JSON.stringify(err));
@@ -1562,19 +1623,24 @@ async function sendChilliGift({ emoji, name, cost, isLuxury = false }) {
     updateDoc(doc(db, "users", RedChilliState.uid), { chilliCoins: increment(-cost) }).catch(() => {});
   }
 
-  setDoc(doc(db, "active_rooms", roomID), {
-    latestGift: {
-      senderId: RedChilliState.sessionId,
-      senderName: RedChilliState.profile.fullName,
-      emoji, name, cost, isLuxury, ts: Date.now()
-    }
-  }, { merge: true }).catch(() => {});
+  if (roomID) {
+    setDoc(doc(db, "active_rooms", roomID), {
+      latestGift: {
+        senderId: RedChilliState.sessionId,
+        senderName: RedChilliState.profile.fullName,
+        emoji, name, cost, isLuxury, ts: Date.now()
+      }
+    }, { merge: true }).catch(() => {});
+  }
 
   return { ok: true };
 }
 
 async function leaveCurrentZegoRoom() {
   if (RedChilliState.unsubRoom) RedChilliState.unsubRoom();
+  if (RedChilliState.currentRoomId) {
+    deleteDoc(doc(db, "live_match_queue", RedChilliState.currentRoomId)).catch(() => {});
+  }
   if (RedChilliState.zegoEngine && RedChilliState.currentRoomId) {
     try {
       await RedChilliState.zegoEngine.stopPublishingStream(`stream_${RedChilliState.sessionId}`);
@@ -1710,7 +1776,8 @@ $("startButton").onclick = async () => {
   });
  }
 
- await connectInstantZegoRoom(RedChilliState.currentRoomId);
+ const roomId = await findUnlimitedMatchRoom();
+ await connectInstantZegoRoom(roomId);
 };
 
 async function startCamera() {
@@ -1997,7 +2064,7 @@ function renderLenses() {
 $("closeAr").onclick = () => $("arStudio").classList.remove("open");
 
 // ----------------------------------------------------------------------------
-// NEXT MATCH BUTTON (INSTANT ROOM HOPPING + VISUAL FEEDBACK)
+// UNLIMITED NEXT MATCH BUTTON
 // ----------------------------------------------------------------------------
 $("nextButton").onclick = async (e) => {
  e.stopPropagation();
@@ -2005,18 +2072,16 @@ $("nextButton").onclick = async (e) => {
  isSwitchingRoom = true;
 
  const btn = $("nextButton");
- const oldText = btn.textContent;
- btn.textContent = "SWITCHING ROOM...";
+ btn.textContent = "FINDING NEXT MATCH...";
 
  try {
   await leaveCurrentZegoRoom();
-  await new Promise(r => setTimeout(r, 300));
-  RedChilliState.roomIndex = (RedChilliState.roomIndex % 3) + 1;
-  RedChilliState.currentRoomId = `redchilli_live_room_${RedChilliState.roomIndex}`;
+  await new Promise(r => setTimeout(r, 250));
   startCallTimer();
-  await connectInstantZegoRoom(RedChilliState.currentRoomId);
+  const nextRoom = await findUnlimitedMatchRoom();
+  await connectInstantZegoRoom(nextRoom);
  } finally {
-  btn.textContent = oldText;
+  btn.textContent = "NEXT MATCH →";
   isSwitchingRoom = false;
  }
 };
