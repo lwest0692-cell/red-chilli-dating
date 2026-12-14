@@ -830,7 +830,7 @@ button{cursor:pointer}
 }
 
 /* =========================
-   4. GIFT LIBRARY & 2X BLAST ANIMATION
+   4. GIFT LIBRARY & MEGA 3X BLAST ANIMATION
 ========================= */
 
 #giftLibrary{
@@ -937,65 +937,67 @@ button{cursor:pointer}
  justify-content:center;
  flex-direction:column;
  text-align:center;
- background:radial-gradient(circle,#ff3e9138,transparent 72%);
+ background:radial-gradient(circle,#ff3e9155,transparent 74%);
 }
 
 .panel-gift-stage.fly-to-remote{
  display:flex;
- animation:flyUpToRemote 3.4s cubic-bezier(.22,1,.36,1) forwards;
+ animation:flyUpToRemote 3.8s cubic-bezier(.22,1,.36,1) forwards;
 }
 
 .panel-gift-stage.fly-to-self{
  display:flex;
- animation:flyDownToSelf 3.4s cubic-bezier(.22,1,.36,1) forwards;
+ animation:flyDownToSelf 3.8s cubic-bezier(.22,1,.36,1) forwards;
 }
 
 .stage-gift-emoji{
- font-size:clamp(140px,34vw,240px);
- filter:drop-shadow(0 18px 34px #000c);
- animation:giftPulse .65s ease infinite alternate;
+ font-size:clamp(190px,46vw,320px);
+ line-height:1;
+ filter:drop-shadow(0 22px 45px #000e) drop-shadow(0 0 28px #ff3e91);
+ animation:giftPulse .55s ease infinite alternate;
 }
 
 .stage-gift-banner{
- margin-top:10px;
- padding:10px 22px;
- border:1px solid var(--yellow);
+ margin-top:12px;
+ padding:11px 24px;
+ border:2px solid var(--yellow);
  border-radius:30px;
- background:#240d21eb;
+ background:#240d21f2;
  color:white;
- font-size:14px;
+ font-size:15px;
  font-weight:1000;
- box-shadow:0 8px 25px #0009;
+ box-shadow:0 10px 30px #000b;
 }
 
 .blast-particle{
  position:absolute;
- font-size:26px;
+ font-size:34px;
  pointer-events:none;
- animation:blastOut 1.4s cubic-bezier(.16,1,.3,1) forwards;
+ animation:blastOut 1.6s cubic-bezier(.16,1,.3,1) forwards;
 }
 
 @keyframes blastOut{
- 0%{opacity:1;transform:translate(0,0) scale(0.5)}
- 100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(1.4) rotate(360deg)}
+ 0%{opacity:1;transform:translate(0,0) scale(0.4)}
+ 60%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(1.75) rotate(540deg)}
 }
 
 @keyframes giftPulse{
- from{transform:scale(.92) rotate(-6deg)}
- to{transform:scale(1.18) rotate(6deg)}
+ from{transform:scale(.92) rotate(-7deg)}
+ to{transform:scale(1.24) rotate(7deg)}
 }
 
 @keyframes flyUpToRemote{
  0%{opacity:0;transform:translateY(85%) scale(.35)}
- 22%{opacity:1;transform:translateY(0) scale(1.08)}
- 82%{opacity:1;transform:translateY(0) scale(1)}
+ 20%{opacity:1;transform:translateY(0) scale(1.12)}
+ 84%{opacity:1;transform:translateY(0) scale(1.04)}
  100%{opacity:0;transform:translateY(-15%) scale(.9)}
 }
 
 @keyframes flyDownToSelf{
  0%{opacity:0;transform:translateY(-85%) scale(.35)}
- 22%{opacity:1;transform:translateY(0) scale(1.08)}
- 82%{opacity:1;transform:translateY(0) scale(1)}
+ 20%{opacity:1;transform:translateY(0) scale(1.12)}
+ 84%{opacity:1;transform:translateY(0) scale(1.04)}
  100%{opacity:0;transform:translateY(15%) scale(.9)}
 }
 
@@ -1038,9 +1040,9 @@ button{cursor:pointer}
    </p>
    <div class="hero-features">
     <div class="hero-feature">✦ Live Dual Video</div>
-    <div class="hero-feature">✦ Official Snap 3D Lenses</div>
+    <div class="hero-feature">✦ Live Shared Snap 3D</div>
     <div class="hero-feature">✦ Unlimited Smart Match</div>
-    <div class="hero-feature">✦ Live 2X Gifts</div>
+    <div class="hero-feature">✦ Mega Blast Gifts</div>
    </div>
    <div class="visual-cards">
     <div class="visual-card one">Beautiful Moments</div>
@@ -1249,7 +1251,7 @@ button{cursor:pointer}
 </section>
 
 <!-- ============================================================================
-     OFFICIAL ZEGOCLOUD + SNAP CAMERA KIT (ESM BUNDLED) + UNLIMITED MATCHMAKER
+     OFFICIAL ZEGOCLOUD + LIVE SHARED SNAP 3D + MEGA BLAST GIFTS CONTROLLER
 ============================================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1297,8 +1299,10 @@ const RedChilliState = {
   unsubCoins: null,
   zegoEngine: null,
   zegoBound: false,
+  zegoPublishStream: null,
   snapSession: null,
-  snapLenses: []
+  snapLenses: [],
+  isSnapActive: false
 };
 
 const $ = id => document.getElementById(id);
@@ -1316,7 +1320,6 @@ onAuthStateChanged(auth, async (user) => {
     if (typeof existingCoins === "number" && existingCoins >= 10) {
       RedChilliState.profile.chilliCoins = existingCoins;
     } else {
-      // Auto-grant 100 welcome/refill coins if new or low balance
       RedChilliState.profile.chilliCoins = 100;
       await setDoc(userRef, { uid: user.uid, chilliCoins: 100, updatedAt: serverTimestamp() }, { merge: true });
     }
@@ -1333,7 +1336,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ----------------------------------------------------------------------------
-// 2. OFFICIAL SNAP CAMERA KIT (PRE-BUNDLED ESM — ZERO GRPC ERRORS)
+// 2. OFFICIAL SNAP CAMERA KIT + LIVE STREAMING TO PARTNER'S SCREEN
 // ----------------------------------------------------------------------------
 async function loadSnapCameraKitModule() {
   const urls = [
@@ -1373,7 +1376,7 @@ async function initSnapCameraKit(existingStream, outputCanvas) {
     const { lenses } = await cameraKit.lensRepository.loadLensGroups([SNAP_CONFIG.lensGroupId]);
     RedChilliState.snapLenses = lenses;
     $("snapStatusNote").textContent = lenses.length > 0
-      ? `✅ ${lenses.length} Official Snap 3D Lenses Loaded!`
+      ? `✅ ${lenses.length} Snap 3D Lenses Loaded! (Visible to both you & your match)`
       : "No lenses found in this Lens Group ID.";
     return lenses;
   } catch (err) {
@@ -1383,16 +1386,43 @@ async function initSnapCameraKit(existingStream, outputCanvas) {
   }
 }
 
+async function syncOutgoingVideoTrack(useArCanvas) {
+  if (!RedChilliState.zegoEngine || !RedChilliState.zegoPublishStream) return;
+  try {
+    let targetVideoTrack = null;
+    if (useArCanvas) {
+      const canvas = $("selfArCanvas");
+      if (typeof canvas.captureStream === "function") {
+        const arStream = canvas.captureStream(30);
+        targetVideoTrack = arStream.getVideoTracks()[0] || null;
+      }
+    } else if (localStream) {
+      targetVideoTrack = localStream.getVideoTracks()[0] || null;
+    }
+
+    if (targetVideoTrack && typeof RedChilliState.zegoEngine.replaceTrack === "function") {
+      await RedChilliState.zegoEngine.replaceTrack(RedChilliState.zegoPublishStream, targetVideoTrack);
+    }
+  } catch (e) {
+    console.warn("Track swap fallback:", e);
+  }
+}
+
 async function applySnapFilter(index) {
   const canvas = $("selfArCanvas");
   if (!RedChilliState.snapSession) return;
   if (index < 0 || !RedChilliState.snapLenses[index]) {
+    RedChilliState.isSnapActive = false;
     canvas.classList.remove("snap-active");
     await RedChilliState.snapSession.removeLens();
+    await syncOutgoingVideoTrack(false);
     return;
   }
+  RedChilliState.isSnapActive = true;
   canvas.classList.add("snap-active");
   await RedChilliState.snapSession.applyLens(RedChilliState.snapLenses[index]);
+  // Push the rendered 3D AR canvas directly into Zego so partner sees the 3D filter live!
+  setTimeout(() => syncOutgoingVideoTrack(true), 250);
 }
 
 // ----------------------------------------------------------------------------
@@ -1403,7 +1433,6 @@ async function findUnlimitedMatchRoom() {
   const queueCol = collection(db, "live_match_queue");
 
   try {
-    // Look for an open waiting room from another user that we haven't just visited
     const q = query(queueCol, where("status", "==", "waiting"), limit(10));
     const snap = await getDocs(q);
     const now = Date.now();
@@ -1415,14 +1444,12 @@ async function findUnlimitedMatchRoom() {
         !RedChilliState.recentRooms.has(docSnap.id) &&
         (!data.createdAtMs || now - data.createdAtMs < 120000)
       ) {
-        // Pair immediately and remove from waiting queue so a 3rd person doesn't intrude
         await deleteDoc(doc(db, "live_match_queue", docSnap.id)).catch(() => {});
         RedChilliState.recentRooms.add(docSnap.id);
         return docSnap.id;
       }
     }
 
-    // No open partner waiting right now -> create our own fresh room and wait for next person
     const newRoomId = `rc_match_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     RedChilliState.recentRooms.add(newRoomId);
     await setDoc(doc(db, "live_match_queue", newRoomId), {
@@ -1434,7 +1461,6 @@ async function findUnlimitedMatchRoom() {
     });
     return newRoomId;
   } catch (_) {
-    // Fallback cycling room if Firestore queue is unreachable
     return `redchilli_live_room_${((RedChilliState.matchCount - 1) % 3) + 1}`;
   }
 }
@@ -1570,15 +1596,25 @@ async function connectInstantZegoRoom(roomID) {
       { userUpdate: true }
     );
 
-    let publishStream = localStream;
+    // If Snap 3D lens is currently active, publish the AR canvas stream directly!
+    let sourceStream = localStream;
+    if (RedChilliState.isSnapActive && typeof $("selfArCanvas").captureStream === "function") {
+      const arStream = $("selfArCanvas").captureStream(30);
+      const audioTrack = localStream?.getAudioTracks()[0];
+      if (audioTrack) arStream.addTrack(audioTrack);
+      sourceStream = arStream;
+    }
+
+    let publishStream = sourceStream;
     if (publishStream && typeof zg.createZegoStream === "function") {
-      publishStream = await zg.createZegoStream({ custom: { video: { source: localStream }, audio: { source: localStream } } });
+      publishStream = await zg.createZegoStream({ custom: { video: { source: sourceStream }, audio: { source: sourceStream } } });
     } else if (!publishStream) {
       publishStream = await zg.createStream({ camera: { video: true, audio: true } });
       localStream = publishStream;
       $("selfVideo").srcObject = localStream;
     }
 
+    RedChilliState.zegoPublishStream = publishStream;
     await zg.startPublishingStream(`stream_${myId}`, publishStream);
 
     subscribeToRoomEvents(roomID);
@@ -1606,7 +1642,7 @@ function subscribeToRoomEvents(roomID) {
       lastGiftTimestamp = gift.ts;
       if (RedChilliState.sessionId !== gift.senderId) {
         playTargetFrameGift(
-          { emoji: gift.emoji, name: gift.name, category: gift.isLuxury ? "luxury" : "romantic", coins: gift.cost },
+          { emoji: gift.emoji, name: gift.name, category: "luxury", coins: gift.cost },
           "self",
           `${gift.senderName || "Your Match"} sent you ${gift.name}!`
         );
@@ -1615,7 +1651,7 @@ function subscribeToRoomEvents(roomID) {
   }, () => {});
 }
 
-async function sendChilliGift({ emoji, name, cost, isLuxury = false }) {
+async function sendChilliGift({ emoji, name, cost, isLuxury = true }) {
   const roomID = RedChilliState.currentRoomId;
   if (RedChilliState.profile.chilliCoins < cost) return { ok: false, reason: "Insufficient Chilli Coins" };
 
@@ -1628,7 +1664,7 @@ async function sendChilliGift({ emoji, name, cost, isLuxury = false }) {
       latestGift: {
         senderId: RedChilliState.sessionId,
         senderName: RedChilliState.profile.fullName,
-        emoji, name, cost, isLuxury, ts: Date.now()
+        emoji, name, cost, isLuxury: true, ts: Date.now()
       }
     }, { merge: true }).catch(() => {});
   }
@@ -1649,10 +1685,11 @@ async function leaveCurrentZegoRoom() {
       await RedChilliState.zegoEngine.logoutRoom(RedChilliState.currentRoomId);
     } catch (_) {}
   }
+  RedChilliState.zegoPublishStream = null;
 }
 
 // ----------------------------------------------------------------------------
-// 4. UI LOGIC (PROFILE, CAMERA, 32+ GIFTS, OFFICIAL SNAP LENSES)
+// 4. UI LOGIC (PROFILE, CAMERA, 32+ MEGA BLAST GIFTS, OFFICIAL SNAP LENSES)
 // ----------------------------------------------------------------------------
 let profile = {};
 let localStream = null;
@@ -1952,17 +1989,22 @@ $("closeGiftLibrary").onclick = () => $("giftLibrary").classList.remove("open");
 $("giftLibrary").onclick = e => { if (e.target === $("giftLibrary")) $("giftLibrary").classList.remove("open"); };
 
 function spawnGiftBlast(stageEl, emoji) {
- const sparks = [emoji, "✨", "💖", "🎉", "🔥"];
- for (let i = 0; i < 18; i++) {
-  const p = document.createElement("span");
-  p.className = "blast-particle";
-  p.textContent = sparks[i % sparks.length];
-  const angle = (Math.PI * 2 * i) / 18;
-  const dist = 110 + Math.random() * 140;
-  p.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
-  p.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
-  stageEl.appendChild(p);
-  setTimeout(() => p.remove(), 1450);
+ const sparks = [emoji, "✨", "💖", "🎉", "🔥", "💥", "🌟"];
+ // Double-wave 32 particle mega blast on EVERY gift
+ for (let wave = 0; wave < 2; wave++) {
+  setTimeout(() => {
+   for (let i = 0; i < 16; i++) {
+    const p = document.createElement("span");
+    p.className = "blast-particle";
+    p.textContent = sparks[(i + wave) % sparks.length];
+    const angle = (Math.PI * 2 * i) / 16 + wave * 0.2;
+    const dist = (wave === 0 ? 130 : 210) + Math.random() * 140;
+    p.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+    p.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+    stageEl.appendChild(p);
+    setTimeout(() => p.remove(), 1650);
+   }
+  }, wave * 280);
  }
 }
 
@@ -1970,7 +2012,6 @@ let remoteGiftTimer = null;
 let selfGiftTimer = null;
 
 function playTargetFrameGift(gift, targetSide, bannerText) {
- const isBlast = gift.category === "luxury" || gift.category === "party" || gift.coins >= 25;
  if (targetSide === "remote") {
   $("remoteGiftEmoji").textContent = gift.emoji || "🎁";
   $("remoteGiftText").textContent = bannerText;
@@ -1978,9 +2019,9 @@ function playTargetFrameGift(gift, targetSide, bannerText) {
   stage.classList.remove("fly-to-remote");
   void stage.offsetWidth;
   stage.classList.add("fly-to-remote");
-  if (isBlast) spawnGiftBlast(stage, gift.emoji || "🎉");
+  spawnGiftBlast(stage, gift.emoji || "🎉");
   clearTimeout(remoteGiftTimer);
-  remoteGiftTimer = setTimeout(() => stage.classList.remove("fly-to-remote"), 3400);
+  remoteGiftTimer = setTimeout(() => stage.classList.remove("fly-to-remote"), 3800);
  } else {
   $("selfGiftEmoji").textContent = gift.emoji || "🎁";
   $("selfGiftText").textContent = bannerText;
@@ -1988,21 +2029,20 @@ function playTargetFrameGift(gift, targetSide, bannerText) {
   stage.classList.remove("fly-to-self");
   void stage.offsetWidth;
   stage.classList.add("fly-to-self");
-  if (isBlast) spawnGiftBlast(stage, gift.emoji || "🎉");
+  spawnGiftBlast(stage, gift.emoji || "🎉");
   clearTimeout(selfGiftTimer);
-  selfGiftTimer = setTimeout(() => stage.classList.remove("fly-to-self"), 3400);
+  selfGiftTimer = setTimeout(() => stage.classList.remove("fly-to-self"), 3800);
  }
 }
 
 async function sendGift(gift) {
  const senderName = profile.name || "You";
- const isLuxury = gift.category === "luxury" || gift.category === "party" || gift.coins >= 25;
 
  const res = await sendChilliGift({
   emoji: gift.emoji,
   name: gift.name,
   cost: gift.coins,
-  isLuxury
+  isLuxury: true
  });
  if (!res.ok) {
   alert("Not enough Chilli Coins!");
