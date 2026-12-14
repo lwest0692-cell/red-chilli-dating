@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#210d20">
 <title>RED CHILLI | Video Experience</title>
 
-<!-- Official ZegoCloud WebRTC SDK (Verified jsDelivr Path) -->
+<!-- Official ZegoCloud WebRTC SDK -->
 <script src="https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.5.0/index.js"></script>
 
 <style>
@@ -1244,7 +1244,7 @@ button{cursor:pointer}
 </section>
 
 <!-- ============================================================================
-     OFFICIAL ZEGOCLOUD SDK + SNAP CAMERA KIT 3D CONTROLLER
+     OFFICIAL ZEGOCLOUD + SNAP CAMERA KIT 3D CONTROLLER
 ============================================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1323,13 +1323,13 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ----------------------------------------------------------------------------
-// 2. OFFICIAL SNAP CAMERA KIT (VERIFIED JSDELIVR ESM BUNDLE)
+// 2. OFFICIAL SNAP CAMERA KIT (LATEST STABLE 1.3.0 BUNDLE)
 // ----------------------------------------------------------------------------
 async function initSnapCameraKit(existingStream, outputCanvas) {
   try {
     $("snapStatusNote").textContent = "Connecting to Snap Camera Kit...";
     const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await import(
-      "https://cdn.jsdelivr.net/npm/@snap/camera-kit@0.15.0/+esm"
+      "https://cdn.jsdelivr.net/npm/@snap/camera-kit@1.3.0/+esm"
     );
     const cameraKit = await bootstrapCameraKit({ apiToken: SNAP_CONFIG.apiToken });
     const session = await cameraKit.createSession({ liveRenderTarget: outputCanvas });
@@ -1350,7 +1350,7 @@ async function initSnapCameraKit(existingStream, outputCanvas) {
     return lenses;
   } catch (err) {
     console.error("Snap Camera Kit Error:", err);
-    $("snapStatusNote").textContent = `Snap Error: ${err?.message || "Check Allowed Origin in Snap Portal"}`;
+    $("snapStatusNote").textContent = `Snap Error: ${err?.message || "Open on red-chilli-dating.vercel.app"}`;
     return [];
   }
 }
@@ -1368,27 +1368,52 @@ async function applySnapFilter(index) {
 }
 
 // ----------------------------------------------------------------------------
-// 3. ZEGOCLOUD DIRECT INSTANT VIDEO ROOM
+// 3. OFFICIAL ZEGOCLOUD TOKEN04 + SINGLE CAMERA STREAM SHARING
 // ----------------------------------------------------------------------------
-async function generateZegoKitToken(userID, roomID) {
-  const payload = {
-    app_id: ZEGO_CONFIG.appID,
-    user_id: userID,
-    room_id: roomID,
-    nonce: Math.floor(Math.random() * 2147483647),
-    ctime: Math.floor(Date.now() / 1000),
-    expire: 3600
-  };
-  const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const body = btoa(JSON.stringify(payload));
+async function generateZegoToken04(appId, userId, secret, effectiveTimeInSeconds, payload = "") {
+  const createTime = Math.floor(Date.now() / 1000);
+  const expireTime = createTime + effectiveTimeInSeconds;
+  const nonce = Math.floor(Math.random() * 2147483647) - 1073741824;
+
+  const tokenInfo = JSON.stringify({
+    app_id: appId,
+    user_id: userId,
+    nonce: nonce,
+    ctime: createTime,
+    expire: expireTime,
+    payload: payload
+  });
+
+  const ivChars = "0123456789abcdefghijklmnopqrstuvwxyz";
+  let ivStr = "";
+  for (let i = 0; i < 16; i++) {
+    ivStr += ivChars[Math.floor(Math.random() * ivChars.length)];
+  }
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw", enc.encode(ZEGO_CONFIG.serverSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  const ivBytes = enc.encode(ivStr);
+  const keyBytes = enc.encode(secret.slice(0, 32));
+
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw", keyBytes, { name: "AES-CBC" }, false, ["encrypt"]
   );
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${header}.${body}`));
-  const signature = btoa(String.fromCharCode(...new Uint8Array(sig)))
-    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return `${header}.${body}.${signature}`;
+  const encryptedBuf = await crypto.subtle.encrypt(
+    { name: "AES-CBC", iv: ivBytes }, cryptoKey, enc.encode(tokenInfo)
+  );
+  const cipherBytes = new Uint8Array(encryptedBuf);
+
+  const totalLen = 8 + 2 + ivBytes.length + 2 + cipherBytes.length;
+  const out = new Uint8Array(totalLen);
+  const view = new DataView(out.buffer);
+  view.setBigInt64(0, BigInt(expireTime), false);
+  view.setUint16(8, ivBytes.length, false);
+  out.set(ivBytes, 10);
+  const cipherOffset = 10 + ivBytes.length;
+  view.setUint16(cipherOffset, cipherBytes.length, false);
+  out.set(cipherBytes, cipherOffset + 2);
+
+  let binary = "";
+  for (let i = 0; i < out.length; i++) binary += String.fromCharCode(out[i]);
+  return "04" + btoa(binary);
 }
 
 async function getZegoSDKClass() {
@@ -1417,7 +1442,7 @@ async function connectInstantZegoRoom(roomID) {
     }
     const zg = RedChilliState.zegoEngine;
     const myId = RedChilliState.sessionId;
-    const token = await generateZegoKitToken(myId, roomID);
+    const token = await generateZegoToken04(ZEGO_CONFIG.appID, myId, ZEGO_CONFIG.serverSecret, 3600, "");
 
     if (!RedChilliState.zegoBound) {
       RedChilliState.zegoBound = true;
@@ -1466,10 +1491,16 @@ async function connectInstantZegoRoom(roomID) {
       { userUpdate: true }
     );
 
+    // Reuse existing camera stream directly so Android doesn't throw NotReadableError
     let publishStream = localStream;
-    if (!publishStream) {
+    if (publishStream && typeof zg.createZegoStream === "function") {
+      publishStream = await zg.createZegoStream({ custom: { video: { source: localStream }, audio: { source: localStream } } });
+    } else if (!publishStream) {
       publishStream = await zg.createStream({ camera: { video: true, audio: true } });
+      localStream = publishStream;
+      $("selfVideo").srcObject = localStream;
     }
+
     await zg.startPublishingStream(`stream_${myId}`, publishStream);
 
     subscribeToRoomEvents(roomID);
@@ -1477,8 +1508,9 @@ async function connectInstantZegoRoom(roomID) {
     $("matchStatusDesc").textContent = "Waiting for partner's video feed to appear...";
   } catch (err) {
     console.error("Zego Error:", err);
+    const errDetail = err?.message || (err?.code ? `Code ${err.code}: ${err.msg || "Zego Error"}` : JSON.stringify(err));
     $("matchStatusTitle").textContent = "Connection Error";
-    $("matchStatusDesc").textContent = err.message || "Please refresh and allow Camera/Mic.";
+    $("matchStatusDesc").textContent = errDetail;
   }
 }
 
