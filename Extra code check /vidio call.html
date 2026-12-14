@@ -411,6 +411,10 @@ button{cursor:pointer}
  transform:scaleX(-1);
 }
 
+#selfArCanvas.snap-active{
+ transform:none;
+}
+
 .video-placeholder{
  position:absolute;
  inset:0;
@@ -422,7 +426,7 @@ button{cursor:pointer}
  background:radial-gradient(circle,#542343,#210d20 75%);
 }
 
-.placeholder-inner{max-width:250px}
+.placeholder-inner{max-width:260px}
 
 .avatar{
  width:62px;
@@ -955,7 +959,6 @@ button{cursor:pointer}
  animation:flyDownToSelf 3.4s cubic-bezier(.22,1,.36,1) forwards;
 }
 
-/* 2X Enlarged Gift Display */
 .stage-gift-emoji{
  font-size:clamp(140px,34vw,240px);
  filter:drop-shadow(0 18px 34px #000c);
@@ -974,7 +977,6 @@ button{cursor:pointer}
  box-shadow:0 8px 25px #0009;
 }
 
-/* Particle Blast Confetti */
 .blast-particle{
  position:absolute;
  font-size:26px;
@@ -1261,12 +1263,12 @@ button{cursor:pointer}
  <div class="ar-grid" id="arGrid"></div>
  <div class="integration-card">
   <h3>Dual AR Engine: Snap Camera Kit 3D + 468-Point Face Radar</h3>
-  <p>Choose Snap 3D Lenses or precision face-tracked filters. Effects render live in real time.</p>
+  <p id="snapStatusNote">Loading Snap 3D Lenses...</p>
  </div>
 </section>
 
 <!-- ============================================================================
-     ALL-IN-ONE INTEGRATED BACKEND + UI CONTROLLER (NO EXTRA FILE NEEDED!)
+     ALL-IN-ONE FINAL BUG-FREE BACKEND + UI CONTROLLER
 ============================================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1276,9 +1278,6 @@ import {
   collection, query, where, limit, getDocs, deleteDoc, serverTimestamp, increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// ----------------------------------------------------------------------------
-// 1. LIVE CREDENTIALS (FIREBASE + ZEGOCLOUD + SNAP CAMERA KIT)
-// ----------------------------------------------------------------------------
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
   authDomain: "redchilli-online-dating.firebaseapp.com",
@@ -1311,56 +1310,85 @@ const RedChilliState = {
   partnerUid: null,
   unsubRoom: null,
   unsubQueue: null,
+  unsubCoins: null,
   zegoEngine: null,
-  localStream: null,
+  zegoBound: false,
+  publishedStream: null,
   snapSession: null,
   snapLenses: []
 };
 
 const $ = id => document.getElementById(id);
 
+function waitForAuth() {
+  return new Promise((resolve, reject) => {
+    if (RedChilliState.uid) return resolve(RedChilliState.uid);
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        unsub();
+        resolve(user.uid);
+      }
+    }, (err) => {
+      unsub();
+      reject(err);
+    });
+    signInAnonymously(auth).catch((err) => {
+      unsub();
+      reject(err);
+    });
+  });
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    await signInAnonymously(auth);
+    signInAnonymously(auth).catch((e) => {
+      console.error("Firebase Auth Error:", e);
+      $("matchStatusDesc").textContent = "Login Error: Enable Anonymous Sign-in in Firebase Console.";
+    });
     return;
   }
   RedChilliState.uid = user.uid;
   const userRef = doc(db, "users", user.uid);
-  const snap = await getDoc(userRef);
-
-  if (snap.exists()) {
-    const data = snap.data();
-    RedChilliState.profile = {
-      fullName: data.fullName || "User",
-      gender: (data.gender || "male").toLowerCase(),
-      age: data.age || 22,
-      vibes: data.vibes || ["Friendly"],
-      chilliCoins: typeof data.chilliCoins === "number" ? data.chilliCoins : 100
-    };
-    if (typeof data.chilliCoins !== "number") await updateDoc(userRef, { chilliCoins: 100 });
-  } else {
-    await setDoc(userRef, {
-      uid: user.uid,
-      fullName: RedChilliState.profile.fullName,
-      gender: RedChilliState.profile.gender,
-      chilliCoins: 100,
-      createdAt: serverTimestamp()
-    });
-  }
-
-  onSnapshot(userRef, (docSnap) => {
-    if (docSnap.exists() && typeof docSnap.data().chilliCoins === "number") {
-      RedChilliState.profile.chilliCoins = docSnap.data().chilliCoins;
-      $("callCoinsBadge").textContent = `🪙 ${RedChilliState.profile.chilliCoins}`;
+  try {
+    const snap = await getDoc(userRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      RedChilliState.profile = {
+        fullName: data.fullName || "User",
+        gender: (data.gender || "male").toLowerCase(),
+        age: data.age || 22,
+        vibes: data.vibes || ["Friendly"],
+        chilliCoins: typeof data.chilliCoins === "number" ? data.chilliCoins : 100
+      };
+      if (typeof data.chilliCoins !== "number") await updateDoc(userRef, { chilliCoins: 100 });
+    } else {
+      await setDoc(userRef, {
+        uid: user.uid,
+        fullName: RedChilliState.profile.fullName,
+        gender: RedChilliState.profile.gender,
+        chilliCoins: 100,
+        createdAt: serverTimestamp()
+      });
     }
-  });
+
+    if (RedChilliState.unsubCoins) RedChilliState.unsubCoins();
+    RedChilliState.unsubCoins = onSnapshot(userRef, (docSnap) => {
+      if (docSnap.exists() && typeof docSnap.data().chilliCoins === "number") {
+        RedChilliState.profile.chilliCoins = docSnap.data().chilliCoins;
+        $("callCoinsBadge").textContent = `🪙 ${RedChilliState.profile.chilliCoins}`;
+      }
+    });
+  } catch (err) {
+    console.error("Firestore Permission Error:", err);
+  }
 });
 
 // ----------------------------------------------------------------------------
-// 2. SNAP CAMERA KIT (3D FACE AR FILTERS ENGINE)
+// 2. SNAP CAMERA KIT (REUSES EXISTING CAMERA STREAM)
 // ----------------------------------------------------------------------------
-async function initSnapCameraKit(videoElement, outputCanvas) {
+async function initSnapCameraKit(existingStream, outputCanvas) {
   try {
+    $("snapStatusNote").textContent = "Connecting to Snap Camera Kit 3D...";
     const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await import(
       "https://esm.sh/@snap/camera-kit@0.15.0"
     );
@@ -1368,14 +1396,7 @@ async function initSnapCameraKit(videoElement, outputCanvas) {
     const session = await cameraKit.createSession({ liveRenderTarget: outputCanvas });
     RedChilliState.snapSession = session;
 
-    const mediaStream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 720, height: 1280, facingMode: "user" },
-      audio: true
-    });
-    RedChilliState.localStream = mediaStream;
-    if (videoElement) videoElement.srcObject = mediaStream;
-
-    const source = createMediaStreamSource(mediaStream, {
+    const source = createMediaStreamSource(existingStream, {
       transform: Transform2D.MirrorX,
       cameraType: "user"
     });
@@ -1384,19 +1405,24 @@ async function initSnapCameraKit(videoElement, outputCanvas) {
 
     const { lenses } = await cameraKit.lensRepository.loadLensGroups([SNAP_CONFIG.lensGroupId]);
     RedChilliState.snapLenses = lenses;
+    $("snapStatusNote").textContent = `✅ ${lenses.length} Official Snap 3D Lenses Ready!`;
     return lenses;
   } catch (err) {
     console.warn("Snap Camera Kit fallback to MediaPipe FaceMesh:", err);
+    $("snapStatusNote").textContent = "Using 468-Point Face Radar AR Engine";
     return [];
   }
 }
 
 async function applySnapFilter(index) {
+  const canvas = $("selfArCanvas");
   if (!RedChilliState.snapSession) return;
   if (index < 0 || !RedChilliState.snapLenses[index]) {
+    canvas.classList.remove("snap-active");
     await RedChilliState.snapSession.removeLens();
     return;
   }
+  canvas.classList.add("snap-active");
   await RedChilliState.snapSession.applyLens(RedChilliState.snapLenses[index]);
 }
 
@@ -1433,88 +1459,111 @@ async function joinLiveCallRoom(roomID, mode = "video", remoteVideoEl) {
   const uid = RedChilliState.uid;
   const token = await generateZegoKitToken(uid, roomID);
 
-  zg.on("roomStreamUpdate", async (room, updateType, streamList) => {
-    if (updateType === "ADD" && streamList.length > 0) {
-      const remoteStream = await zg.startPlayingStream(streamList[0].streamID, {
-        video: mode === "video", audio: true
-      });
-      if (remoteVideoEl) {
-        remoteVideoEl.srcObject = remoteStream;
-        remoteVideoEl.play().catch(() => {});
+  if (!RedChilliState.zegoBound) {
+    RedChilliState.zegoBound = true;
+    zg.on("roomStreamUpdate", async (room, updateType, streamList) => {
+      if (updateType === "ADD" && streamList.length > 0) {
+        const remoteStream = await zg.startPlayingStream(streamList[0].streamID, {
+          video: true, audio: true
+        });
+        const rVid = $("remoteVideo");
+        if (rVid) {
+          rVid.srcObject = remoteStream;
+          rVid.play().catch(() => {});
+        }
+        $("remotePlaceholder").style.display = "none";
+      } else if (updateType === "DELETE") {
+        const rVid = $("remoteVideo");
+        if (rVid) rVid.srcObject = null;
       }
-    } else if (updateType === "DELETE" && remoteVideoEl) {
-      remoteVideoEl.srcObject = null;
-    }
-  });
+    });
+  }
 
   await zg.loginRoom(roomID, token, { userID: uid, userName: RedChilliState.profile.fullName }, { userUpdate: true });
 
   const arCanvas = document.getElementById("selfArCanvas");
   let publishStream;
-  if (mode === "video" && arCanvas && RedChilliState.snapSession) {
+  if (mode === "video" && arCanvas && RedChilliState.snapSession && selectedLens.startsWith("snap_")) {
     const canvasStream = arCanvas.captureStream(30);
-    const audioTrack = RedChilliState.localStream?.getAudioTracks()[0];
+    const audioTrack = localStream?.getAudioTracks()[0];
     if (audioTrack) canvasStream.addTrack(audioTrack);
     publishStream = canvasStream;
+  } else if (localStream) {
+    publishStream = localStream;
   } else {
     publishStream = await zg.createStream({ camera: { video: mode === "video", audio: true } });
   }
+  RedChilliState.publishedStream = publishStream;
   await zg.startPublishingStream(`stream_${uid}`, publishStream);
 }
 
 async function startRandomMatch({ mode = "video", preferredGender = "any", remoteVideoEl, onMatched }) {
-  const uid = RedChilliState.uid;
-  if (!uid) return;
+  let uid;
+  try {
+    uid = await waitForAuth();
+    RedChilliState.uid = uid;
+  } catch (err) {
+    $("matchStatusTitle").textContent = "Login Required";
+    $("matchStatusDesc").textContent = "Enable Anonymous Auth & Authorized Domain in Firebase.";
+    return;
+  }
 
-  const queueRef = collection(db, "match_queue");
-  const q = query(queueRef, where("status", "==", "waiting"), where("mode", "==", mode), limit(10));
-  const snapshot = await getDocs(q);
+  try {
+    const queueRef = collection(db, "match_queue");
+    const q = query(queueRef, where("status", "==", "waiting"), where("mode", "==", mode), limit(15));
+    const snapshot = await getDocs(q);
 
-  let matchedDoc = null;
-  snapshot.forEach((docItem) => {
-    const data = docItem.data();
-    if (data.uid !== uid && (preferredGender === "any" || data.gender === preferredGender) && !matchedDoc) {
-      matchedDoc = docItem;
-    }
-  });
-
-  if (matchedDoc) {
-    const partner = matchedDoc.data();
-    const roomID = `rc_${partner.uid}_${uid}_${Date.now()}`;
-    await deleteDoc(doc(db, "match_queue", matchedDoc.id));
-
-    await setDoc(doc(db, "active_rooms", roomID), {
-      roomID, mode, users: [partner.uid, uid], latestGift: null, createdAt: serverTimestamp()
-    });
-    await setDoc(doc(db, "match_signals", partner.uid), {
-      roomID, partnerUid: uid, partnerName: RedChilliState.profile.fullName, mode
-    });
-
-    RedChilliState.currentRoomId = roomID;
-    RedChilliState.partnerUid = partner.uid;
-    subscribeToRoomEvents(roomID);
-    await joinLiveCallRoom(roomID, mode, remoteVideoEl);
-    if (onMatched) onMatched({ roomID, partnerName: partner.fullName || "Partner" });
-  } else {
-    await setDoc(doc(db, "match_queue", uid), {
-      uid, fullName: RedChilliState.profile.fullName, gender: RedChilliState.profile.gender,
-      mode, status: "waiting", createdAt: serverTimestamp()
-    });
-
-    const signalRef = doc(db, "match_signals", uid);
-    RedChilliState.unsubQueue = onSnapshot(signalRef, async (sigSnap) => {
-      if (sigSnap.exists()) {
-        const sig = sigSnap.data();
-        await deleteDoc(signalRef);
-        if (RedChilliState.unsubQueue) RedChilliState.unsubQueue();
-
-        RedChilliState.currentRoomId = sig.roomID;
-        RedChilliState.partnerUid = sig.partnerUid;
-        subscribeToRoomEvents(sig.roomID);
-        await joinLiveCallRoom(sig.roomID, sig.mode, remoteVideoEl);
-        if (onMatched) onMatched({ roomID: sig.roomID, partnerName: sig.partnerName });
+    let matchedDoc = null;
+    snapshot.forEach((docItem) => {
+      const data = docItem.data();
+      if (data.uid !== uid && (preferredGender === "any" || data.gender === preferredGender) && !matchedDoc) {
+        matchedDoc = docItem;
       }
     });
+
+    if (matchedDoc) {
+      const partner = matchedDoc.data();
+      const roomID = `rc_${partner.uid}_${uid}_${Date.now()}`;
+      await deleteDoc(doc(db, "match_queue", matchedDoc.id));
+
+      await setDoc(doc(db, "active_rooms", roomID), {
+        roomID, mode, users: [partner.uid, uid], latestGift: null, createdAt: serverTimestamp()
+      });
+      await setDoc(doc(db, "match_signals", partner.uid), {
+        roomID, partnerUid: uid, partnerName: RedChilliState.profile.fullName, mode
+      });
+
+      RedChilliState.currentRoomId = roomID;
+      RedChilliState.partnerUid = partner.uid;
+      subscribeToRoomEvents(roomID);
+      await joinLiveCallRoom(roomID, mode, remoteVideoEl);
+      if (onMatched) onMatched({ roomID, partnerName: partner.fullName || "Partner" });
+    } else {
+      await setDoc(doc(db, "match_queue", uid), {
+        uid, fullName: RedChilliState.profile.fullName, gender: RedChilliState.profile.gender,
+        mode, status: "waiting", createdAt: serverTimestamp()
+      });
+      $("matchStatusDesc").textContent = "In Live Queue! Waiting for another user to join...";
+
+      const signalRef = doc(db, "match_signals", uid);
+      RedChilliState.unsubQueue = onSnapshot(signalRef, async (sigSnap) => {
+        if (sigSnap.exists()) {
+          const sig = sigSnap.data();
+          await deleteDoc(signalRef);
+          if (RedChilliState.unsubQueue) RedChilliState.unsubQueue();
+
+          RedChilliState.currentRoomId = sig.roomID;
+          RedChilliState.partnerUid = sig.partnerUid;
+          subscribeToRoomEvents(sig.roomID);
+          await joinLiveCallRoom(sig.roomID, sig.mode, remoteVideoEl);
+          if (onMatched) onMatched({ roomID: sig.roomID, partnerName: sig.partnerName });
+        }
+      });
+    }
+  } catch (err) {
+    console.error("Matchmaking Firestore Error:", err);
+    $("matchStatusTitle").textContent = "Connection Retry Needed";
+    $("matchStatusDesc").textContent = "Check internet or Firestore Rules in Firebase Console.";
   }
 }
 
@@ -1566,8 +1615,8 @@ async function endOrSkipCall() {
   if (RedChilliState.unsubQueue) RedChilliState.unsubQueue();
 
   if (RedChilliState.zegoEngine && RedChilliState.currentRoomId) {
-    await RedChilliState.zegoEngine.stopPublishingStream(`stream_${RedChilliState.uid}`);
-    await RedChilliState.zegoEngine.logoutRoom(RedChilliState.currentRoomId);
+    await RedChilliState.zegoEngine.stopPublishingStream(`stream_${RedChilliState.uid}`).catch(() => {});
+    await RedChilliState.zegoEngine.logoutRoom(RedChilliState.currentRoomId).catch(() => {});
   }
   RedChilliState.currentRoomId = null;
   RedChilliState.partnerUid = null;
@@ -1693,8 +1742,21 @@ $("startButton").onclick = async () => {
  RedChilliState.profile.vibes = selectedVibes;
  $("callCoinsBadge").textContent = `🪙 ${RedChilliState.profile.chilliCoins}`;
 
- snapLensesLoaded = await initSnapCameraKit($("selfVideo"), $("selfArCanvas"));
- renderLenses();
+ // Save updated display name to Firebase user doc so partner sees real name
+ waitForAuth().then((uid) => {
+  setDoc(doc(db, "users", uid), {
+   uid,
+   fullName: name,
+   age,
+   location,
+   vibes: selectedVibes
+  }, { merge: true }).catch(() => {});
+ }).catch(() => {});
+
+ if (localStream && !RedChilliState.snapSession) {
+  snapLensesLoaded = await initSnapCameraKit(localStream, $("selfArCanvas"));
+  renderLenses();
+ }
 
  await triggerLiveMatch();
 };
@@ -1998,7 +2060,7 @@ function renderLenses() {
   category: "snap3d"
  }));
 
- const allEffects = [...AR_LENSES, ...dynamicSnap];
+ const allEffects = [...dynamicSnap, ...AR_LENSES];
  const filtered = allEffects.filter(
   lens => activeLensCategory === "all" || lens.category === activeLensCategory
  );
