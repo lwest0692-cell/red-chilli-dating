@@ -4937,7 +4937,7 @@ audio & vidio btn svg ---*/
 <section class="view" id="view-settings">
   <div class="welcome"><div><div class="eyebrow">YOU'RE IN CONTROL</div><h1>Settings & Safety</h1><p>Privacy options and community standards for RED CHILLI.</p></div></div>
   <div class="layout">
-    <div class="panel"><h2>Privacy preferences</h2>
+    <div class="panel"><h2>Privacy preferences  (NOT WORK)</h2>
       <div class="toggle-row"><div><strong>Show online status</strong><div class="subtle">Let matches see when you're active.</div></div><input type="checkbox" class="toggle" checked></div>
       <div class="toggle-row"><div><strong>Show distance</strong><div class="subtle">Display approximate distance, never exact location.</div></div><input type="checkbox" class="toggle"></div>
       <div class="toggle-row"><div><strong>Discovery visibility</strong><div class="subtle">Allow your profile to appear in discovery.</div></div><input type="checkbox" class="toggle" checked></div>
@@ -5731,6 +5731,7 @@ function openChatWindow(name, age, status, userId){
 }
 
 
+
 const chatUrl = new URL("whatapp%20message.html", window.location.href);
 
 chatUrl.searchParams.set("name", name);
@@ -5741,6 +5742,9 @@ chatUrl.searchParams.set("status", status);
 if (userId) {
 chatUrl.searchParams.set("userId", userId);
 }
+
+
+
 
 const chatWindow = window.open(
 chatUrl.href,
@@ -6025,6 +6029,12 @@ const legalPages = {
             <label for="lrpDetails">Additional Details (optional)</label>
             <textarea id="lrpDetails" rows="4" maxlength="600" placeholder="Share helpful context about what happened..."></textarea>
           </div>
+    
+  <div class="form-field">
+  <label for="lrpAttachment">Attach Screenshot / PDF (optional)</label>
+  <input type="file" id="lrpAttachment" accept="image/*,.pdf" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;background:#fff;">
+  <small style="color:#666;font-size:12px;">Max 2MB (JPG, PNG, WEBP, PDF)</small>
+</div>
 
           <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#222;cursor:pointer;">
             <input type="checkbox" id="lrpBlockAlso" checked style="width:16px;height:16px;accent-color:#f21d46;">
@@ -6855,15 +6865,15 @@ updateProviderAvailability();
     const typeDetails = {
         like: {
             icon: "❤️",
-            text: "ने आपकी प्रोफाइल लाइक की"
+            text: "liked your profile"
         },
         match: {
             icon: "💕",
-            text: "आपका मैच हुआ!"
+            text: "You have a match!"
         },
         message: {
             icon: "💬",
-            text: "ने आपको मैसेज भेजा"
+            text: "sent you a message"
         }
     };
 
@@ -10784,6 +10794,19 @@ renderDashboard();
       <input type="text" placeholder="User name (optional)" style="width:100%;box-sizing:border-box;padding:18px 16px;font-size:19px;font-weight:700;border-radius:12px;border:1.5px solid #c4c4ce;background:#fff;color:#111;">
       <textarea rows="8" placeholder="Describe the issue..." required style="width:100%;box-sizing:border-box;padding:18px 16px;font-size:19px;font-weight:700;line-height:1.5;border-radius:12px;border:1.5px solid #c4c4ce;background:#fff;color:#111;resize:vertical;"></textarea>
       <div style="display:flex;gap:14px;justify-content:flex-end;margin-top:10px;">
+        
+<div style="margin-top:10px;display:block;width:100%;">
+  <label for="rcSimpleAttachment" style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4px;">
+    Attach Screenshot / PDF (optional)
+  </label>
+  <input type="file" id="rcSimpleAttachment" accept="image/*,.pdf" style="display:block;width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:12px;color:#374151;">
+  <div style="font-size:11px;color:#6b7280;margin-top:3px;">
+    Max 2MB (JPG, PNG, WEBP, PDF)
+  </div>
+</div>
+
+
+        
         <button type="button" onclick="rcSimpleModal.style.display='none'" style="padding:15px 26px;font-size:18px;font-weight:800;border-radius:12px;border:0;background:#efefef;color:#111;">Cancel</button>
         <button type="submit" style="padding:15px 30px;font-size:18px;font-weight:900;border-radius:12px;border:0;background:#f21d46;color:#fff;">Submit</button>
       </div>
@@ -10814,6 +10837,27 @@ rcSimpleForm.onsubmit = (e) => {
 (function () {
   "use strict";
   const KEY = "rc_safety_reports_v1";
+
+  async function rcReadAttachment(inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return null;
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Please select an image or PDF file smaller than 2 MB.");
+      inputEl.value = "";
+      return "SIZE_ERROR";
+    }
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        dataUrl: reader.result
+      });
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+  }
 
   function injectLargePopupStyles() {
     if (document.getElementById("rcLargePopupStyle")) return;
@@ -10925,6 +10969,26 @@ rcSimpleForm.onsubmit = (e) => {
         white-space: pre-wrap;
         word-break: break-word;
       }
+      #rcCaseModalCard .rc-attachment-wrap {
+        margin-top: 18px;
+        padding: 16px 20px;
+        border-radius: 16px;
+        background: #f9fafb;
+        border: 1.5px solid #e5e7eb;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      #rcCaseModalCard .rc-attachment-link {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        background: #e11d48;
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 16px;
+        font-weight: 800;
+      }
       #rcCaseModalCard .rc-modal-actions {
         display: flex;
         justify-content: flex-end;
@@ -10972,7 +11036,7 @@ rcSimpleForm.onsubmit = (e) => {
       heading.style.fontSize = "32px";
       heading.style.fontWeight = "900";
     }
-    modal.querySelectorAll("select, input, textarea").forEach((el) => {
+    modal.querySelectorAll("select, input[type='text'], textarea").forEach((el) => {
       el.style.fontSize = "22px";
       el.style.fontWeight = "800";
       el.style.padding = "20px";
@@ -11044,7 +11108,8 @@ rcSimpleForm.onsubmit = (e) => {
       target: String((item && item.target) || "Not provided").trim() || "Not provided",
       details: String((item && item.details) || "").trim(),
       block: blockFlag,
-      reason: reasonText
+      reason: reasonText,
+      attachment: (item && item.attachment) || null
     });
     setReports(list);
     renderModerationTable();
@@ -11201,6 +11266,7 @@ rcSimpleForm.onsubmit = (e) => {
             </div>
             <div id="rcModalMeta" class="rc-modal-meta"></div>
             <div id="rcModalDetails" class="rc-modal-box"></div>
+            <div id="rcModalAttachment" class="rc-attachment-wrap" style="display:none;"></div>
           </div>
           <div class="rc-modal-actions">
             <button type="button" id="rcModalResolveBtn" class="rc-btn rc-btn-resolve">Resolve</button>
@@ -11270,6 +11336,92 @@ rcSimpleForm.onsubmit = (e) => {
     });
   }
 
+      function renderAttachmentBox(attEl, att) {
+    if (!attEl) return;
+    if (!att || !att.dataUrl) {
+      attEl.style.display = "none";
+      attEl.innerHTML = "";
+      return;
+    }
+
+    if (attEl._openBlobUrl) {
+      try { URL.revokeObjectURL(attEl._openBlobUrl); } catch (_) {}
+      attEl._openBlobUrl = null;
+    }
+
+    const mime = String(att.type || "").toLowerCase();
+    const nameLower = String(att.name || "").toLowerCase();
+    const isImage =
+      mime.startsWith("image/") ||
+      /\.(jpg|jpeg|png|webp|gif)$/i.test(nameLower) ||
+      String(att.dataUrl).startsWith("data:image/");
+    const isPdf =
+      mime === "application/pdf" ||
+      nameLower.endsWith(".pdf") ||
+      String(att.dataUrl).startsWith("data:application/pdf");
+
+    const safeDataUrl = esc(att.dataUrl);
+    const safeName = esc(att.name || "Attachment");
+
+    let openHref = safeDataUrl;
+    if (String(att.dataUrl).startsWith("data:")) {
+      try {
+        const parts = String(att.dataUrl).split(",");
+        const header = parts[0] || "";
+        const mimeMatch = header.match(/data:([^;]+)/i);
+        const blobMime = (mimeMatch && mimeMatch[1]) || att.type || "application/octet-stream";
+        const bstr = atob(parts[1] || "");
+        const u8 = new Uint8Array(bstr.length);
+        for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+        const blob = new Blob([u8], { type: blobMime });
+        const blobUrl = URL.createObjectURL(blob);
+        attEl._openBlobUrl = blobUrl;
+        openHref = esc(blobUrl);
+      } catch (_) {
+        openHref = safeDataUrl;
+      }
+    }
+
+    attEl.style.display = "block";
+    attEl.style.maxWidth = "100%";
+    attEl.style.overflow = "hidden";
+    attEl.style.boxSizing = "border-box";
+
+    let bodyHtml = "";
+    if (isImage) {
+      bodyHtml = `
+        <img src="${safeDataUrl}" alt="${safeName}"
+             style="max-width:100%;max-height:300px;margin-top:12px;border-radius:12px;display:block;border:1px solid #e5e7eb;box-sizing:border-box;">
+      `;
+    } else if (isPdf) {
+      bodyHtml = `
+        <div style="margin-top:12px;padding:16px;border:1.5px solid #e5e7eb;border-radius:12px;background:#ffffff;display:flex;align-items:center;gap:12px;max-width:100%;box-sizing:border-box;">
+          <span style="padding:6px 10px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-size:13px;font-weight:900;flex-shrink:0;">PDF</span>
+          <span style="font-size:16px;font-weight:700;color:#111827;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${safeName}</span>
+        </div>
+      `;
+    }
+
+    attEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:100%;">
+        <div style="min-width:0;flex:1;word-break:break-word;">Attachment: <strong>${safeName}</strong></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <a href="${openHref}" target="_blank" rel="noopener noreferrer"
+             class="rc-attachment-link" style="margin-top:0;background:#111827;">
+            Open
+          </a>
+          <a href="${safeDataUrl}" download="${safeName}"
+             class="rc-attachment-link" style="margin-top:0;">
+            Download
+          </a>
+        </div>
+      </div>
+      ${bodyHtml}
+    `;
+  }
+    
+
+
   function openReviewForRow(row) {
     ensureCasePopup();
     const sec = findSafetySection();
@@ -11305,6 +11457,7 @@ rcSimpleForm.onsubmit = (e) => {
     const badgeEl = document.getElementById("rcModalStatusBadge");
     const metaEl = document.getElementById("rcModalMeta");
     const detailsEl = document.getElementById("rcModalDetails");
+    const attEl = document.getElementById("rcModalAttachment");
     const blockBtn = document.getElementById("rcModalBlockBtn");
 
     if (blockBtn) {
@@ -11325,6 +11478,8 @@ rcSimpleForm.onsubmit = (e) => {
     detailsEl.textContent =
       item.details ||
       `No message text was entered in "${item.source || item.reason}".`;
+
+    renderAttachmentBox(attEl, item.attachment);
 
     modal._target = { isStored, storeIdx, defaultIdx };
     modal.classList.add("show");
@@ -11353,7 +11508,7 @@ rcSimpleForm.onsubmit = (e) => {
 
   document.addEventListener(
     "submit",
-    function (e) {
+    async function (e) {
       const form = e.target;
       if (!form) return;
 
@@ -11375,13 +11530,17 @@ rcSimpleForm.onsubmit = (e) => {
         const targetVal = (targetInput && targetInput.value.trim()) || "Not provided";
         const detailsVal = (detailsInput && detailsInput.value.trim()) || "";
 
+        const simpleAttachment = await rcReadAttachment(document.getElementById("rcSimpleAttachment"));
+        if (simpleAttachment === "SIZE_ERROR") return;
+
         window.rcSaveModReport({
           source: "Report a Concern",
           target: targetVal,
           reason: reasonVal,
           priority: computePriority(reasonVal, false),
           details: detailsVal,
-          block: false
+          block: false,
+          attachment: simpleAttachment
         });
 
         form.reset();
@@ -11404,13 +11563,17 @@ rcSimpleForm.onsubmit = (e) => {
         const reasonVal = (document.getElementById("lrpReason")?.value || "").trim() || "Profile Report";
         const detailsVal = (document.getElementById("lrpDetails")?.value || "").trim() || "";
 
+        const lrpAttachment = await rcReadAttachment(document.getElementById("lrpAttachment"));
+        if (lrpAttachment === "SIZE_ERROR") return;
+
         window.rcSaveModReport({
           source: "Report a Profile",
           target: targetVal,
           reason: reasonVal,
           priority: computePriority(reasonVal, blockFlag),
           details: detailsVal,
-          block: blockFlag
+          block: blockFlag,
+          attachment: lrpAttachment
         });
 
         form.reset();
@@ -11452,6 +11615,8 @@ rcSimpleForm.onsubmit = (e) => {
     renderModerationTable();
   }
 })();
+
+
 
 /*-- ye message toast ko bold size me--*/
   function upgradeToastSizeAndDuration() {
@@ -11895,6 +12060,507 @@ rcSimpleForm.onsubmit = (e) => {
 </script>
 
 
+
+
+<!-- =========================================================
+     TITLE: Settings & Safety Central Control (Local Mode -> Ready for Firebase Auth/DB)
+     PURPOSE:
+       1. Keep "Block a profile" visible in Safety Centre, but blurred, sunken/dimmed & non-clickable
+       2. Show Profile Verification info via browser alert ("Learn more")
+       3. Single-step confirmation for "Delete account" (connect to Firebase Auth/DB later)
+     ========================================================= -->
+<script>
+(function () {
+  "use strict";
+
+  // [SECTION 1] Central Safety Controller (Aage yahan Firebase Auth / Firestore hook joda ja sakta hai)
+  const RCSafetyCenter = {
+    isFirebaseReady: false,
+
+    // [1A] Block a profile option ko gayab karne ke bajay blur + disabled (non-clickable) rakhne ka function
+    lockBlockProfile() {
+      const allEls = document.querySelectorAll("div, li, tr, section, p, span, h3, h4, strong, b");
+      for (const el of allEls) {
+        if (el.children.length === 0 && (el.textContent || "").trim().toLowerCase() === "block a profile") {
+          let box = el.parentElement;
+          while (box && box !== document.body) {
+            const txt = (box.innerText || "").toLowerCase();
+            if (
+              txt.includes("report a concern") ||
+              txt.includes("delete account") ||
+              txt.includes("profile verification") ||
+              txt.includes("safety centre")
+            ) {
+              break;
+            }
+            if (box.querySelector("button, a")) {
+              box.style.setProperty("display", "block", "important");
+              box.style.setProperty("filter", "blur(1.5px) grayscale(75%)", "important");
+              box.style.setProperty("opacity", "0.42", "important");
+              box.style.setProperty("pointer-events", "none", "important");
+              box.style.setProperty("user-select", "none", "important");
+              box.setAttribute("aria-disabled", "true");
+              box.dataset.rcBlockDisabled = "1";
+
+              box.querySelectorAll("button, a, input").forEach((ctrl) => {
+                ctrl.setAttribute("disabled", "disabled");
+                ctrl.setAttribute("tabindex", "-1");
+                ctrl.style.setProperty("pointer-events", "none", "important");
+              });
+              break;
+            }
+            box = box.parentElement;
+          }
+        }
+      }
+    },
+
+    // [1B] Profile Verification ("Learn more") info popup
+    openVerificationInfo() {
+      window.alert(
+        "Profile Verification\n\n" +
+        "• Profile verification establishes authenticity and reduces fake or misleading accounts.\n" +
+        "• Verified profiles get stronger trust visibility while your privacy controls remain active.\n" +
+        "• Following community guidelines and safety rules is required to maintain verified status."
+      );
+    },
+
+    // [1C] Delete Account flow (Abhi local session clear karta hai; Firebase aane par yahan Auth/DB delete aayega)
+    async handleDeleteAccount() {
+      const ok = window.confirm(
+        "Delete Account?\n\n" +
+        "Are you sure you want to permanently delete your account? This action cannot be undone."
+      );
+      if (!ok) return;
+
+      try {
+        if (this.isFirebaseReady) {
+          // Future Firebase hook: Main Dashboard / Google Auth user delete & signOut yahan call karein
+        }
+        sessionStorage.clear();
+      } catch (_) {}
+
+      window.alert("Your account deletion request has been completed.");
+    }
+  };
+
+  window.RCSafetyCenter = RCSafetyCenter;
+
+  // [SECTION 2] Global Click Handler for Safety Centre Actions
+  document.addEventListener(
+    "click",
+    function (e) {
+      const target = e.target;
+      if (!target) return;
+
+      // Block a profile click prevent
+      if (target.closest && target.closest('[data-rc-block-disabled="1"]')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+
+      const btn = target.closest ? target.closest("button, a") : null;
+      if (!btn) return;
+
+      const btnText = (btn.textContent || "").trim().toLowerCase();
+      const row = btn.closest("div, li, tr, section");
+      const rowText = (row ? row.innerText : "").toLowerCase();
+
+      if (rowText.includes("block a profile") && !rowText.includes("report a concern")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+
+      // Learn more (Profile verification)
+      if (btnText === "learn more" && rowText.includes("verification")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        RCSafetyCenter.openVerificationInfo();
+        return;
+      }
+
+      // Delete account (single confirmation)
+      if (
+        rowText.includes("delete account") &&
+        (btnText === "open" || btnText === "delete" || btnText === "delete account")
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        RCSafetyCenter.handleDeleteAccount();
+      }
+    },
+    true
+  );
+
+  // [SECTION 3] Observer to keep "Block a profile" blurred & disabled even on dynamic DOM updates
+  const obs = new MutationObserver(() => RCSafetyCenter.lockBlockProfile());
+  if (document.body) {
+    RCSafetyCenter.lockBlockProfile();
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", function () {
+      RCSafetyCenter.lockBlockProfile();
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+})();
+</script>
+
+
+
+
+<!--ye dashboard ke connect chat card ke say hello btn dabane par WhatsApp message photo fetch hokar nikalti hai-->
+<script>
+document.addEventListener("click", function (e) {
+  const trigger = e.target.closest("[data-message], .chat-contact, button, a");
+  if (!trigger) return;
+
+  let photo = "";
+
+  // 1. "people you might vibe with" या Likes/Matches के .person कार्ड से फोटो उठाएं
+  const personCard = trigger.closest("article.person");
+  if (personCard) {
+    const art = personCard.querySelector(".person-art.has-photo");
+    if (art) {
+      const bg = art.style.backgroundImage || window.getComputedStyle(art).backgroundImage || "";
+      const match = bg.match(/url\(["']?(.*?)["']?\)/);
+      if (match && match[1]) {
+        photo = match[1].trim();
+      }
+    }
+  }
+
+  // 2. या Messages सेक्शन की .chat-contact लिस्ट से फोटो उठाएं
+  if (!photo) {
+    const contactRow = trigger.closest(".chat-contact");
+    if (contactRow) {
+      const img = contactRow.querySelector(".contact-avatar img");
+      if (img && img.src) {
+        photo = img.src.trim();
+      }
+    }
+  }
+
+  // हमेशा नया मान सेव करें (फोटो न हो तो खाली "", ताकि आपकी फोटो दूसरों में न चिपके)
+  localStorage.setItem("rc_my_profile_photo", photo);
+}, true);
+</script>
+
+
+
+
+<!--ye WhatsApp ke chat ke ander connectivity karne par message card me sow hona -->
+<script>
+(function () {
+  const THREADS_KEY = "rc_recent_chats_v1";
+
+  function formatWATime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) {
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    const y = new Date(now);
+    y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return "Yesterday";
+    return d.toLocaleDateString([], { day: "2-digit", month: "short" });
+  }
+
+  function renderWhatsAppList() {
+    const listEl = document.getElementById("chatContactsList");
+    if (!listEl) return;
+
+    let threads = [];
+    try {
+      threads = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
+      if (!Array.isArray(threads)) threads = [];
+    } catch (_) {
+      threads = [];
+    }
+
+    threads.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    if (!threads.length) {
+      listEl.innerHTML =
+        `<div class="empty" style="margin:22px 14px;text-align:center;color:#667781;">` +
+        `अभी कोई बातचीत नहीं है। किसी भी प्रोफाइल पर <strong>Say hello</strong> दबाकर पहला मैसेज भेजें!` +
+        `</div>`;
+      return;
+    }
+
+    listEl.innerHTML = threads.map((t) => {
+      const name = t.name || "Member";
+      const ageLabel = t.age ? `, ${t.age}` : "";
+      const letter = [...name.trim()][0]?.toUpperCase() || "U";
+      const avatar = t.photo
+        ? `<img src="${t.photo}" alt="${name}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.remove();this.parentElement.textContent='${letter}';">`
+        : letter;
+
+      const tickHtml = t.lastSender === "me"
+        ? `<span style="color:${t.lastStatus === "read" ? "#34b7f1" : "#87949a"};font-weight:700;margin-right:4px;">${t.lastStatus === "sent" ? "✓" : "✓✓"}</span>`
+        : "";
+
+      const unread = Number(t.unreadCount || 0);
+      const rightBadge = unread > 0
+        ? `<span style="background:#25d366;color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;">${unread}</span>`
+        : (t.status === "online" ? `<i class="online-dot" title="Online"></i>` : `<small>offline</small>`);
+
+      return `
+        <div class="chat-contact"
+             data-user-id="${t.userId || ""}"
+             data-name="${name}"
+             data-age="${t.age || ""}"
+             data-status="${t.status || "offline"}"
+             data-photo="${t.photo || ""}">
+          <div class="contact-avatar" style="background:#d8eee7;color:#00a884;overflow:hidden;padding:0;">${avatar}</div>
+          <div class="contact-copy">
+            <div class="contact-top">
+              <strong>${name}${ageLabel}</strong>
+              <span style="color:${unread > 0 ? "#25d366" : ""};font-weight:${unread > 0 ? "700" : "400"};">${formatWATime(t.updatedAt)}</span>
+            </div>
+            <div class="contact-bottom">
+              <span>${tickHtml}${t.lastMessage || ""}</span>
+              ${rightBadge}
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+
+    listEl.querySelectorAll(".chat-contact").forEach((row) => {
+      row.onclick = () => {
+        localStorage.setItem("rc_my_profile_photo", row.dataset.photo || "");
+        if (typeof openChatWindow === "function") {
+          openChatWindow(row.dataset.name, row.dataset.age, row.dataset.status, row.dataset.userId);
+        }
+      };
+    });
+
+    if (typeof sortPinnedChatContacts === "function") sortPinnedChatContacts();
+    if (typeof updateArchiveSystem === "function") updateArchiveSystem();
+  }
+
+  document.addEventListener("DOMContentLoaded", renderWhatsAppList);
+  window.addEventListener("storage", (e) => {
+    if (e.key === THREADS_KEY) renderWhatsAppList();
+  });
+  window.addEventListener("focus", renderWhatsAppList);
+  setInterval(renderWhatsAppList, 2000);
+})();
+</script>
+
+
+
+<!-- ye bhai bell par data bhejta hai like,match ka-->
+<script>
+(function () {
+  const sessionNotified = new Set();
+
+  function getCardDetails(card) {
+    if (!card) return null;
+    const titleEl = card.querySelector("h3, h4, .person-name, strong");
+    const rawTitle = (titleEl ? titleEl.textContent : "").trim();
+    const parts = rawTitle.split(",");
+    const name = (parts[0] || "Member").trim();
+    const age = (parts[1] || "").replace(/[^\d]/g, "").trim();
+
+    let photo = "";
+    const art = card.querySelector(".person-art.has-photo");
+    if (art) {
+      const bg = art.style.backgroundImage || window.getComputedStyle(art).backgroundImage || "";
+      const m = bg.match(/url\(["']?(.*?)["']?\)/);
+      if (m && m[1]) photo = m[1].trim();
+    }
+
+    const id = card.dataset.profileId || `${name}_${age}`.toLowerCase();
+    return { id, name, age, photo };
+  }
+
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest("button, [data-like], [data-action]");
+    if (!btn) return;
+
+    const card = btn.closest("article.person");
+    if (!card) return;
+
+    const label = (btn.textContent || btn.getAttribute("aria-label") || btn.dataset.action || "").toLowerCase();
+    const isLikeBtn =
+      btn.hasAttribute("data-like") ||
+      label.includes("like") ||
+      label.includes("♥") ||
+      label.includes("❤");
+
+    if (!isLikeBtn) return;
+
+    const info = getCardDetails(card);
+    if (!info || !info.name) return;
+
+    if (sessionNotified.has(info.id)) return;
+    sessionNotified.add(info.id);
+
+    if (typeof window.rcAddNotification === "function") {
+      window.rcAddNotification({
+        type: "like",
+        name: info.name,
+        age: info.age,
+        photo: info.photo
+      });
+    }
+  });
+})();
+</script>
+
+
+
+<!-- RED CHILLI COLLAPSIBLE SIDEBAR TRIGGER -->
+<!-- RED CHILLI PRO FULL-WIDTH SIDEBAR & LAYOUT SYSTEM -->
+<style>
+  /* साइडबार बंद होने पर पूरा पेज और अंदर के कार्ड्स 100% चौड़ाई लें */
+  body.rc-sidebar-collapsed main,
+  body.rc-sidebar-collapsed .main,
+  body.rc-sidebar-collapsed .content,
+  body.rc-sidebar-collapsed .page,
+  body.rc-sidebar-collapsed .view,
+  body.rc-sidebar-collapsed .chat-shell,
+  body.rc-sidebar-collapsed .chat-card,
+  body.rc-sidebar-collapsed .messages-card,
+  body.rc-sidebar-collapsed [class*="container"],
+  body.rc-sidebar-collapsed [class*="panel"] {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* टॉगल एरो बटन को साफ और टैप-फ्रेंडली बनाएं */
+  #rcSidebarToggle {
+    position: fixed;
+    top: 84px;
+    left: 244px;
+    z-index: 2147483640;
+    width: 28px;
+    height: 48px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-left: none;
+    border-radius: 0 12px 12px 0;
+    background: #18181b;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 3px 3px 12px rgba(0, 0, 0, 0.28);
+    transition: left 0.28s ease, background 0.2s ease, width 0.2s ease;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #rcSidebarToggle:hover,
+  #rcSidebarToggle:active {
+    background: #e11d48;
+  }
+
+  body.rc-sidebar-collapsed #rcSidebarToggle {
+    left: 0px !important;
+    width: 30px;
+    background: #e11d48;
+  }
+</style>
+
+<script>
+(function () {
+  const KEY = "rc_sidebar_collapsed_v1";
+
+  function findSidebar() {
+    return (
+      document.querySelector("aside.sidebar") ||
+      document.querySelector(".sidebar") ||
+      document.querySelector("aside")
+    );
+  }
+
+  function initSidebarToggle() {
+    const sidebar = findSidebar();
+    if (!sidebar) return;
+
+    const oldBtn = document.getElementById("rcSidebarToggle");
+    if (oldBtn) oldBtn.remove();
+
+    const layout = sidebar.parentElement;
+    const origSidebarCss = sidebar.getAttribute("style") || "";
+    const origLayoutCols = layout ? layout.style.gridTemplateColumns : "";
+
+    const btn = document.createElement("button");
+    btn.id = "rcSidebarToggle";
+    btn.type = "button";
+    btn.title = "Toggle Menu";
+    btn.setAttribute("aria-label", "Toggle Sidebar Menu");
+    document.body.appendChild(btn);
+
+    function syncButtonPosition() {
+      if (document.body.classList.contains("rc-sidebar-collapsed")) {
+        btn.style.left = "0px";
+      } else {
+        const rect = sidebar.getBoundingClientRect();
+        btn.style.left = Math.max(0, Math.round(rect.right) - 1) + "px";
+      }
+    }
+
+    function applyState(collapsed) {
+      document.body.classList.toggle("rc-sidebar-collapsed", collapsed);
+      btn.innerHTML = collapsed ? "&#8250;" : "&#8249;";
+
+      if (collapsed) {
+        sidebar.style.width = "0px";
+        sidebar.style.minWidth = "0px";
+        sidebar.style.maxWidth = "0px";
+        sidebar.style.paddingLeft = "0px";
+        sidebar.style.paddingRight = "0px";
+        sidebar.style.overflow = "hidden";
+        sidebar.style.opacity = "0";
+        sidebar.style.pointerEvents = "none";
+        if (layout) {
+          layout.style.gridTemplateColumns = "0px minmax(0, 1fr)";
+        }
+      } else {
+        sidebar.setAttribute("style", origSidebarCss);
+        sidebar.style.transition = "all 0.28s ease";
+        if (layout) {
+          layout.style.gridTemplateColumns = origLayoutCols;
+        }
+      }
+
+      requestAnimationFrame(syncButtonPosition);
+      setTimeout(syncButtonPosition, 300);
+      try {
+        localStorage.setItem(KEY, collapsed ? "1" : "0");
+      } catch (_) {}
+    }
+
+    btn.addEventListener("click", function () {
+      const isCollapsed = document.body.classList.contains("rc-sidebar-collapsed");
+      applyState(!isCollapsed);
+    });
+
+    window.addEventListener("resize", syncButtonPosition);
+
+    let saved = false;
+    try {
+      saved = localStorage.getItem(KEY) === "1";
+    } catch (_) {}
+
+    applyState(saved);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSidebarToggle);
+  } else {
+    initSidebarToggle();
+  }
+})();
+</script>
 
 <script src="/Extra code check /Premium.js"></script>
 

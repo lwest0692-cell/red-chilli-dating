@@ -684,16 +684,7 @@ document.getElementById("contactSub").textContent =
   
   
   
-  // जब चैट विंडो से कोई नया मैसेज भेजना हो या रिसीव हो:
-if (window.opener && typeof window.opener.rcAddNotification === "function") {
-    window.opener.rcAddNotification({
-        type: "message",
-        name: "Aanya",       // जिस यूजर से चैट हो रही है उसका नाम
-        age: 26,             // उसकी उम्र
-        photo: "",           // फोटो का लिंक (खाली छोड़ने पर पहला अक्षर अपने आप आ जाएगा)
-        message: "यहाँ वो मैसेज आएगा जो भेजा या मिला है!"
-    });
-}
+  
 
 
 
@@ -1162,6 +1153,160 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', fixMenuForZoom);
     window.visualViewport.addEventListener('scroll', fixMenuForZoom);
+  }
+})();
+</script>
+
+
+<!--ye dashboard connect chat se aaya profile photo ftch huye-->
+<script>
+(function () {
+  function showBadgePhoto() {
+    const box = document.getElementById("contactAvatar");
+    if (!box) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const contactName = (params.get("name") || "U").trim();
+    const firstLetter = [...contactName][0]?.toUpperCase() || "U";
+
+    const photo =
+      (params.get("photo") || "").trim() ||
+      (localStorage.getItem("rc_my_profile_photo") || "").trim();
+
+    if (photo) {
+      box.style.overflow = "hidden";
+      box.style.padding = "0";
+      box.innerHTML =
+        `<img src="${photo}" alt="${contactName}" ` +
+        `style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" ` +
+        `onerror="this.remove(); document.getElementById('contactAvatar').textContent='${firstLetter}';">`;
+    } else {
+      box.innerHTML = "";
+      box.textContent = firstLetter;
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", showBadgePhoto);
+  } else {
+    showBadgePhoto();
+  }
+  setTimeout(showBadgePhoto, 250);
+})();
+</script>
+
+
+
+<script>
+(function () {
+  const THREADS_KEY = "rc_recent_chats_v1";
+  const params = new URLSearchParams(window.location.search);
+  const userId = (params.get("userId") || "").trim();
+  const name = (params.get("name") || "Member").trim();
+  const age = (params.get("age") || "").trim();
+  const status = (params.get("status") || "offline").trim();
+  const threadKey = (userId || `${name}_${age}`).toLowerCase().trim();
+
+  function getCurrentPhoto() {
+    const img = document.querySelector("#contactAvatar img");
+    if (img && img.src && !img.src.startsWith("blob:")) return img.src;
+    return (params.get("photo") || localStorage.getItem("rc_my_profile_photo") || "").trim();
+  }
+
+  function formatPreview(text, file, kind) {
+    if (text && text.trim()) return text.trim();
+    if (kind === "image" || file?.type?.startsWith("image/")) return "📷 Photo";
+    if (file?.type?.startsWith("video/")) return "🎥 Video";
+    if (kind === "audio" || file?.type?.startsWith("audio/")) return "🎤 Voice message";
+    if (file?.name) return "📄 " + file.name;
+    return "Message";
+  }
+
+  function upsertThread({ preview, direction, status: msgStatus, timestamp, incrementUnread }) {
+    if (!name || name.toLowerCase() === "chat") return;
+    let list = [];
+    try {
+      list = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
+      if (!Array.isArray(list)) list = [];
+    } catch (_) {
+      list = [];
+    }
+
+    const idx = list.findIndex((item) => item.key === threadKey);
+    const prev = idx > -1 ? list[idx] : {};
+    const photo = getCurrentPhoto() || prev.photo || "";
+
+    const updated = {
+      key: threadKey,
+      userId,
+      name,
+      age,
+      status,
+      photo,
+      lastMessage: preview,
+      lastSender: direction === "received" ? "them" : "me",
+      lastStatus: msgStatus || "sent",
+      unreadCount: incrementUnread ? (Number(prev.unreadCount || 0) + 1) : 0,
+      updatedAt: timestamp ? new Date(timestamp).getTime() : Date.now()
+    };
+
+    if (idx > -1) list.splice(idx, 1);
+    list.unshift(updated); // नया मैसेज हमेशा सबसे ऊपर
+    localStorage.setItem(THREADS_KEY, JSON.stringify(list.slice(0, 100)));
+  }
+
+  // चैट खुलते ही इस यूज़र का unreadCount 0 कर दें
+  try {
+    const list = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
+    const item = Array.isArray(list) ? list.find((x) => x.key === threadKey) : null;
+    if (item && item.unreadCount) {
+      item.unreadCount = 0;
+      localStorage.setItem(THREADS_KEY, JSON.stringify(list));
+    }
+  } catch (_) {}
+
+  // addMessage को हुक करें ताकि हर भेजा/मिला मैसेज अपने आप रिकॉर्ड हो
+  if (typeof window.addMessage === "function") {
+    const origAddMessage = window.addMessage;
+    window.addMessage = function (text = "", file = null, kind = "text", opts = {}) {
+      const el = origAddMessage.apply(this, arguments);
+      if (!opts || !opts.noSave) {
+        const direction = (opts && opts.direction) || "sent";
+        const preview = formatPreview(text, file, kind);
+        upsertThread({
+          preview,
+          direction,
+          status: (opts && opts.status) || "sent",
+          timestamp: (opts && opts.timestamp) || new Date().toISOString(),
+          incrementUnread: direction === "received"
+        });
+
+        // Main Dashboard खुला हो तो नोटिफिकेशन बेल में भी असली मैसेज भेजें
+        if (window.opener && !window.opener.closed && typeof window.opener.rcAddNotification === "function") {
+          window.opener.rcAddNotification({
+            type: "message",
+            name,
+            age,
+            photo: getCurrentPhoto(),
+            message: preview
+          });
+        }
+      }
+      return el;
+    };
+  }
+
+  // Clear या Delete chat होने पर Dashboard की लिस्ट भी अपडेट करें
+  if (typeof window.clearLocalChat === "function") {
+    const origClear = window.clearLocalChat;
+    window.clearLocalChat = async function () {
+      await origClear.apply(this, arguments);
+      try {
+        const list = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
+        const filtered = Array.isArray(list) ? list.filter((x) => x.key !== threadKey) : [];
+        localStorage.setItem(THREADS_KEY, JSON.stringify(filtered));
+      } catch (_) {}
+    };
   }
 })();
 </script>

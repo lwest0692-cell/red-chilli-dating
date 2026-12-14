@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#210d20">
 <title>RED CHILLI | Video Experience</title>
 
+<!-- MediaPipe FaceMesh for Real-Time Face Tracking -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 
@@ -30,7 +33,7 @@ button,input,select{font:inherit}
 button{cursor:pointer}
 
 /* =========================
-   PROFILE SETUP
+   1. PROFILE & PREFERENCES SETUP
 ========================= */
 
 #setup{
@@ -65,17 +68,17 @@ button{cursor:pointer}
  font-size:25px;
  font-weight:1000;
  letter-spacing:2px;
- color: white;
+ color:white;
 }
 
 .brand span{color:var(--yellow)}
 
 .hero-title{
- margin-top:45px;
- font-size:clamp(38px,5vw,68px);
+ margin-top:40px;
+ font-size:clamp(36px,4.8vw,64px);
  line-height:1.05;
  font-weight:1000;
- color: white;
+ color:white;
 }
 
 .hero-title span{color:var(--yellow)}
@@ -85,7 +88,7 @@ button{cursor:pointer}
  margin-top:18px;
  font-size:14px;
  line-height:1.8;
- color: #ffffff;
+ color:#ffffff;
 }
 
 .hero-features{
@@ -102,7 +105,7 @@ button{cursor:pointer}
  background:#ffffff25;
  font-size:11px;
  font-weight:800;
- color: white;
+ color:white;
 }
 
 .visual-cards{
@@ -122,7 +125,7 @@ button{cursor:pointer}
  font-weight:900;
  background-position:center;
  background-size:cover;
- color: white;
+ color:white;
 }
 
 .visual-card.one{
@@ -137,7 +140,7 @@ button{cursor:pointer}
 
 .setup-form-side{
  min-height:100dvh;
- padding:25px;
+ padding:22px;
  display:flex;
  align-items:center;
  justify-content:center;
@@ -145,38 +148,73 @@ button{cursor:pointer}
 
 .setup-box{
  width:100%;
- max-width:450px;
- padding:27px;
+ max-width:470px;
+ padding:26px;
  border-radius:22px;
  background:white;
  box-shadow:0 15px 50px #5a17351a;
 }
 
+.profile-preview-bar{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ margin-bottom:18px;
+ padding-bottom:14px;
+ border-bottom:1px solid #f4e6ee;
+}
+
+.setup-avatar-badge{
+ width:52px;
+ height:52px;
+ border-radius:50%;
+ background:linear-gradient(135deg,var(--pink),var(--yellow));
+ color:#351027;
+ font-weight:1000;
+ font-size:20px;
+ display:grid;
+ place-items:center;
+ overflow:hidden;
+ flex-shrink:0;
+}
+
+.setup-avatar-badge img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+}
+
 .form-heading{
- font-size:24px;
+ font-size:22px;
  font-weight:1000;
  color:var(--pink);
 }
 
 .form-subtitle{
- margin:8px 0 23px;
+ margin:3px 0 0;
  color:#98748a;
  font-size:12px;
- line-height:1.6;
+ line-height:1.5;
 }
 
-.field{margin-bottom:22px}
+.field{margin-bottom:18px}
+
+.field-row{
+ display:grid;
+ grid-template-columns:1fr 1.4fr;
+ gap:10px;
+}
 
 .field label{
  display:block;
- margin-bottom:9px;
+ margin-bottom:8px;
  font-size:12px;
  font-weight:900;
 }
 
 .field input:not([type=range]){
  width:100%;
- height:45px;
+ height:44px;
  padding:0 13px;
  border:1px solid #ead9e3;
  border-radius:11px;
@@ -193,48 +231,48 @@ button{cursor:pointer}
 .chips{
  display:flex;
  flex-wrap:wrap;
- gap:10px;
- margin-top:5px;
+ gap:8px;
+ margin-top:4px;
 }
 
 .chip{
- min-height:38px;
- padding:8px 14px;
+ min-height:36px;
+ padding:7px 12px;
  border:1px solid #ead9e3;
  border-radius:30px;
  background:white;
  color:#632449;
  font-size:11px;
  font-weight:800;
+ transition:all .15s ease;
 }
 
 .chip.active{
  border-color:transparent;
  background:linear-gradient(90deg,var(--pink),var(--yellow));
  color:#351027;
+ box-shadow:0 4px 12px #ff3e9130;
 }
 
 .age-labels{
  display:flex;
  justify-content:space-between;
- margin-bottom:9px;
- font-size:11px;
+ margin-bottom:12px;
+ font-size:12px;
  font-weight:900;
 }
-
-/* Slider spacing fix */
 
 .age-sliders{
  display:flex;
  flex-direction:column;
- gap:35px;
- padding:5px 0 8px;
+ gap:36px;
+ padding:8px 0 12px;
 }
 
 .age-sliders input{
  display:block;
  width:100%;
- height:7px;
+ height:8px;
  margin:0;
  accent-color:var(--pink);
  cursor:pointer;
@@ -242,25 +280,27 @@ button{cursor:pointer}
 
 .primary-button{
  width:100%;
- min-height:49px;
+ min-height:48px;
  margin-top:10px;
  border:0;
  border-radius:12px;
  background:linear-gradient(90deg,var(--pink),var(--yellow));
  color:#351027;
  font-weight:1000;
- font-size:12px;
+ font-size:13px;
+ letter-spacing:0.5px;
+ box-shadow:0 8px 22px #ff3e9135;
 }
 
 .form-note{
- margin-top:13px;
+ margin-top:12px;
  text-align:center;
  color:#98748a;
  font-size:10px;
 }
 
 /* =========================
-   VIDEO EXPERIENCE
+   2. VIDEO EXPERIENCE
 ========================= */
 
 #call{
@@ -275,47 +315,60 @@ button{cursor:pointer}
 
 .call-header{
  position:absolute;
- z-index:20;
+ z-index:25;
  top:0;
  left:0;
  right:0;
- height:42px;
- padding:0 12px;
+ height:56px;
+ padding:0 16px;
  display:flex;
  align-items:center;
  justify-content:space-between;
- background:linear-gradient(#160b17b8,transparent);
+ background:linear-gradient(#160b17d6,transparent);
  pointer-events:none;
- transition: opacity 0.3s ease;
+ transition:opacity 0.3s ease;
 }
 
 .call-brand{
  color:var(--yellow);
- font-size:11px;
+ font-size:15px;
  font-weight:1000;
  letter-spacing:1.5px;
 }
 
-.call-status{
- padding:6px 10px;
- border-radius:20px;
- background:#ff3e91;
- font-size:8px;
- font-weight:900;
-}
-
-.exit-button{
- width:30px;
- height:30px;
- border:0;
- border-radius:50%;
- background:#ffffff25;
- color:white;
- font-size:19px;
+.header-pills{
+ display:flex;
+ align-items:center;
+ gap:8px;
  pointer-events:auto;
 }
 
-/* Two full-width stacked videos */
+.call-status{
+ padding:6px 12px;
+ border-radius:20px;
+ background:#ff3e91;
+ color:white;
+ font-size:12px;
+ font-weight:900;
+}
+
+.coins-pill{
+ background:var(--yellow);
+ color:#351027;
+}
+
+.exit-button{
+ width:38px;
+ height:38px;
+ border:0;
+ border-radius:50%;
+ background:#ffffff28;
+ color:white;
+ font-size:24px;
+ display:grid;
+ place-items:center;
+ pointer-events:auto;
+}
 
 .video-stage{
  position:absolute;
@@ -336,7 +389,7 @@ button{cursor:pointer}
 }
 
 .video-panel:first-child{
- border-bottom:1px solid #ffffff18;
+ border-bottom:1px solid #ffffff22;
 }
 
 .video-panel video{
@@ -349,6 +402,15 @@ button{cursor:pointer}
 
 #selfVideo{transform:scaleX(-1)}
 
+#selfArCanvas{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ pointer-events:none;
+ transform:scaleX(-1);
+}
+
 .video-placeholder{
  position:absolute;
  inset:0;
@@ -360,50 +422,69 @@ button{cursor:pointer}
  background:radial-gradient(circle,#542343,#210d20 75%);
 }
 
-.placeholder-inner{max-width:220px}
+.placeholder-inner{max-width:250px}
 
 .avatar{
- width:58px;
- height:58px;
+ width:62px;
+ height:62px;
  margin:0 auto 12px;
  display:grid;
  place-items:center;
  border-radius:50%;
  background:linear-gradient(135deg,var(--pink),var(--yellow));
  color:#351027;
- font-size:22px;
+ font-size:23px;
  font-weight:1000;
 }
 
-.placeholder-inner h3{font-size:14px}
+.placeholder-inner h3{font-size:16px}
 .placeholder-inner p{
  margin-top:7px;
  color:#e9c9dc;
- font-size:10px;
+ font-size:11px;
  line-height:1.6;
 }
 
-/* Minimal name overlay: no card, no border */
-
 .person-name{
  position:absolute;
- z-index:5;
- top:48px;
- left:12px;
- max-width:75%;
+ z-index:10;
+ top:60px;
+ left:16px;
+ max-width:85%;
  color:white;
- font-size:12px;
+ font-size:15px;
  font-weight:900;
- text-shadow:0 2px 8px #000;
+ text-shadow:0 2px 10px #000;
  pointer-events:none;
+}
+
+.video-panel:last-child .person-name{
+ top:14px;
 }
 
 .person-name small{
  display:block;
  margin-top:3px;
- font-size:9px;
+ font-size:11px;
  font-weight:600;
- opacity:.9;
+ opacity:.92;
+}
+
+.effect-badge{
+ display:inline-block;
+ margin-left:6px;
+ padding:2px 9px;
+ border-radius:12px;
+ background:var(--pink);
+ color:white;
+ font-size:10px;
+ font-weight:900;
+ vertical-align:middle;
+}
+
+.effect-badge.self{
+ background:var(--yellow);
+ color:#351027;
 }
 
 /* =========================
@@ -414,32 +495,32 @@ button{cursor:pointer}
  position:absolute;
  z-index:30;
  left:50%;
- bottom:64px;
+ bottom:74px;
  transform:translateX(-50%);
  display:flex;
  align-items:center;
  justify-content:center;
- gap:9px;
- padding:9px 12px;
- border:1px solid #ffffff25;
+ gap:12px;
+ padding:11px 16px;
+ border:1px solid #ffffff28;
  border-radius:50px;
- background:#180d1bd9;
+ background:#180d1be3;
  backdrop-filter:blur(18px);
- box-shadow:0 8px 30px #0005;
- transition: opacity 0.4s ease, backdrop-filter 0.4s ease;
+ box-shadow:0 8px 30px #0006;
+ transition:opacity 0.4s ease,backdrop-filter 0.4s ease;
 }
 
 .control-dock.hidden-dock{
- opacity: 0;
- pointer-events: none;
- backdrop-filter: blur(0px);
+ opacity:0;
+ pointer-events:none;
+ backdrop-filter:blur(0px);
 }
 
 .control{
- width:46px;
- height:46px;
- flex:0 0 46px;
- border:1px solid #ffffff20;
+ width:52px;
+ height:52px;
+ flex:0 0 52px;
+ border:1px solid #ffffff25;
  border-radius:50%;
  display:flex;
  align-items:center;
@@ -449,8 +530,8 @@ button{cursor:pointer}
 }
 
 .control svg{
- width:20px;
- height:20px;
+ width:23px;
+ height:23px;
  fill:none;
  stroke:currentColor;
  stroke-width:2;
@@ -477,57 +558,54 @@ button{cursor:pointer}
 
 .control:active{transform:scale(.92)}
 
-/* NEXT MATCH */
-
 .bottom-actions{
  position:absolute;
  z-index:30;
  left:50%;
- bottom:10px;
+ bottom:14px;
  transform:translateX(-50%);
- width:min(230px,65%);
- transition: opacity 0.4s ease;
+ width:min(260px,72%);
+ transition:opacity 0.4s ease;
 }
 
 .bottom-actions.hidden-dock{
- opacity: 0;
- pointer-events: none;
+ opacity:0;
+ pointer-events:none;
 }
 
 .bottom-actions button{
  width:100%;
- min-height:40px;
+ min-height:44px;
  border:0;
  border-radius:30px;
  background:linear-gradient(90deg,var(--pink),var(--yellow));
  color:#351027;
- font-size:11px;
+ font-size:12px;
  font-weight:1000;
- box-shadow:0 5px 18px #ff3e9140;
+ letter-spacing:0.5px;
+ box-shadow:0 5px 18px #ff3e9145;
 }
-
-/* More controls popup */
 
 .more-menu{
  position:absolute;
  z-index:50;
- bottom:122px;
+ bottom:140px;
  left:50%;
  transform:translateX(-50%);
  display:none;
- gap:10px;
- padding:12px;
- border:1px solid #ffffff25;
- border-radius:18px;
- background:#1b0d20ed;
+ gap:14px;
+ padding:14px 18px;
+ border:1px solid #ffffff28;
+ border-radius:20px;
+ background:#1b0d20f2;
  backdrop-filter:blur(15px);
- box-shadow:0 10px 35px #0008;
+ box-shadow:0 10px 35px #0009;
 }
 
 .more-menu.open{display:flex}
 
 .more-item{
- width:62px;
+ width:68px;
  border:0;
  background:transparent;
  color:white;
@@ -538,19 +616,19 @@ button{cursor:pointer}
 }
 
 .more-icon{
- width:42px;
- height:42px;
+ width:46px;
+ height:46px;
  display:grid;
  place-items:center;
  border-radius:50%;
  background:#ffffffed;
  color:#38152f;
- font-size:19px;
+ font-size:21px;
 }
 
 .more-item span:last-child{
- font-size:9px;
- font-weight:800;
+ font-size:10px;
+ font-weight:900;
 }
 
 /* =========================
@@ -560,9 +638,9 @@ button{cursor:pointer}
 .quality-panel{
  position:absolute;
  z-index:60;
- right:12px;
- bottom:125px;
- width:min(270px,85vw);
+ right:14px;
+ bottom:140px;
+ width:min(280px,86vw);
  padding:16px;
  border:1px solid #ff8fbd;
  border-radius:17px;
@@ -616,7 +694,7 @@ button{cursor:pointer}
  border-radius:9px;
  background:#ffffff12;
  color:#f3d8e7;
- font-size:10px;
+ font-size:11px;
  line-height:1.7;
 }
 
@@ -633,7 +711,7 @@ button{cursor:pointer}
 }
 
 /* =========================
-   AR STUDIO
+   3. AR STUDIO (28+ EFFECTS + SNAP 3D)
 ========================= */
 
 #arStudio{
@@ -643,7 +721,8 @@ button{cursor:pointer}
  display:none;
  overflow-y:auto;
  padding:20px;
- background:#1d0b1c;
+ background:#1d0b1cf5;
+ backdrop-filter:blur(12px);
 }
 
 #arStudio.open{display:block}
@@ -652,16 +731,16 @@ button{cursor:pointer}
  display:flex;
  justify-content:space-between;
  align-items:center;
- margin-bottom:20px;
+ margin-bottom:16px;
 }
 
 .ar-header h2{
  color:var(--yellow);
- font-size:21px;
+ font-size:20px;
 }
 
 .ar-close{
- padding:10px 14px;
+ padding:10px 15px;
  border:0;
  border-radius:10px;
  background:var(--pink);
@@ -674,15 +753,18 @@ button{cursor:pointer}
  gap:8px;
  overflow-x:auto;
  margin-bottom:18px;
+ padding-bottom:6px;
 }
 
 .ar-category{
  flex-shrink:0;
- padding:10px 15px;
+ padding:9px 15px;
  border:1px solid #ffffff30;
  border-radius:30px;
  background:#ffffff12;
  color:white;
+ font-size:12px;
+ font-weight:800;
 }
 
 .ar-category.active{
@@ -693,55 +775,67 @@ button{cursor:pointer}
 .ar-grid{
  display:grid;
  grid-template-columns:repeat(3,1fr);
- gap:12px;
+ gap:11px;
 }
 
 .ar-effect{
  min-height:105px;
- padding:13px;
+ padding:12px;
  text-align:left;
  border:1px solid #ffffff25;
  border-radius:15px;
  background:linear-gradient(145deg,#49203d,#251225);
  color:white;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
 }
 
-.ar-effect.active{border:2px solid var(--yellow)}
+.ar-effect.active{
+ border:2px solid var(--yellow);
+ box-shadow:0 0 18px #ffd60035;
+}
+
+.ar-effect-icon{
+ font-size:24px;
+ margin-bottom:6px;
+}
+
 .ar-effect b{
  display:block;
- margin-bottom:8px;
+ margin-bottom:4px;
  color:#ff8fbd;
+ font-size:13px;
 }
 
 .ar-effect small{
  color:#e9bfd5;
  font-size:10px;
- line-height:1.5;
+ line-height:1.4;
 }
 
 .integration-card{
  margin-top:18px;
- padding:15px;
+ padding:14px;
  border:1px dashed var(--pink);
  border-radius:14px;
- background:#ff3e9110;
+ background:#ff3e9112;
 }
 
 .integration-card h3{
- margin-bottom:8px;
+ margin-bottom:6px;
  color:var(--yellow);
- font-size:14px;
+ font-size:13px;
 }
 
 .integration-card p{
  color:#e8c5d8;
  font-size:11px;
- line-height:1.8;
- overflow-wrap:anywhere;
+ line-height:1.7;
 }
 
 /* =========================
-   GIFT LIBRARY
+   4. GIFT LIBRARY & 2X BLAST ANIMATION
 ========================= */
 
 #giftLibrary{
@@ -758,7 +852,7 @@ button{cursor:pointer}
 #giftLibrary.open{display:flex}
 
 .gift-box{
- width:min(600px,100%);
+ width:min(620px,100%);
  max-height:85dvh;
  overflow:auto;
  padding:18px;
@@ -771,7 +865,7 @@ button{cursor:pointer}
  display:flex;
  align-items:center;
  justify-content:space-between;
- margin-bottom:17px;
+ margin-bottom:15px;
 }
 
 .gift-header h2{
@@ -794,6 +888,7 @@ button{cursor:pointer}
  gap:8px;
  overflow-x:auto;
  margin-bottom:15px;
+ padding-bottom:4px;
 }
 
 .gift-tab{
@@ -804,6 +899,7 @@ button{cursor:pointer}
  background:#ffffff12;
  color:white;
  font-size:11px;
+ font-weight:800;
 }
 
 .gift-tab.active{
@@ -828,173 +924,131 @@ button{cursor:pointer}
  flex-direction:column;
  justify-content:center;
  align-items:center;
- gap:6px;
+ gap:5px;
 }
 
-.gift-emoji{font-size:30px}
-.gift-item strong{font-size:11px}
-.gift-item small{font-size:9px;color:#f3bcd6}
+.gift-item:active{transform:scale(.95)}
+.gift-emoji{font-size:32px}
+.gift-item strong{font-size:12px}
+.gift-item small{font-size:10px;color:#ffd600;font-weight:800}
 
-.gift-note{
- margin-top:14px;
- color:#eabbd2;
- font-size:10px;
- line-height:1.6;
-}
-
-/* Gift animation */
-
-#liveGiftEffect{
- position:fixed;
- z-index:300;
+.panel-gift-stage{
+ position:absolute;
  inset:0;
+ z-index:22;
  display:none;
  pointer-events:none;
  align-items:center;
  justify-content:center;
  flex-direction:column;
  text-align:center;
+ background:radial-gradient(circle,#ff3e9138,transparent 72%);
 }
 
-#liveGiftEffect.show{
+.panel-gift-stage.fly-to-remote{
  display:flex;
- animation:giftAppear 2.8s ease forwards;
+ animation:flyUpToRemote 3.4s cubic-bezier(.22,1,.36,1) forwards;
 }
 
-.live-gift-emoji{
- font-size:clamp(75px,18vw,150px);
- filter:drop-shadow(0 10px 20px #0008);
- animation:giftPop .8s ease infinite alternate;
+.panel-gift-stage.fly-to-self{
+ display:flex;
+ animation:flyDownToSelf 3.4s cubic-bezier(.22,1,.36,1) forwards;
 }
 
-.live-gift-text{
+/* 2X Enlarged Gift Display */
+.stage-gift-emoji{
+ font-size:clamp(140px,34vw,240px);
+ filter:drop-shadow(0 18px 34px #000c);
+ animation:giftPulse .65s ease infinite alternate;
+}
+
+.stage-gift-banner{
  margin-top:10px;
- padding:10px 20px;
+ padding:10px 22px;
+ border:1px solid var(--yellow);
  border-radius:30px;
- background:#240d21df;
+ background:#240d21eb;
  color:white;
- font-weight:900;
+ font-size:14px;
+ font-weight:1000;
+ box-shadow:0 8px 25px #0009;
 }
 
-@keyframes giftPop{
- from{transform:scale(.85) rotate(-8deg)}
- to{transform:scale(1.15) rotate(8deg)}
+/* Particle Blast Confetti */
+.blast-particle{
+ position:absolute;
+ font-size:26px;
+ pointer-events:none;
+ animation:blastOut 1.4s cubic-bezier(.16,1,.3,1) forwards;
 }
 
-@keyframes giftAppear{
- 0%{opacity:0}
- 10%,75%{opacity:1}
- 100%{opacity:0}
+@keyframes blastOut{
+ 0%{opacity:1;transform:translate(0,0) scale(0.5)}
+ 100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(1.4) rotate(360deg)}
 }
 
-/* =========================
-   MOBILE
-========================= */
+@keyframes giftPulse{
+ from{transform:scale(.92) rotate(-6deg)}
+ to{transform:scale(1.18) rotate(6deg)}
+}
+
+@keyframes flyUpToRemote{
+ 0%{opacity:0;transform:translateY(85%) scale(.35)}
+ 22%{opacity:1;transform:translateY(0) scale(1.08)}
+ 82%{opacity:1;transform:translateY(0) scale(1)}
+ 100%{opacity:0;transform:translateY(-15%) scale(.9)}
+}
+
+@keyframes flyDownToSelf{
+ 0%{opacity:0;transform:translateY(-85%) scale(.35)}
+ 22%{opacity:1;transform:translateY(0) scale(1.08)}
+ 82%{opacity:1;transform:translateY(0) scale(1)}
+ 100%{opacity:0;transform:translateY(15%) scale(.9)}
+}
 
 @media(max-width:760px){
-
- .setup-layout{
-  display:flex;
-  flex-direction:column;
- }
-
- .setup-visual{
-  min-height:420px;
-  padding:25px;
- }
-
- .hero-title{
-  margin-top:30px;
-  font-size:42px;
- }
-
+ .setup-layout{display:flex;flex-direction:column}
+ .setup-visual{min-height:380px;padding:24px}
+ .hero-title{margin-top:26px;font-size:40px}
  .hero-text{font-size:13px}
- .visual-cards{margin-top:20px}
- .visual-card{min-height:85px}
-
- .setup-form-side{
-  min-height:auto;
-  padding:22px 14px 30px;
- }
-
- .setup-box{padding:22px 18px}
+ .visual-cards{margin-top:18px}
+ .visual-card{min-height:80px}
+ .setup-form-side{min-height:auto;padding:20px 14px 30px}
+ .setup-box{padding:20px 16px}
 }
 
 @media(max-width:500px){
-
- .control-dock{
-  bottom:62px;
-  gap:7px;
-  padding:7px 9px;
- }
-
- .control{
-  width:42px;
-  height:42px;
-  flex-basis:42px;
- }
-
- .control svg{
-  width:18px;
-  height:18px;
- }
-
- .bottom-actions{
-  bottom:9px;
-  width:58%;
- }
-
- .bottom-actions button{
-  min-height:38px;
-  font-size:10px;
- }
-
- .more-menu{bottom:115px}
- .more-item{width:55px}
- .more-icon{width:39px;height:39px}
-
- .quality-panel{bottom:115px}
+ .control-dock{bottom:68px;gap:9px;padding:9px 12px}
+ .control{width:46px;height:46px;flex-basis:46px}
+ .control svg{width:20px;height:20px}
+ .bottom-actions{bottom:12px;width:68%}
+ .bottom-actions button{min-height:40px;font-size:11px}
+ .more-menu{bottom:128px}
+ .quality-panel{bottom:128px}
  .ar-grid{grid-template-columns:repeat(2,1fr)}
 }
-
-@media(max-width:360px){
- .control-dock{gap:5px;padding:6px}
- .control{width:39px;height:39px;flex-basis:39px}
-}
-
-
 </style>
 </head>
 
 <body>
 
-<!-- =========================
-     SETUP SCREEN
-========================= -->
-
+<!-- 1. VIDEO PREFERENCES SETUP -->
 <section id="setup">
  <div class="setup-layout">
-
   <div class="setup-visual">
    <div class="brand">🌶 RED <span>CHILLI</span></div>
-
-   <h1 class="hero-title">
-    Find Your<br><span>Special</span><br>Connection.
-   </h1>
-
+   <h1 class="hero-title">Find Your<br><span>Special</span><br>Connection.</h1>
    <p class="hero-text">
     Real conversations. Beautiful connections.
     Meet someone who makes your day special.
     Discover new people and create unforgettable moments.
    </p>
-
    <div class="hero-features">
-    <div class="hero-feature">✦ Live Video</div>
-    <div class="hero-feature">✦ AR Experiences</div>
-    <div class="hero-feature">✦ New Connections</div>
-    <div class="hero-feature">✦ Live Gifts</div>
+    <div class="hero-feature">✦ Live Dual Video</div>
+    <div class="hero-feature">✦ Snap 3D & Face AR</div>
+    <div class="hero-feature">✦ Smart Discovery</div>
+    <div class="hero-feature">✦ Live 2X Gifts</div>
    </div>
-
    <div class="visual-cards">
     <div class="visual-card one">Beautiful Moments</div>
     <div class="visual-card two">New Connections</div>
@@ -1003,193 +1057,151 @@ button{cursor:pointer}
 
   <div class="setup-form-side">
    <div class="setup-box">
-
-    <div class="form-heading">Create Your Experience</div>
-    <p class="form-subtitle">
-     Complete your video profile and get ready to connect.
-    </p>
+    <div class="profile-preview-bar">
+     <div class="setup-avatar-badge" id="setupAvatarBadge">RC</div>
+     <div>
+      <div class="form-heading">Video Preferences</div>
+      <p class="form-subtitle">Choose your preferences and start live video discovery</p>
+     </div>
+    </div>
 
     <div class="field">
      <label for="userName">Display Name</label>
      <input id="userName" type="text" placeholder="Enter your name" maxlength="40" autocomplete="off">
     </div>
 
-    <div class="field">
-     <label for="userAge">Your Age</label>
-     <input id="userAge" type="number" min="18" max="100" placeholder="Enter your age" autocomplete="off">
-    </div>
-
-    <div class="field">
-     <label for="userLocation">Location</label>
-     <input id="userLocation" type="text" placeholder="City / State" autocomplete="off">
-    </div>
-
-    <div class="field">
-     <label>What are you looking for?</label>
-     <div class="chips" id="vibes">
-      <button class="chip active" type="button">Romantic</button>
-      <button class="chip" type="button">Friendship</button>
-      <button class="chip" type="button">Funny</button>
-      <button class="chip" type="button">Relationship</button>
-      <button class="chip" type="button">Casual</button>
-      <button class="chip" type="button">Long Video</button>
+    <div class="field-row">
+     <div class="field">
+      <label for="userAge">Your Age</label>
+      <input id="userAge" type="number" min="18" max="100" placeholder="18+" autocomplete="off">
      </div>
+     <div class="field">
+      <label for="userLocation">City / State</label>
+      <input id="userLocation" type="text" placeholder="Your city / state" autocomplete="off">
+     </div>
+    </div>
+
+    <div class="field">
+     <label>What kind of conversation are you looking for? (Select multiple)</label>
+     <div class="chips" id="vibes">
+      <button class="chip active" type="button" data-vibe="Romantic">❤️ Romantic</button>
+      <button class="chip" type="button" data-vibe="Funny">😂 Funny</button>
+      <button class="chip" type="button" data-vibe="Relationship">💕 Relationship</button>
+      <button class="chip" type="button" data-vibe="Friendly Chat">☕ Friendly Chat</button>
+      <button class="chip" type="button" data-vibe="Casual">✨ Casual</button>
+      <button class="chip" type="button" data-vibe="Long Video Chat">🎥 Long Video Chat</button>
+     </div>
+    </div>
+
+    <div class="field">
+     <label for="prefLocation">Preferred Match Location</label>
+     <input id="prefLocation" type="text" value="Anywhere in India" placeholder="e.g. Delhi, Mumbai, Anywhere" autocomplete="off">
     </div>
 
     <div class="field">
      <label>Age Preference</label>
-
      <div class="age-labels">
       <span>Minimum: <b id="minLabel">18</b></span>
       <span>Maximum: <b id="maxLabel">35</b></span>
      </div>
-
      <div class="age-sliders">
       <input id="minAge" type="range" min="18" max="70" value="18" aria-label="Minimum preferred age">
       <input id="maxAge" type="range" min="18" max="70" value="35" aria-label="Maximum preferred age">
      </div>
     </div>
 
-    <button class="primary-button" id="startButton">
-     ENTER VIDEO EXPERIENCE →
-    </button>
-
-    <p class="form-note">
-     By continuing, you confirm that you are at least 18 years old.
-    </p>
-
+    <button class="primary-button" id="startButton">START VIDEO DISCOVERY →</button>
+    <p class="form-note">18+ Verified Discovery · Live ZegoCloud Video & Snap 3D AR Studio</p>
    </div>
   </div>
-
  </div>
 </section>
 
-<!-- =========================
-     VIDEO CALL SCREEN
-========================= -->
-
+<!-- 2. VIDEO CALL SCREEN -->
 <section id="call">
-
  <header class="call-header" id="callHeader">
-  <div class="call-brand">RED CHILLI</div>
-  
-  <button class="exit-button" id="exitButton" aria-label="Exit call">×</button>
+  <div class="call-brand">🌶 RED CHILLI</div>
+  <div class="header-pills">
+   <span class="call-status" id="callTimer">00:00</span>
+   <span class="call-status coins-pill" id="callCoinsBadge">🪙 100</span>
+   <button class="exit-button" id="exitButton" aria-label="Exit call">×</button>
+  </div>
  </header>
 
  <main class="video-stage">
-
-  <!-- TOP: MATCH VIDEO -->
-
-  <div class="video-panel">
-
+  <!-- TOP FRAME: REMOTE MATCH VIDEO -->
+  <div class="video-panel" id="remotePanel">
    <div class="video-placeholder" id="remotePlaceholder">
     <div class="placeholder-inner">
      <div class="avatar">RC</div>
-     <h3>Waiting for your match</h3>
-     <p>Remote video will appear when a real-time connection is established.</p>
+     <h3 id="matchStatusTitle">Finding your match...</h3>
+     <p id="matchStatusDesc">Connecting via ZegoCloud Live Network. Keep your camera ready!</p>
     </div>
    </div>
 
    <video id="remoteVideo" autoplay playsinline></video>
 
-   <div class="person-name" id="remoteName">
-    Your Match
+   <div class="panel-gift-stage" id="remoteGiftStage">
+    <div class="stage-gift-emoji" id="remoteGiftEmoji">🌹</div>
+    <div class="stage-gift-banner" id="remoteGiftText">You sent Red Rose!</div>
    </div>
 
+   <div class="person-name" id="remoteName">
+    Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Natural</span>
+   </div>
   </div>
 
-  <!-- BOTTOM: YOUR CAMERA -->
-
-  <div class="video-panel">
-
+  <!-- BOTTOM FRAME: YOUR CAMERA + AR CANVAS -->
+  <div class="video-panel" id="selfPanel">
    <video id="selfVideo" autoplay muted playsinline></video>
+   <canvas id="selfArCanvas"></canvas>
 
-   <div class="person-name" id="selfName">
-    You
+   <div class="panel-gift-stage" id="selfGiftStage">
+    <div class="stage-gift-emoji" id="selfGiftEmoji">❤️</div>
+    <div class="stage-gift-banner" id="selfGiftText">Match sent Love Hearts!</div>
    </div>
 
+   <div class="person-name" id="selfName">You</div>
   </div>
  </main>
- 
-
-
 
  <!-- FLOATING CONTROL DOCK -->
-
  <div class="control-dock" id="controlDock">
-
   <button class="control" id="micButton" aria-label="Microphone" title="Microphone">
-   <svg viewBox="0 0 24 24">
-    <rect x="9" y="2" width="6" height="13" rx="3"/>
-    <path d="M5 11a7 7 0 0014 0M12 18v4m-4 0h8"/>
-   </svg>
+   <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4m-4 0h8"/></svg>
   </button>
-
   <button class="control" id="cameraButton" aria-label="Camera" title="Camera">
-   <svg viewBox="0 0 24 24">
-    <rect x="2" y="6" width="14" height="12" rx="2"/>
-    <path d="M16 10l6-3v10l-6-3"/>
-   </svg>
+   <svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg>
   </button>
-
   <button class="control" id="switchButton" aria-label="Flip camera" title="Flip camera">
-   <svg viewBox="0 0 24 24">
-    <path d="M4 7h16l-4-4m4 4l-4 4M20 17H4l4-4m-4 4l4 4"/>
-   </svg>
+   <svg viewBox="0 0 24 24"><path d="M4 7h16l-4-4m4 4l-4 4M20 17H4l4-4m-4 4l4 4"/></svg>
   </button>
-
   <button class="control more" id="moreButton" aria-label="More controls" title="More">
-   <svg viewBox="0 0 24 24">
-    <circle cx="5" cy="12" r="1" fill="currentColor"/>
-    <circle cx="12" cy="12" r="1" fill="currentColor"/>
-    <circle cx="19" cy="12" r="1" fill="currentColor"/>
-   </svg>
+   <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></svg>
   </button>
-
   <button class="control end" id="endButton" aria-label="End call" title="End call">
-   <svg viewBox="0 0 24 24">
-    <path d="M3 16q9-8 18 0l-3 4-4-3H10l-4 3z"/>
-   </svg>
+   <svg viewBox="0 0 24 24"><path d="M3 16q9-8 18 0l-3 4-4-3H10l-4 3z"/></svg>
   </button>
-
  </div>
 
  <!-- MORE MENU -->
-
  <div class="more-menu" id="moreMenu">
-
-  <button class="more-item" id="qualityButton">
-   <span class="more-icon">⚙</span>
-   <span>QUALITY</span>
-  </button>
-
-  <button class="more-item" id="arButton">
-   <span class="more-icon">✨</span>
-   <span>FACE ANIM</span>
-  </button>
-
-  <button class="more-item" id="giftButton">
-   <span class="more-icon">🎁</span>
-   <span>GIFT</span>
-  </button>
-
+  <button class="more-item" id="qualityButton"><span class="more-icon">⚙</span><span>QUALITY</span></button>
+  <button class="more-item" id="arButton"><span class="more-icon">✨</span><span>FACE ANIM</span></button>
+  <button class="more-item" id="giftButton"><span class="more-icon">🎁</span><span>GIFT</span></button>
  </div>
 
  <!-- NEXT MATCH -->
-
  <div class="bottom-actions" id="bottomActions">
   <button id="nextButton">NEXT MATCH →</button>
  </div>
 
  <!-- QUALITY SETTINGS -->
-
  <div class="quality-panel" id="qualityPanel">
-
   <div class="panel-title">
    <strong>VIDEO QUALITY</strong>
    <button id="closeQuality" aria-label="Close quality panel">×</button>
   </div>
-
   <label for="videoQuality">Resolution</label>
   <select id="videoQuality">
    <option value="360">Smooth — 360p</option>
@@ -1197,926 +1209,1009 @@ button{cursor:pointer}
    <option value="720" selected>HD — 720p</option>
    <option value="1080">Full HD — 1080p</option>
   </select>
-
   <label for="videoFPS">Frame Rate</label>
   <select id="videoFPS">
    <option value="24">24 FPS</option>
    <option value="30" selected>30 FPS</option>
    <option value="60">60 FPS</option>
   </select>
-
   <div class="quality-info">
    Camera: <b id="connectionStatus">Waiting</b><br>
    Resolution: <b id="currentResolution">Waiting</b>
   </div>
-
   <button class="apply-quality" id="applyQuality">APPLY SETTINGS</button>
-
  </div>
-
 </section>
 
-<!-- =========================
-     GIFT LIBRARY
-========================= -->
-
+<!-- 3. EXPANDED GIFT LIBRARY -->
 <div id="giftLibrary">
  <div class="gift-box">
-
   <div class="gift-header">
-   <h2>🎁 Send a Gift</h2>
+   <h2>🎁 Send a Live Gift</h2>
    <button class="gift-close" id="closeGiftLibrary">×</button>
   </div>
-
   <div class="gift-tabs">
-   <button class="gift-tab active" data-gift-category="all">All</button>
-   <button class="gift-tab" data-gift-category="flowers">Flowers</button>
-   <button class="gift-tab" data-gift-category="romantic">Romantic</button>
-   <button class="gift-tab" data-gift-category="special">Special</button>
-   <button class="gift-tab" data-gift-category="fun">Fun</button>
+   <button class="gift-tab active" data-gift-category="all">All (32)</button>
+   <button class="gift-tab" data-gift-category="flowers">🌹 Flowers</button>
+   <button class="gift-tab" data-gift-category="romantic">❤️ Romantic</button>
+   <button class="gift-tab" data-gift-category="luxury">👑 Luxury</button>
+   <button class="gift-tab" data-gift-category="party">🎉 Party</button>
+   <button class="gift-tab" data-gift-category="cute">🧸 Cute</button>
   </div>
-
   <div class="gift-grid" id="giftGrid"></div>
-
-  <p class="gift-note">
-   Select a gift to preview it. Live delivery to another person requires a connected
-   WebRTC DataChannel or Agora RTM service.
-  </p>
-
  </div>
 </div>
 
-<div id="liveGiftEffect">
- <div class="live-gift-emoji" id="liveGiftEmoji">🌹</div>
- <div class="live-gift-text" id="liveGiftText">A gift for you!</div>
-</div>
-
-<!-- =========================
-     AR STUDIO
-========================= -->
-
+<!-- 4. FACE ANIMATION STUDIO -->
 <section id="arStudio">
-
  <div class="ar-header">
-  <h2>✨ AR EFFECT STUDIO</h2>
+  <h2>✨ FACE ANIMATION STUDIO</h2>
   <button class="ar-close" id="closeAr">CLOSE ×</button>
  </div>
-
  <div class="ar-categories">
-  <button class="ar-category active" data-category="all">All</button>
-  <button class="ar-category" data-category="beauty">Beauty</button>
-  <button class="ar-category" data-category="cute">Cute</button>
-  <button class="ar-category" data-category="funny">Funny</button>
-  <button class="ar-category" data-category="3d">3D Masks</button>
-  <button class="ar-category" data-category="background">Background</button>
+  <button class="ar-category active" data-category="all">All (28+)</button>
+  <button class="ar-category" data-category="snap3d">👻 Snap 3D</button>
+  <button class="ar-category" data-category="romantic">❤️ Romantic</button>
+  <button class="ar-category" data-category="cute">🐰 Cute</button>
+  <button class="ar-category" data-category="funny">😂 Funny</button>
+  <button class="ar-category" data-category="beauty">✨ Beauty</button>
+  <button class="ar-category" data-category="creative">🎭 Creative</button>
+  <button class="ar-category" data-category="glamour">👑 Glamour</button>
  </div>
-
  <div class="ar-grid" id="arGrid"></div>
-
  <div class="integration-card">
-  <h3>Banuba WebAR Integration</h3>
-  <p>
-   SDK: Banuba Face AR SDK<br>
-   CLIENT TOKEN: YOUR_BANUBA_CLIENT_TOKEN<br>
-   EFFECT ASSETS: YOUR_EFFECT_ASSETS<br>
-   OUTPUT: AR_PROCESSED_MEDIA_STREAM
-  </p>
+  <h3>Dual AR Engine: Snap Camera Kit 3D + 468-Point Face Radar</h3>
+  <p>Choose Snap 3D Lenses or precision face-tracked filters. Effects render live in real time.</p>
  </div>
-
- <div class="integration-card">
-  <h3>Snap Camera Kit Integration</h3>
-  <p>
-   SDK: Snap Camera Kit Web<br>
-   API TOKEN: YOUR_SNAP_API_TOKEN<br>
-   LENS GROUP ID: YOUR_LENS_GROUP_ID<br>
-   OUTPUT: SNAP_PROCESSED_STREAM
-  </p>
- </div>
-
- <div class="integration-card">
-  <h3>Agora / WebRTC Integration</h3>
-  <p>
-   APP ID: YOUR_AGORA_APP_ID<br>
-   CHANNEL: RED_CHILLI_VIDEO_ROOM<br>
-   TOKEN: SERVER_GENERATED_TOKEN<br>
-   REMOTE TRACK: REMOTE_VIDEO_TRACK
-  </p>
- </div>
-
 </section>
 
-<script>
-/* =========================
-   CONFIGURATION
-========================= */
+<!-- ============================================================================
+     ALL-IN-ONE INTEGRATED BACKEND + UI CONTROLLER (NO EXTRA FILE NEEDED!)
+============================================================================ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot,
+  collection, query, where, limit, getDocs, deleteDoc, serverTimestamp, increment
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ----------------------------------------------------------------------------
+// 1. LIVE CREDENTIALS (FIREBASE + ZEGOCLOUD + SNAP CAMERA KIT)
+// ----------------------------------------------------------------------------
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
+  authDomain: "redchilli-online-dating.firebaseapp.com",
+  projectId: "redchilli-online-dating",
+  storageBucket: "redchilli-online-dating.firebasestorage.app",
+  messagingSenderId: "581259008314",
+  appId: "1:581259008314:web:1d4a5eed339bfe5bd45803",
+  measurementId: "G-1RXPQ3ZG52"
+};
+
+const ZEGO_CONFIG = {
+  appID: 855751240,
+  serverSecret: "fe8f6cfbaf4754904ae382a7898b0fc2",
+  serverURL: "wss://webliveroom855751240-api.coolzcloud.com/ws"
+};
+
+const SNAP_CONFIG = {
+  apiToken: "eyJhbGciOiJIUzI1NiIsImtpZCI6IkNhbnZhc1MyU0hNQUNQcm9kIiwidHlwIjoiSldUIn0.eyJhdWQiOiJjYW52YXMtY2FudmFzYXBpIiwiaXNzIjoiY2FudmFzLXMyc3Rva2VuIiwibmJmIjoxNzk3MjM2ODg3LCJzdWIiOiI5ZDc0YTRkOS1mMWE2LTQzMzktYjhlYS03YjE2NWFhZDA5MDB-U1RBR0lOR34xNzA1NjEzOC1mMDhlLTRjYzMtOGYzYi1iNWQ4OWUwZDc2NWYifQ.JteHz-oV1lTANiIEgjC_ms3dU8NxWFPS3AsThEZQToM",
+  lensGroupId: "4ad31b15-5b2f-440f-9dba-f2140633c81f"
+};
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const RedChilliState = {
+  uid: null,
+  profile: { fullName: "Guest", gender: "male", age: 22, vibes: ["Friendly"], chilliCoins: 100 },
+  currentRoomId: null,
+  partnerUid: null,
+  unsubRoom: null,
+  unsubQueue: null,
+  zegoEngine: null,
+  localStream: null,
+  snapSession: null,
+  snapLenses: []
+};
 
 const $ = id => document.getElementById(id);
 
-const RC_API = {
- giftsEndpoint:"",
- lensesEndpoint:"",
- enableDynamicGifts:false,
- enableDynamicLenses:false,
- signalingURL:"wss://YOUR_SIGNALING_SERVER"
-};
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    await signInAnonymously(auth);
+    return;
+  }
+  RedChilliState.uid = user.uid;
+  const userRef = doc(db, "users", user.uid);
+  const snap = await getDoc(userRef);
 
-let profile={};
-let localStream=null;
-let facingMode="user";
-let micEnabled=true;
-let cameraEnabled=true;
+  if (snap.exists()) {
+    const data = snap.data();
+    RedChilliState.profile = {
+      fullName: data.fullName || "User",
+      gender: (data.gender || "male").toLowerCase(),
+      age: data.age || 22,
+      vibes: data.vibes || ["Friendly"],
+      chilliCoins: typeof data.chilliCoins === "number" ? data.chilliCoins : 100
+    };
+    if (typeof data.chilliCoins !== "number") await updateDoc(userRef, { chilliCoins: 100 });
+  } else {
+    await setDoc(userRef, {
+      uid: user.uid,
+      fullName: RedChilliState.profile.fullName,
+      gender: RedChilliState.profile.gender,
+      chilliCoins: 100,
+      createdAt: serverTimestamp()
+    });
+  }
 
-let rtcPeer=null;
-let rtcDataChannel=null;
-let signalSocket=null;
-let agoraRTM=null;
+  onSnapshot(userRef, (docSnap) => {
+    if (docSnap.exists() && typeof docSnap.data().chilliCoins === "number") {
+      RedChilliState.profile.chilliCoins = docSnap.data().chilliCoins;
+      $("callCoinsBadge").textContent = `🪙 ${RedChilliState.profile.chilliCoins}`;
+    }
+  });
+});
 
-let activeGiftCategory="all";
-let activeLensCategory="all";
-let selectedLens="none";
+// ----------------------------------------------------------------------------
+// 2. SNAP CAMERA KIT (3D FACE AR FILTERS ENGINE)
+// ----------------------------------------------------------------------------
+async function initSnapCameraKit(videoElement, outputCanvas) {
+  try {
+    const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await import(
+      "https://esm.sh/@snap/camera-kit@0.15.0"
+    );
+    const cameraKit = await bootstrapCameraKit({ apiToken: SNAP_CONFIG.apiToken });
+    const session = await cameraKit.createSession({ liveRenderTarget: outputCanvas });
+    RedChilliState.snapSession = session;
 
-/* =========================
-   PROFILE SETUP
-========================= */
+    const mediaStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 720, height: 1280, facingMode: "user" },
+      audio: true
+    });
+    RedChilliState.localStream = mediaStream;
+    if (videoElement) videoElement.srcObject = mediaStream;
 
-document.querySelectorAll("#vibes .chip").forEach(button=>{
- button.addEventListener("click",()=>{
-  document.querySelectorAll("#vibes .chip").forEach(btn => btn.classList.remove("active"));
-  button.classList.add("active");
+    const source = createMediaStreamSource(mediaStream, {
+      transform: Transform2D.MirrorX,
+      cameraType: "user"
+    });
+    await session.setSource(source);
+    await session.play();
+
+    const { lenses } = await cameraKit.lensRepository.loadLensGroups([SNAP_CONFIG.lensGroupId]);
+    RedChilliState.snapLenses = lenses;
+    return lenses;
+  } catch (err) {
+    console.warn("Snap Camera Kit fallback to MediaPipe FaceMesh:", err);
+    return [];
+  }
+}
+
+async function applySnapFilter(index) {
+  if (!RedChilliState.snapSession) return;
+  if (index < 0 || !RedChilliState.snapLenses[index]) {
+    await RedChilliState.snapSession.removeLens();
+    return;
+  }
+  await RedChilliState.snapSession.applyLens(RedChilliState.snapLenses[index]);
+}
+
+// ----------------------------------------------------------------------------
+// 3. ZEGOCLOUD LIVE VIDEO & MATCHMAKING ENGINE
+// ----------------------------------------------------------------------------
+async function generateZegoKitToken(userID, roomID) {
+  const payload = {
+    app_id: ZEGO_CONFIG.appID,
+    user_id: userID,
+    room_id: roomID,
+    nonce: Math.floor(Math.random() * 2147483647),
+    ctime: Math.floor(Date.now() / 1000),
+    expire: 3600
+  };
+  const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const body = btoa(JSON.stringify(payload));
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", enc.encode(ZEGO_CONFIG.serverSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${header}.${body}`));
+  const signature = btoa(String.fromCharCode(...new Uint8Array(sig)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${header}.${body}.${signature}`;
+}
+
+async function joinLiveCallRoom(roomID, mode = "video", remoteVideoEl) {
+  const { ZegoExpressEngine } = await import("https://esm.sh/zego-express-engine-webrtc@3.5.0");
+  if (!RedChilliState.zegoEngine) {
+    RedChilliState.zegoEngine = new ZegoExpressEngine(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
+  }
+  const zg = RedChilliState.zegoEngine;
+  const uid = RedChilliState.uid;
+  const token = await generateZegoKitToken(uid, roomID);
+
+  zg.on("roomStreamUpdate", async (room, updateType, streamList) => {
+    if (updateType === "ADD" && streamList.length > 0) {
+      const remoteStream = await zg.startPlayingStream(streamList[0].streamID, {
+        video: mode === "video", audio: true
+      });
+      if (remoteVideoEl) {
+        remoteVideoEl.srcObject = remoteStream;
+        remoteVideoEl.play().catch(() => {});
+      }
+    } else if (updateType === "DELETE" && remoteVideoEl) {
+      remoteVideoEl.srcObject = null;
+    }
+  });
+
+  await zg.loginRoom(roomID, token, { userID: uid, userName: RedChilliState.profile.fullName }, { userUpdate: true });
+
+  const arCanvas = document.getElementById("selfArCanvas");
+  let publishStream;
+  if (mode === "video" && arCanvas && RedChilliState.snapSession) {
+    const canvasStream = arCanvas.captureStream(30);
+    const audioTrack = RedChilliState.localStream?.getAudioTracks()[0];
+    if (audioTrack) canvasStream.addTrack(audioTrack);
+    publishStream = canvasStream;
+  } else {
+    publishStream = await zg.createStream({ camera: { video: mode === "video", audio: true } });
+  }
+  await zg.startPublishingStream(`stream_${uid}`, publishStream);
+}
+
+async function startRandomMatch({ mode = "video", preferredGender = "any", remoteVideoEl, onMatched }) {
+  const uid = RedChilliState.uid;
+  if (!uid) return;
+
+  const queueRef = collection(db, "match_queue");
+  const q = query(queueRef, where("status", "==", "waiting"), where("mode", "==", mode), limit(10));
+  const snapshot = await getDocs(q);
+
+  let matchedDoc = null;
+  snapshot.forEach((docItem) => {
+    const data = docItem.data();
+    if (data.uid !== uid && (preferredGender === "any" || data.gender === preferredGender) && !matchedDoc) {
+      matchedDoc = docItem;
+    }
+  });
+
+  if (matchedDoc) {
+    const partner = matchedDoc.data();
+    const roomID = `rc_${partner.uid}_${uid}_${Date.now()}`;
+    await deleteDoc(doc(db, "match_queue", matchedDoc.id));
+
+    await setDoc(doc(db, "active_rooms", roomID), {
+      roomID, mode, users: [partner.uid, uid], latestGift: null, createdAt: serverTimestamp()
+    });
+    await setDoc(doc(db, "match_signals", partner.uid), {
+      roomID, partnerUid: uid, partnerName: RedChilliState.profile.fullName, mode
+    });
+
+    RedChilliState.currentRoomId = roomID;
+    RedChilliState.partnerUid = partner.uid;
+    subscribeToRoomEvents(roomID);
+    await joinLiveCallRoom(roomID, mode, remoteVideoEl);
+    if (onMatched) onMatched({ roomID, partnerName: partner.fullName || "Partner" });
+  } else {
+    await setDoc(doc(db, "match_queue", uid), {
+      uid, fullName: RedChilliState.profile.fullName, gender: RedChilliState.profile.gender,
+      mode, status: "waiting", createdAt: serverTimestamp()
+    });
+
+    const signalRef = doc(db, "match_signals", uid);
+    RedChilliState.unsubQueue = onSnapshot(signalRef, async (sigSnap) => {
+      if (sigSnap.exists()) {
+        const sig = sigSnap.data();
+        await deleteDoc(signalRef);
+        if (RedChilliState.unsubQueue) RedChilliState.unsubQueue();
+
+        RedChilliState.currentRoomId = sig.roomID;
+        RedChilliState.partnerUid = sig.partnerUid;
+        subscribeToRoomEvents(sig.roomID);
+        await joinLiveCallRoom(sig.roomID, sig.mode, remoteVideoEl);
+        if (onMatched) onMatched({ roomID: sig.roomID, partnerName: sig.partnerName });
+      }
+    });
+  }
+}
+
+function subscribeToRoomEvents(roomID) {
+  if (RedChilliState.unsubRoom) RedChilliState.unsubRoom();
+  let lastGiftTimestamp = 0;
+
+  RedChilliState.unsubRoom = onSnapshot(doc(db, "active_rooms", roomID), (roomSnap) => {
+    if (!roomSnap.exists()) return;
+    const gift = roomSnap.data().latestGift;
+    if (gift && gift.ts > lastGiftTimestamp) {
+      lastGiftTimestamp = gift.ts;
+      if (RedChilliState.uid !== gift.senderUid) {
+        playTargetFrameGift(
+          { emoji: gift.emoji, name: gift.name, category: gift.isLuxury ? "luxury" : "romantic", coins: gift.cost },
+          "self",
+          `${gift.senderName || "Your Match"} sent you ${gift.name}!`
+        );
+      }
+    }
+  });
+}
+
+async function sendChilliGift({ emoji, name, cost, isLuxury = false }) {
+  const uid = RedChilliState.uid;
+  const roomID = RedChilliState.currentRoomId;
+  if (!uid || !roomID) return { ok: false, reason: "Not in active call" };
+  if (RedChilliState.profile.chilliCoins < cost) return { ok: false, reason: "Insufficient Chilli Coins" };
+
+  await updateDoc(doc(db, "users", uid), { chilliCoins: increment(-cost) });
+  if (RedChilliState.partnerUid) {
+    await updateDoc(doc(db, "users", RedChilliState.partnerUid), {
+      chilliCoins: increment(Math.floor(cost * 0.7))
+    }).catch(() => {});
+  }
+
+  await updateDoc(doc(db, "active_rooms", roomID), {
+    latestGift: {
+      senderUid: uid, senderName: RedChilliState.profile.fullName,
+      emoji, name, cost, isLuxury, ts: Date.now()
+    }
+  });
+  return { ok: true };
+}
+
+async function endOrSkipCall() {
+  if (RedChilliState.uid) await deleteDoc(doc(db, "match_queue", RedChilliState.uid)).catch(() => {});
+  if (RedChilliState.unsubRoom) RedChilliState.unsubRoom();
+  if (RedChilliState.unsubQueue) RedChilliState.unsubQueue();
+
+  if (RedChilliState.zegoEngine && RedChilliState.currentRoomId) {
+    await RedChilliState.zegoEngine.stopPublishingStream(`stream_${RedChilliState.uid}`);
+    await RedChilliState.zegoEngine.logoutRoom(RedChilliState.currentRoomId);
+  }
+  RedChilliState.currentRoomId = null;
+  RedChilliState.partnerUid = null;
+}
+
+// ----------------------------------------------------------------------------
+// 4. UI LOGIC (PROFILE, CAMERA, 32+ GIFTS, 28+ AR & SNAP 3D)
+// ----------------------------------------------------------------------------
+let profile = {};
+let localStream = null;
+let facingMode = "user";
+let micEnabled = true;
+let cameraEnabled = true;
+
+let activeGiftCategory = "all";
+let activeLensCategory = "all";
+let selectedLens = "none";
+let currentAREffect = "none";
+let snapLensesLoaded = [];
+
+let callSeconds = 0;
+let callTimerInterval = null;
+
+(function initSetupProfile() {
+ const savedName = localStorage.getItem("rc_user_name") || "";
+ const savedAge = localStorage.getItem("rc_user_age") || "";
+ const savedCity = localStorage.getItem("rc_user_city") || "";
+ const savedPhoto = localStorage.getItem("rc_user_avatar") || "";
+
+ if (savedName) $("userName").value = savedName;
+ if (savedAge) $("userAge").value = savedAge;
+ if (savedCity) $("userLocation").value = savedCity;
+
+ const badge = $("setupAvatarBadge");
+ if (savedPhoto) {
+  badge.innerHTML = `<img src="${savedPhoto}" alt="Profile">`;
+ } else if (savedName) {
+  badge.textContent = [...savedName][0].toUpperCase();
+ }
+})();
+
+document.querySelectorAll("#vibes .chip").forEach(button => {
+ button.addEventListener("click", () => {
+  button.classList.toggle("active");
+  if (!document.querySelector("#vibes .chip.active")) button.classList.add("active");
  });
 });
 
-$("minAge").addEventListener("input",()=>{
- let min=Number($("minAge").value);
-
- if(min>Number($("maxAge").value)){
-  $("maxAge").value=min;
- }
-
- $("minLabel").textContent=$("minAge").value;
- $("maxLabel").textContent=$("maxAge").value;
+$("minAge").addEventListener("input", () => {
+ let min = Number($("minAge").value);
+ if (min > Number($("maxAge").value)) $("maxAge").value = min;
+ $("minLabel").textContent = $("minAge").value;
+ $("maxLabel").textContent = $("maxAge").value;
 });
 
-$("maxAge").addEventListener("input",()=>{
- let max=Number($("maxAge").value);
-
- if(max<Number($("minAge").value)){
-  $("minAge").value=max;
- }
-
- $("minLabel").textContent=$("minAge").value;
- $("maxLabel").textContent=$("maxAge").value;
+$("maxAge").addEventListener("input", () => {
+ let max = Number($("maxAge").value);
+ if (max < Number($("minAge").value)) $("minAge").value = max;
+ $("minLabel").textContent = $("minAge").value;
+ $("maxLabel").textContent = $("maxAge").value;
 });
 
-$("startButton").onclick=async()=>{
-
- const name=$("userName").value.trim();
- const age=Number($("userAge").value);
- const location=$("userLocation").value.trim();
-
- if(!name)return alert("Please enter your name.");
- if(!Number.isFinite(age)||age<18||age>100){
-  return alert("You must be 18 or above.");
- }
- if(!location)return alert("Please enter your location.");
-
- const activeVibeBtn = document.querySelector("#vibes .chip.active");
- const selectedVibe = activeVibeBtn ? activeVibeBtn.textContent.trim() : "Romantic";
-
- profile={
-  name,
-  age,
-  location,
-  vibe: selectedVibe,
-  minAge:Number($("minAge").value),
-  maxAge:Number($("maxAge").value)
- };
-
- $("selfName").innerHTML=
-  `${escapeHTML(name)}, ${age} <span style="color:var(--yellow); font-size:10px;">[${escapeHTML(selectedVibe)}]</span><small>${escapeHTML(location)}</small>`;
-
- $("setup").style.display="none";
- $("call").classList.add("active");
-
- await startCamera();
- resetUIHideTimer();
-};
-
-/* Safe text helper */
-
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,char=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
+function escapeHTML(value) {
+ return String(value).replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
  }[char]));
 }
 
-/* =========================
-   CAMERA
-========================= */
+function formatCallTime(sec) {
+ const m = String(Math.floor(sec / 60)).padStart(2, "0");
+ const s = String(sec % 60).padStart(2, "0");
+ return `${m}:${s}`;
+}
 
-async function startCamera(){
+function startCallTimer() {
+ callSeconds = 0;
+ $("callTimer").textContent = "00:00";
+ clearInterval(callTimerInterval);
+ callTimerInterval = setInterval(() => {
+  callSeconds++;
+  $("callTimer").textContent = formatCallTime(callSeconds);
+ }, 1000);
+}
 
- if(!navigator.mediaDevices?.getUserMedia){
-  alert("Camera access requires HTTPS or localhost.");
-  return;
- }
+$("startButton").onclick = async () => {
+ const name = $("userName").value.trim();
+ const age = Number($("userAge").value);
+ const location = $("userLocation").value.trim();
+ const prefLocation = $("prefLocation").value.trim() || "Anywhere";
 
+ if (!name) return alert("Please enter your display name.");
+ if (!Number.isFinite(age) || age < 18 || age > 100) return alert("You must be 18 or older to continue.");
+ if (!location) return alert("Please enter your city / state.");
+
+ const selectedVibes = Array.from(document.querySelectorAll("#vibes .chip.active"))
+  .map(btn => btn.dataset.vibe || btn.textContent.trim());
+
+ profile = {
+  name, age, location, prefLocation,
+  vibes: selectedVibes,
+  minAge: Number($("minAge").value),
+  maxAge: Number($("maxAge").value)
+ };
+
+ localStorage.setItem("rc_user_name", name);
+ localStorage.setItem("rc_user_age", String(age));
+ localStorage.setItem("rc_user_city", location);
+
+ $("selfName").innerHTML =
+  `${escapeHTML(name)}, ${age} <span style="color:var(--yellow);font-size:11px;">[${escapeHTML(selectedVibes.join(" • "))}]</span>` +
+  `<small>${escapeHTML(location)} · Looking in ${escapeHTML(prefLocation)}</small>`;
+
+ $("setup").style.display = "none";
+ $("call").classList.add("active");
+
+ await startCamera();
+ startFaceTrackingLoop();
+ startCallTimer();
+ resetUIHideTimer();
+
+ RedChilliState.profile.fullName = name;
+ RedChilliState.profile.age = age;
+ RedChilliState.profile.vibes = selectedVibes;
+ $("callCoinsBadge").textContent = `🪙 ${RedChilliState.profile.chilliCoins}`;
+
+ snapLensesLoaded = await initSnapCameraKit($("selfVideo"), $("selfArCanvas"));
+ renderLenses();
+
+ await triggerLiveMatch();
+};
+
+async function triggerLiveMatch() {
+ $("remoteVideo").srcObject = null;
+ $("remotePlaceholder").style.display = "flex";
+ $("matchStatusTitle").textContent = "Finding your match...";
+ $("matchStatusDesc").textContent = "Connecting via ZegoCloud Live Network. Keep your camera ready!";
+
+ await startRandomMatch({
+  mode: "video",
+  preferredGender: "any",
+  remoteVideoEl: $("remoteVideo"),
+  onMatched: ({ partnerName }) => {
+   $("remotePlaceholder").style.display = "none";
+   $("remoteName").innerHTML =
+    `${escapeHTML(partnerName || "Your Match")} <span class="effect-badge" id="remoteEffectBadge">✨ Live</span>`;
+  }
+ });
+}
+
+async function startCamera() {
+ if (!navigator.mediaDevices?.getUserMedia) return alert("Camera access requires HTTPS or localhost.");
  stopCamera();
-
- try{
-
-  localStream=await navigator.mediaDevices.getUserMedia({
-   audio:{
-    echoCancellation:true,
-    noiseSuppression:true,
-    autoGainControl:true
-   },
-   video:{
-    facingMode:{ideal:facingMode},
-    width:{ideal:1280},
-    height:{ideal:720},
-    frameRate:{ideal:30}
-   }
+ try {
+  localStream = await navigator.mediaDevices.getUserMedia({
+   audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+   video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
   });
-
-  $("selfVideo").srcObject=localStream;
-
-  micEnabled=true;
-  cameraEnabled=true;
-
+  $("selfVideo").srcObject = localStream;
+  micEnabled = true;
+  cameraEnabled = true;
   updateControls();
   updateCameraQuality();
-
- }catch(error){
-  console.error(error);
-  alert("Camera error: "+error.message);
+ } catch (error) {
+  alert("Camera error: " + error.message);
  }
 }
 
-function stopCamera(){
-
- if(localStream){
-  localStream.getTracks().forEach(track=>track.stop());
-  localStream=null;
+function stopCamera() {
+ if (localStream) {
+  localStream.getTracks().forEach(track => track.stop());
+  localStream = null;
  }
-
- $("selfVideo").srcObject=null;
+ $("selfVideo").srcObject = null;
 }
 
-function updateControls(){
- $("micButton").classList.toggle("selected",!micEnabled);
- $("cameraButton").classList.toggle("selected",!cameraEnabled);
+function updateControls() {
+ $("micButton").classList.toggle("selected", !micEnabled);
+ $("cameraButton").classList.toggle("selected", !cameraEnabled);
 }
 
-function updateCameraQuality(){
-
- if(!localStream)return;
-
- const track=localStream.getVideoTracks()[0];
- if(!track)return;
-
- const settings=track.getSettings();
-
- $("currentResolution").textContent=
-  `${settings.width||"?"} × ${settings.height||"?"} / ${settings.frameRate||"?"} FPS`;
-
- $("connectionStatus").textContent="Camera Active";
+function updateCameraQuality() {
+ if (!localStream) return;
+ const track = localStream.getVideoTracks()[0];
+ if (!track) return;
+ const settings = track.getSettings();
+ $("currentResolution").textContent = `${settings.width || "?"} × ${settings.height || "?"} / ${settings.frameRate || "?"} FPS`;
+ $("connectionStatus").textContent = "Camera Active";
 }
 
-/* Microphone */
-
-$("micButton").onclick=()=>{
-
- if(!localStream)return;
-
- micEnabled=!micEnabled;
-
- localStream.getAudioTracks().forEach(track=>{
-  track.enabled=micEnabled;
- });
-
+$("micButton").onclick = () => {
+ if (!localStream) return;
+ micEnabled = !micEnabled;
+ localStream.getAudioTracks().forEach(t => (t.enabled = micEnabled));
  updateControls();
 };
 
-/* Camera on/off */
-
-$("cameraButton").onclick=()=>{
-
- if(!localStream)return;
-
- cameraEnabled=!cameraEnabled;
-
- localStream.getVideoTracks().forEach(track=>{
-  track.enabled=cameraEnabled;
- });
-
+$("cameraButton").onclick = () => {
+ if (!localStream) return;
+ cameraEnabled = !cameraEnabled;
+ localStream.getVideoTracks().forEach(t => (t.enabled = cameraEnabled));
  updateControls();
 };
 
-/* Flip camera */
-
-$("switchButton").onclick=async()=>{
-
- facingMode=facingMode==="user"?"environment":"user";
-
+$("switchButton").onclick = async () => {
+ facingMode = facingMode === "user" ? "environment" : "user";
  await startCamera();
 };
 
-/* =========================
-   MORE CONTROLS
-========================= */
-
-$("moreButton").onclick=(e)=>{
+$("moreButton").onclick = e => {
  e.stopPropagation();
  $("moreMenu").classList.toggle("open");
 };
 
-function closeMoreMenu(){
- $("moreMenu").classList.remove("open");
-}
+function closeMoreMenu() { $("moreMenu").classList.remove("open"); }
 
-$("qualityButton").onclick=()=>{
- closeMoreMenu();
- $("qualityPanel").classList.add("open");
-};
-
-$("arButton").onclick=()=>{
- closeMoreMenu();
- openAR();
-};
-
-$("giftButton").onclick=()=>{
- closeMoreMenu();
- $("giftLibrary").classList.add("open");
-};
-
-/* =========================
-   AUTO BLUR / HIDE CONTROLS
-========================= */
+$("qualityButton").onclick = () => { closeMoreMenu(); $("qualityPanel").classList.add("open"); };
+$("arButton").onclick = () => { closeMoreMenu(); $("arStudio").classList.add("open"); };
+$("giftButton").onclick = () => { closeMoreMenu(); $("giftLibrary").classList.add("open"); };
 
 let hideTimer = null;
-
 function resetUIHideTimer() {
  clearTimeout(hideTimer);
  $("controlDock").classList.remove("hidden-dock");
  $("bottomActions").classList.remove("hidden-dock");
  $("callHeader").style.opacity = "1";
-
  hideTimer = setTimeout(() => {
-  if(!$("moreMenu").classList.contains("open") && !$("qualityPanel").classList.contains("open")) {
+  if (!$("moreMenu").classList.contains("open") && !$("qualityPanel").classList.contains("open")) {
    $("controlDock").classList.add("hidden-dock");
    $("bottomActions").classList.add("hidden-dock");
-   $("callHeader").style.opacity = "0.2";
+   $("callHeader").style.opacity = "0.25";
   }
  }, 7000);
 }
+$("call").addEventListener("click", () => resetUIHideTimer());
 
-$("call").addEventListener("click", () => {
- resetUIHideTimer();
-});
+$("closeQuality").onclick = () => $("qualityPanel").classList.remove("open");
 
-/* =========================
-   QUALITY SETTINGS
-========================= */
-
-$("closeQuality").onclick=()=>{
- $("qualityPanel").classList.remove("open");
+const qualityProfiles = {
+ 360: { width: 640, height: 360 },
+ 480: { width: 854, height: 480 },
+ 720: { width: 1280, height: 720 },
+ 1080: { width: 1920, height: 1080 }
 };
 
-const qualityProfiles={
- 360:{width:640,height:360},
- 480:{width:854,height:480},
- 720:{width:1280,height:720},
- 1080:{width:1920,height:1080}
-};
-
-$("applyQuality").onclick=async()=>{
-
- if(!localStream){
-  alert("Start your camera first.");
-  return;
- }
-
- const resolution=$("videoQuality").value;
- const fps=Number($("videoFPS").value);
- const config=qualityProfiles[resolution];
- const track=localStream.getVideoTracks()[0];
-
- try{
-
-  await track.applyConstraints({
-   width:{ideal:config.width},
-   height:{ideal:config.height},
-   frameRate:{ideal:fps,max:fps}
-  });
-
+$("applyQuality").onclick = async () => {
+ if (!localStream) return alert("Start your camera first.");
+ const resolution = $("videoQuality").value;
+ const fps = Number($("videoFPS").value);
+ const config = qualityProfiles[resolution];
+ const track = localStream.getVideoTracks()[0];
+ try {
+  await track.applyConstraints({ width: { ideal: config.width }, height: { ideal: config.height }, frameRate: { ideal: fps, max: fps } });
   updateCameraQuality();
   $("qualityPanel").classList.remove("open");
-
- }catch(error){
-  console.error(error);
+ } catch (error) {
   alert("This quality is not supported by your device.");
  }
 };
 
-/* =========================
-   GIFT LIBRARY
-========================= */
-
-const DEFAULT_GIFTS=[
-
- {id:"rose",name:"Red Rose",emoji:"🌹",category:"flowers"},
- {id:"bouquet",name:"Bouquet",emoji:"💐",category:"flowers"},
- {id:"flower-rain",name:"Flower Rain",emoji:"🌸",category:"flowers"},
- {id:"garland",name:"Flower Garland",emoji:"🌺",category:"flowers"},
- {id:"sunflower",name:"Sunflowers",emoji:"🌻",category:"flowers"},
- {id:"tulips",name:"Tulips",emoji:"🌷",category:"flowers"},
-
- {id:"heart",name:"Love Hearts",emoji:"❤️",category:"romantic"},
- {id:"kiss",name:"Kiss",emoji:"😘",category:"romantic"},
- {id:"love-letter",name:"Love Letter",emoji:"💌",category:"romantic"},
- {id:"ring",name:"Love Ring",emoji:"💍",category:"romantic"},
-
- {id:"fountain",name:"Magic Fountain",emoji:"⛲",category:"special"},
- {id:"fireworks",name:"Fireworks",emoji:"🎆",category:"special"},
- {id:"sparkles",name:"Sparkles",emoji:"✨",category:"special"},
- {id:"crown",name:"Royal Crown",emoji:"👑",category:"special"},
-
- {id:"party",name:"Party Time",emoji:"🥳",category:"fun"},
- {id:"teddy",name:"Teddy Bear",emoji:"🧸",category:"fun"},
- {id:"cake",name:"Celebration Cake",emoji:"🎂",category:"fun"},
- {id:"unicorn",name:"Unicorn",emoji:"🦄",category:"fun"}
+const DEFAULT_GIFTS = [
+ { id: "rose", name: "Red Rose", emoji: "🌹", coins: 5, category: "flowers" },
+ { id: "bouquet", name: "Rose Bouquet", emoji: "💐", coins: 15, category: "flowers" },
+ { id: "cherry", name: "Cherry Blossom", emoji: "🌸", coins: 18, category: "flowers" },
+ { id: "sunflower", name: "Sunflower", emoji: "🌻", coins: 10, category: "flowers" },
+ { id: "tulip", name: "Pink Tulip", emoji: "🌷", coins: 12, category: "flowers" },
+ { id: "hibiscus", name: "Hibiscus", emoji: "🌺", coins: 14, category: "flowers" },
+ { id: "heart", name: "Love Heart", emoji: "❤️", coins: 10, category: "romantic" },
+ { id: "sparkling-heart", name: "Sparkle Heart", emoji: "💖", coins: 20, category: "romantic" },
+ { id: "kiss", name: "Flying Kiss", emoji: "😘", coins: 15, category: "romantic" },
+ { id: "love-letter", name: "Love Letter", emoji: "💌", coins: 25, category: "romantic" },
+ { id: "cupid", name: "Cupid Arrow", emoji: "💘", coins: 30, category: "romantic" },
+ { id: "couple", name: "Soulmates", emoji: "💑", coins: 45, category: "romantic" },
+ { id: "ring", name: "Diamond Ring", emoji: "💍", coins: 60, category: "luxury" },
+ { id: "crown", name: "Royal Crown", emoji: "👑", coins: 50, category: "luxury" },
+ { id: "gem", name: "Blue Diamond", emoji: "💎", coins: 75, category: "luxury" },
+ { id: "sports-car", name: "Supercar", emoji: "🏎️", coins: 120, category: "luxury" },
+ { id: "yacht", name: "Private Yacht", emoji: "🛥️", coins: 150, category: "luxury" },
+ { id: "castle", name: "Dream Palace", emoji: "🏰", coins: 200, category: "luxury" },
+ { id: "fireworks", name: "Fireworks", emoji: "🎆", coins: 30, category: "party" },
+ { id: "champagne", name: "Champagne", emoji: "🍾", coins: 35, category: "party" },
+ { id: "cake", name: "Celebration Cake", emoji: "🎂", coins: 25, category: "party" },
+ { id: "party-popper", name: "Party Popper", emoji: "🎉", coins: 15, category: "party" },
+ { id: "disco", name: "Disco Night", emoji: "🪩", coins: 28, category: "party" },
+ { id: "mic", name: "Love Song", emoji: "🎤", coins: 22, category: "party" },
+ { id: "teddy", name: "Cute Teddy", emoji: "🧸", coins: 20, category: "cute" },
+ { id: "unicorn", name: "Magic Unicorn", emoji: "🦄", coins: 35, category: "cute" },
+ { id: "panda", name: "Sweet Panda", emoji: "🐼", coins: 22, category: "cute" },
+ { id: "bunny", name: "Love Bunny", emoji: "🐰", coins: 18, category: "cute" },
+ { id: "chocolate", name: "Sweet Chocolate", emoji: "🍫", coins: 12, category: "cute" },
+ { id: "icecream", name: "Sweet Treat", emoji: "🍨", coins: 10, category: "cute" },
+ { id: "rainbow", name: "Rainbow", emoji: "🌈", coins: 25, category: "cute" },
+ { id: "butterfly", name: "Golden Butterfly", emoji: "🦋", coins: 20, category: "cute" }
 ];
 
-let giftCatalog=[...DEFAULT_GIFTS];
-
-function renderGifts(){
-
- const grid=$("giftGrid");
- grid.innerHTML="";
-
- const filtered=giftCatalog.filter(gift=>
-  activeGiftCategory==="all" ||
-  gift.category===activeGiftCategory
- );
-
- filtered.forEach(gift=>{
-
-  const button=document.createElement("button");
-  button.className="gift-item";
-  button.type="button";
-
-  const emoji=document.createElement("span");
-  emoji.className="gift-emoji";
-  emoji.textContent=gift.emoji||"🎁";
-
-  const name=document.createElement("strong");
-  name.textContent=gift.name||"Gift";
-
-  const category=document.createElement("small");
-  category.textContent=gift.category||"special";
-
-  button.append(emoji,name,category);
-  button.onclick=()=>sendGift(gift);
-
+function renderGifts() {
+ const grid = $("giftGrid");
+ grid.innerHTML = "";
+ const filtered = DEFAULT_GIFTS.filter(g => activeGiftCategory === "all" || g.category === activeGiftCategory);
+ filtered.forEach(gift => {
+  const button = document.createElement("button");
+  button.className = "gift-item";
+  button.type = "button";
+  button.innerHTML = `<span class="gift-emoji">${gift.emoji}</span><strong>${gift.name}</strong><small>🪙 ${gift.coins} Coins</small>`;
+  button.onclick = () => sendGift(gift);
   grid.appendChild(button);
  });
-
- if(!filtered.length){
-  grid.textContent="No gifts available.";
- }
 }
 
-async function loadDynamicGifts(){
-
- if(!RC_API.enableDynamicGifts||!RC_API.giftsEndpoint)return;
-
- try{
-
-  const response=await fetch(RC_API.giftsEndpoint);
-  if(!response.ok)throw new Error("Gift API request failed");
-
-  const data=await response.json();
-
-  if(Array.isArray(data)){
-   giftCatalog=data;
-   renderGifts();
-  }
-
- }catch(error){
-  console.error("Dynamic gift loading error:",error);
- }
-}
-
-document.querySelectorAll("[data-gift-category]").forEach(button=>{
-
- button.onclick=()=>{
-
-  document.querySelectorAll("[data-gift-category]").forEach(item=>{
-   item.classList.remove("active");
-  });
-
-  button.classList.add("active");
-  activeGiftCategory=button.dataset.giftCategory;
-
+document.querySelectorAll("[data-gift-category]").forEach(btn => {
+ btn.onclick = () => {
+  document.querySelectorAll("[data-gift-category]").forEach(i => i.classList.remove("active"));
+  btn.classList.add("active");
+  activeGiftCategory = btn.dataset.giftCategory;
   renderGifts();
  };
 });
 
-$("closeGiftLibrary").onclick=()=>{
- $("giftLibrary").classList.remove("open");
-};
+$("closeGiftLibrary").onclick = () => $("giftLibrary").classList.remove("open");
+$("giftLibrary").onclick = e => { if (e.target === $("giftLibrary")) $("giftLibrary").classList.remove("open"); };
 
-$("giftLibrary").onclick=event=>{
- if(event.target===$("giftLibrary")){
-  $("giftLibrary").classList.remove("open");
- }
-};
-
-/* =========================
-   LIVE GIFT EVENTS
-========================= */
-
-let giftAnimationTimer=null;
-
-function displayLiveGift(gift,sender="Someone"){
-
- $("liveGiftEmoji").textContent=gift.emoji||"🎁";
- $("liveGiftText").textContent=
-  `${sender} sent ${gift.name||"a gift"}!`;
-
- const effect=$("liveGiftEffect");
-
- effect.classList.remove("show");
- void effect.offsetWidth;
- effect.classList.add("show");
-
- clearTimeout(giftAnimationTimer);
-
- giftAnimationTimer=setTimeout(()=>{
-  effect.classList.remove("show");
- },3000);
-}
-
-function sendGift(gift){
-
- const message={
-  type:"rc_gift",
-  gift:{
-   id:gift.id,
-   name:gift.name,
-   emoji:gift.emoji,
-   category:gift.category
-  },
-  sender:profile.name||"RED CHILLI User",
-  timestamp:Date.now()
- };
-
-
- if(rtcDataChannel&&rtcDataChannel.readyState==="open"){
-  rtcDataChannel.send(JSON.stringify(message));
-  $("giftLibrary").classList.remove("open");
-  return;
- }
-
- if(agoraRTM&&typeof agoraRTM.sendGift==="function"){
-  agoraRTM.sendGift(message);
-  $("giftLibrary").classList.remove("open");
-  return;
- }
-
- $("giftLibrary").classList.remove("open");
-
- alert("Gift preview shown. Live sending needs an active call connection.");
-}
-
-function handleIncomingCallEvent(message){
-
- if(!message||!message.type)return;
-
- if(message.type==="rc_gift"){
-  displayLiveGift(message.gift,message.sender||"Your Match");
- }
-
- if(message.type==="rc_profile"){
-  showRemoteProfile(message.profile);
+function spawnGiftBlast(stageEl, emoji) {
+ const sparks = [emoji, "✨", "💖", "🎉", "🔥"];
+ for (let i = 0; i < 18; i++) {
+  const p = document.createElement("span");
+  p.className = "blast-particle";
+  p.textContent = sparks[i % sparks.length];
+  const angle = (Math.PI * 2 * i) / 18;
+  const dist = 110 + Math.random() * 140;
+  p.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+  p.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+  stageEl.appendChild(p);
+  setTimeout(() => p.remove(), 1450);
  }
 }
 
-function attachGiftDataChannel(peerConnection,initiator=false){
+let remoteGiftTimer = null;
+let selfGiftTimer = null;
 
- rtcPeer=peerConnection;
-
- if(initiator){
-  rtcDataChannel=rtcPeer.createDataChannel("redchilli-events");
-  setupGiftDataChannel(rtcDataChannel);
- }else{
-  rtcPeer.ondatachannel=event=>{
-   rtcDataChannel=event.channel;
-   setupGiftDataChannel(rtcDataChannel);
-  };
+function playTargetFrameGift(gift, targetSide, bannerText) {
+ const isBlast = gift.category === "luxury" || gift.category === "party" || gift.coins >= 25;
+ if (targetSide === "remote") {
+  $("remoteGiftEmoji").textContent = gift.emoji || "🎁";
+  $("remoteGiftText").textContent = bannerText;
+  const stage = $("remoteGiftStage");
+  stage.classList.remove("fly-to-remote");
+  void stage.offsetWidth;
+  stage.classList.add("fly-to-remote");
+  if (isBlast) spawnGiftBlast(stage, gift.emoji || "🎉");
+  clearTimeout(remoteGiftTimer);
+  remoteGiftTimer = setTimeout(() => stage.classList.remove("fly-to-remote"), 3400);
+ } else {
+  $("selfGiftEmoji").textContent = gift.emoji || "🎁";
+  $("selfGiftText").textContent = bannerText;
+  const stage = $("selfGiftStage");
+  stage.classList.remove("fly-to-self");
+  void stage.offsetWidth;
+  stage.classList.add("fly-to-self");
+  if (isBlast) spawnGiftBlast(stage, gift.emoji || "🎉");
+  clearTimeout(selfGiftTimer);
+  selfGiftTimer = setTimeout(() => stage.classList.remove("fly-to-self"), 3400);
  }
 }
 
-function setupGiftDataChannel(channel){
+async function sendGift(gift) {
+ const senderName = profile.name || "You";
+ const isLuxury = gift.category === "luxury" || gift.category === "party" || gift.coins >= 25;
 
- channel.onopen=()=>{
-  console.log("RED CHILLI live gift channel connected");
- };
-
- channel.onmessage=event=>{
-  try{
-   handleIncomingCallEvent(JSON.parse(event.data));
-  }catch(error){
-   console.error("Invalid call event:",error);
+ if (RedChilliState.currentRoomId) {
+  const res = await sendChilliGift({
+   emoji: gift.emoji,
+   name: gift.name,
+   cost: gift.coins,
+   isLuxury
+  });
+  if (!res.ok) {
+   alert(res.reason === "Insufficient Chilli Coins"
+    ? "Not enough Chilli Coins! Please top up your wallet."
+    : res.reason);
+   return;
   }
- };
+ }
 
- channel.onerror=error=>console.error("Data channel error:",error);
+ $("giftLibrary").classList.remove("open");
+ playTargetFrameGift(gift, "remote", `${senderName} sent ${gift.name}!`);
 }
 
-function attachAgoraRTM(adapter){
- agoraRTM=adapter;
-}
-
-/* =========================
-   AR LENS STUDIO
-========================= */
-
-const DEFAULT_LENSES=[
-
- {id:"none",name:"Natural Look",description:"Original camera appearance",category:"all"},
- {id:"beauty",name:"Beauty Glow",description:"Beauty filter",category:"beauty"},
- {id:"heart",name:"Heart Crown",description:"Animated heart lens",category:"cute"},
- {id:"bunny",name:"Bunny Face",description:"3D bunny mask",category:"cute"},
- {id:"cat",name:"Cat Lens",description:"3D cat mask",category:"funny"},
- {id:"sparkle",name:"Golden Sparkle",description:"Particle effect",category:"beauty"},
- {id:"royal",name:"Royal Crown",description:"3D crown effect",category:"3d"},
- {id:"background",name:"Magic Background",description:"Background replacement",category:"background"}
+const AR_LENSES = [
+ { id: "none", icon: "📷", name: "Natural Look", description: "Original HD camera", category: "all" },
+ { id: "hearts", icon: "💖", name: "Floating Hearts", description: "Orbiting romantic hearts", category: "romantic" },
+ { id: "blush", icon: "🌸", name: "Rosy Blush", description: "Cheek-tracked soft blush", category: "romantic" },
+ { id: "heart-eyes", icon: "😍", name: "Heart Eyes", description: "Locks onto both eyes", category: "romantic" },
+ { id: "cupid-halo", icon: "💘", name: "Cupid Halo", description: "Glowing love halo above head", category: "romantic" },
+ { id: "rose-mouth", icon: "🌹", name: "Romantic Rose", description: "Rose accent near cheek", category: "romantic" },
+ { id: "bunny", icon: "🐰", name: "Bunny Ears", description: "Head-tracked ears & pink nose", category: "cute" },
+ { id: "cat", icon: "🐱", name: "Kitty Face", description: "Cat ears & animated whiskers", category: "cute" },
+ { id: "puppy", icon: "🐶", name: "Cute Puppy", description: "Floppy ears & puppy nose", category: "cute" },
+ { id: "bear", icon: "🐻", name: "Teddy Ears", description: "Round teddy bear ears", category: "cute" },
+ { id: "butterfly", icon: "🦋", name: "Butterfly Crown", description: "Butterflies around forehead", category: "cute" },
+ { id: "big-eyes", icon: "👀", name: "Googly Eyes", description: "Cartoon oversized eyes", category: "funny" },
+ { id: "shades", icon: "🕶️", name: "Thug Life Shades", description: "Eye-tracked cool glasses", category: "funny" },
+ { id: "clown", icon: "🤡", name: "Party Clown", description: "Red clown nose & wig", category: "funny" },
+ { id: "alien", icon: "👽", name: "Space Alien", description: "Sci-fi alien face overlay", category: "funny" },
+ { id: "nerd", icon: "🤓", name: "Smart Nerd", description: "Oversized geek glasses", category: "funny" },
+ { id: "glow", icon: "✨", name: "Soft Glow", description: "Warm studio beauty light", category: "beauty" },
+ { id: "sparkle", icon: "💎", name: "Diamond Sparkle", description: "Face-contour sparkles", category: "beauty" },
+ { id: "golden-hour", icon: "🌅", name: "Golden Hour", description: "Sunset warmth & radiance", category: "beauty" },
+ { id: "porcelain", icon: "🤍", name: "Porcelain Smooth", description: "Bright clean skin tone", category: "beauty" },
+ { id: "neon", icon: "🌐", name: "Neon Cyber Mesh", description: "Full 3D face radar wireframe", category: "creative" },
+ { id: "cyber-visor", icon: "🥽", name: "Cyberpunk Visor", description: "Glowing neon eye visor", category: "creative" },
+ { id: "fire-aura", icon: "🔥", name: "Chilli Fire Aura", description: "Flames around head contour", category: "creative" },
+ { id: "galaxy", icon: "🌌", name: "Starlight Face", description: "Constellation dots on face", category: "creative" },
+ { id: "crown", icon: "👑", name: "Royal Crown", description: "Golden crown on top of head", category: "glamour" },
+ { id: "tiara", icon: "👸", name: "Diamond Tiara", description: "Sparkling princess tiara", category: "glamour" },
+ { id: "angel", icon: "😇", name: "Angel Halo", description: "Golden floating angel ring", category: "glamour" },
+ { id: "devil", icon: "😈", name: "Red Chilli Horns", description: "Playful red devil horns", category: "glamour" }
 ];
 
-let lensCatalog=[...DEFAULT_LENSES];
+function renderLenses() {
+ const grid = $("arGrid");
+ grid.innerHTML = "";
 
-function renderLenses(){
+ const dynamicSnap = snapLensesLoaded.map((lens, idx) => ({
+  id: `snap_${idx}`,
+  snapIndex: idx,
+  icon: "👻",
+  name: lens.name || `Snap 3D #${idx + 1}`,
+  description: "Official Snap 3D Face Lens",
+  category: "snap3d"
+ }));
 
- const grid=$("arGrid");
- grid.innerHTML="";
-
- const filtered=lensCatalog.filter(lens=>
-  activeLensCategory==="all"||
-  lens.category===activeLensCategory
+ const allEffects = [...AR_LENSES, ...dynamicSnap];
+ const filtered = allEffects.filter(
+  lens => activeLensCategory === "all" || lens.category === activeLensCategory
  );
 
- filtered.forEach(lens=>{
-
-  const button=document.createElement("button");
-  button.className="ar-effect"+(selectedLens===lens.id?" active":"");
-
-  const title=document.createElement("b");
-  title.textContent=lens.name||"AR Lens";
-
-  const description=document.createElement("small");
-  description.textContent=lens.description||"Face effect";
-
-  button.append(title,description);
-
-  button.onclick=async()=>{
-
-   selectedLens=lens.id;
-
-   document.querySelectorAll(".ar-effect").forEach(item=>{
-    item.classList.remove("active");
-   });
-
-   button.classList.add("active");
-
-   await applyRealAREffect(lens);
+ filtered.forEach(lens => {
+  const button = document.createElement("button");
+  button.className = "ar-effect" + (selectedLens === lens.id ? " active" : "");
+  button.innerHTML = `<div class="ar-effect-icon">${lens.icon}</div><div><b>${lens.name}</b><small>${lens.description}</small></div>`;
+  button.onclick = () => {
+   selectedLens = lens.id;
+   currentAREffect = lens.id;
+   renderLenses();
+   applyRealAREffect(lens);
   };
-
   grid.appendChild(button);
  });
-
- if(!filtered.length){
-  grid.textContent="No lenses available.";
- }
 }
 
-async function loadDynamicLenses(){
-
- if(!RC_API.enableDynamicLenses||!RC_API.lensesEndpoint)return;
-
- try{
-
-  const response=await fetch(RC_API.lensesEndpoint);
-  if(!response.ok)throw new Error("Lens API request failed");
-
-  const data=await response.json();
-
-  if(Array.isArray(data)){
-   lensCatalog=data;
-   renderLenses();
-  }
-
- }catch(error){
-  console.error("Dynamic lens loading error:",error);
- }
-}
-
-document.querySelectorAll(".ar-category").forEach(button=>{
-
- button.onclick=()=>{
-
-  document.querySelectorAll(".ar-category").forEach(item=>{
-   item.classList.remove("active");
-  });
-
-  button.classList.add("active");
-  activeLensCategory=button.dataset.category;
-
+document.querySelectorAll(".ar-category").forEach(btn => {
+ btn.onclick = () => {
+  document.querySelectorAll(".ar-category").forEach(i => i.classList.remove("active"));
+  btn.classList.add("active");
+  activeLensCategory = btn.dataset.category;
   renderLenses();
  };
 });
 
-const RC_AR_CONFIG={
- provider:"banuba",
- banuba:{
-  enabled:false,
-  clientToken:"YOUR_BANUBA_CLIENT_TOKEN",
-  effectAssetsURL:"YOUR_EFFECT_ASSETS_URL"
- },
- snap:{
-  enabled:false,
-  apiToken:"YOUR_SNAP_API_TOKEN",
-  lensGroupId:"YOUR_LENS_GROUP_ID"
- }
-};
+$("closeAr").onclick = () => $("arStudio").classList.remove("open");
 
-async function applyRealAREffect(lens){
-
- console.log("Selected AR lens:",lens);
-
- if(lens.id==="none")return;
-
- if(RC_AR_CONFIG.provider==="banuba"&&!RC_AR_CONFIG.banuba.enabled){
-  alert("Banuba SDK, client token and effect assets are not connected yet.");
- }
-
- if(RC_AR_CONFIG.provider==="snap"&&!RC_AR_CONFIG.snap.enabled){
-  alert("Snap Camera Kit credentials and Lens Group are not connected yet.");
- }
-}
-
-function openAR(){
- $("arStudio").classList.add("open");
-}
-
-function closeAR(){
+async function applyRealAREffect(lens) {
  $("arStudio").classList.remove("open");
-}
 
-$("closeAr").onclick=closeAR;
-
-/* =========================
-   REMOTE VIDEO / PROFILE
-========================= */
-
-function showRemoteProfile(remoteProfile){
-
- if(!remoteProfile)return;
-
- const name=remoteProfile.name||"Your Match";
- const age=remoteProfile.age?`, ${remoteProfile.age}`:"";
- const location=remoteProfile.location||"";
-
- $("remoteName").innerHTML=
-  `${escapeHTML(name+age)}${location?`<small>${escapeHTML(location)}</small>`:""}`;
-}
-
-function attachRemoteStream(stream){
-
- $("remoteVideo").srcObject=stream;
- $("remotePlaceholder").style.display="none";
-}
-
-/* =========================
-   SIGNALING PLACEHOLDER
-========================= */
-
-function connectSignaling(){
-
- if(!RC_API.signalingURL||
-    RC_API.signalingURL.includes("YOUR_SIGNALING_SERVER")){
-  console.warn("Configure your RED CHILLI signaling server URL.");
-  return;
+ if (typeof lens.snapIndex === "number") {
+  currentAREffect = "none";
+  await applySnapFilter(lens.snapIndex);
+ } else {
+  await applySnapFilter(-1);
+  initFaceTracking();
  }
 
- signalSocket=new WebSocket(RC_API.signalingURL);
+ const selfLabel = $("selfName");
+ const oldBadge = selfLabel.querySelector(".effect-badge");
+ if (oldBadge) oldBadge.remove();
 
- signalSocket.onopen=()=>{
-  console.log("RED CHILLI signaling connected");
- };
-
- signalSocket.onmessage=event=>{
-
-  try{
-
-   const message=JSON.parse(event.data);
-
-   if(message.type==="profile"){
-    showRemoteProfile(message.profile);
-   }
-
-   if(message.type==="gift"){
-    handleIncomingCallEvent({
-     type:"rc_gift",
-     gift:message.gift,
-     sender:message.sender
-    });
-   }
-
-  }catch(error){
-   console.error("Signaling message error:",error);
-  }
- };
-
- signalSocket.onerror=error=>{
-  console.error("Signaling error:",error);
- };
+ if (lens.id !== "none") {
+  const badge = document.createElement("span");
+  badge.className = "effect-badge self";
+  badge.textContent = `${lens.icon} ${lens.name}`;
+  selfLabel.appendChild(badge);
+ }
 }
 
-/* =========================
-   NEXT MATCH
-========================= */
+let faceMeshInstance = null;
+let latestLandmarks = null;
+let trackingRunning = false;
 
-$("nextButton").onclick=()=>{
- alert("Next Match requires the RED CHILLI matchmaking and signaling backend.");
+function initFaceTracking() {
+ if (faceMeshInstance || typeof FaceMesh === "undefined") return;
+ faceMeshInstance = new FaceMesh({
+  locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+ });
+ faceMeshInstance.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
+ faceMeshInstance.onResults(results => { latestLandmarks = results.multiFaceLandmarks?.[0] || null; });
+}
+
+function startFaceTrackingLoop() {
+ if (trackingRunning) return;
+ trackingRunning = true;
+
+ async function loop() {
+  if (!trackingRunning) return;
+  const video = $("selfVideo");
+  const canvas = $("selfArCanvas");
+
+  if (!selectedLens.startsWith("snap_")) {
+   const rect = canvas.getBoundingClientRect();
+   if (rect.width > 0 && rect.height > 0) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(rect.width * dpr);
+    const targetH = Math.round(rect.height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+     canvas.width = targetW;
+     canvas.height = targetH;
+    }
+   }
+
+   if (video.readyState >= 2 && video.videoWidth > 0) {
+    if (faceMeshInstance && currentAREffect !== "none") {
+     try { await faceMeshInstance.send({ image: video }); } catch (_) {}
+    }
+    drawARCanvas(canvas, video, latestLandmarks, currentAREffect);
+   }
+  }
+  requestAnimationFrame(loop);
+ }
+ requestAnimationFrame(loop);
+}
+
+function mapLandmarkToCoverCanvas(lmPoint, video, canvas) {
+ const vw = video.videoWidth || 1280;
+ const vh = video.videoHeight || 720;
+ const cw = canvas.width;
+ const ch = canvas.height;
+ const videoAspect = vw / vh;
+ const canvasAspect = cw / ch;
+ let renderW, renderH, offsetX, offsetY;
+ if (canvasAspect > videoAspect) {
+  renderW = cw; renderH = cw / videoAspect; offsetX = 0; offsetY = (ch - renderH) / 2;
+ } else {
+  renderH = ch; renderW = ch * videoAspect; offsetX = (cw - renderW) / 2; offsetY = 0;
+ }
+ return { x: offsetX + lmPoint.x * renderW, y: offsetY + lmPoint.y * renderH };
+}
+
+function drawARCanvas(canvas, video, lm, effect) {
+ const ctx = canvas.getContext("2d");
+ ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+ $("selfVideo").style.filter =
+  effect === "glow" ? "brightness(1.09) contrast(1.03) saturate(1.18)" :
+  effect === "golden-hour" ? "brightness(1.08) sepia(0.18) saturate(1.3)" :
+  effect === "porcelain" ? "brightness(1.12) contrast(0.97) saturate(0.95)" :
+  effect === "blush" ? "brightness(1.05) saturate(1.12)" : "none";
+
+ if (effect === "none" || !lm) return;
+
+ const pt = idx => mapLandmarkToCoverCanvas(lm[idx], video, canvas);
+ const forehead = pt(10), chin = pt(152), nose = pt(1), leftEye = pt(33), rightEye = pt(263);
+ const eyeCenter = { x: (leftEye.x + rightEye.x) / 2, y: (leftEye.y + rightEye.y) / 2 };
+ const leftCheek = pt(234), rightCheek = pt(454);
+ const faceW = Math.hypot(rightCheek.x - leftCheek.x, rightCheek.y - leftCheek.y);
+ const faceH = Math.hypot(chin.x - forehead.x, chin.y - forehead.y);
+ const headAngle = Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x);
+
+ function drawHeadEmoji(emoji, x, y, sizePx, offsetY = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(headAngle);
+  ctx.font = `${Math.round(sizePx)}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(emoji, 0, offsetY); ctx.restore();
+ }
+
+ if (effect === "bunny") { drawHeadEmoji("🐰", forehead.x, forehead.y, faceW * 0.88, -faceH * 0.34); drawHeadEmoji("🐽", nose.x, nose.y, faceW * 0.24, 0); }
+ else if (effect === "cat") { drawHeadEmoji("🐱", forehead.x, forehead.y, faceW * 0.84, -faceH * 0.3); }
+ else if (effect === "puppy") { drawHeadEmoji("🐶", forehead.x, forehead.y, faceW * 0.86, -faceH * 0.3); drawHeadEmoji("🖤", nose.x, nose.y, faceW * 0.16, 0); }
+ else if (effect === "bear") { drawHeadEmoji("🐻", forehead.x, forehead.y, faceW * 0.85, -faceH * 0.3); }
+ else if (effect === "crown") { drawHeadEmoji("👑", forehead.x, forehead.y, faceW * 0.72, -faceH * 0.32); }
+ else if (effect === "tiara") { drawHeadEmoji("👸", forehead.x, forehead.y, faceW * 0.72, -faceH * 0.32); }
+ else if (effect === "angel" || effect === "cupid-halo") { drawHeadEmoji(effect === "angel" ? "😇" : "💘", forehead.x, forehead.y, faceW * 0.65, -faceH * 0.38); }
+ else if (effect === "devil") { drawHeadEmoji("😈", forehead.x, forehead.y, faceW * 0.78, -faceH * 0.3); }
+ else if (effect === "heart-eyes") { drawHeadEmoji("❤️", leftEye.x, leftEye.y, faceW * 0.24, 0); drawHeadEmoji("❤️", rightEye.x, rightEye.y, faceW * 0.24, 0); }
+ else if (effect === "big-eyes") { drawHeadEmoji("👀", eyeCenter.x, eyeCenter.y, faceW * 0.48, 0); }
+ else if (effect === "shades") { drawHeadEmoji("🕶️", eyeCenter.x, eyeCenter.y, faceW * 0.76, 0); }
+ else if (effect === "nerd") { drawHeadEmoji("🤓", eyeCenter.x, eyeCenter.y, faceW * 0.76, 0); }
+ else if (effect === "clown") { drawHeadEmoji("🔴", nose.x, nose.y, faceW * 0.22, 0); drawHeadEmoji("🤡", forehead.x, forehead.y, faceW * 0.78, -faceH * 0.32); }
+ else if (effect === "alien") { drawHeadEmoji("👽", eyeCenter.x, eyeCenter.y, faceW * 0.95, 0); }
+ else if (effect === "rose-mouth") { drawHeadEmoji("🌹", rightCheek.x, rightCheek.y, faceW * 0.34, faceH * 0.12); }
+ else if (effect === "blush") {
+  [pt(116), pt(345)].forEach(cheekPt => {
+   const g = ctx.createRadialGradient(cheekPt.x, cheekPt.y, 4, cheekPt.x, cheekPt.y, faceW * 0.16);
+   g.addColorStop(0, "rgba(255, 62, 145, 0.52)"); g.addColorStop(1, "rgba(255, 62, 145, 0)");
+   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cheekPt.x, cheekPt.y, faceW * 0.16, 0, Math.PI * 2); ctx.fill();
+  });
+ } else if (effect === "hearts" || effect === "sparkle" || effect === "butterfly" || effect === "fire-aura") {
+  const t = Date.now() / 650;
+  const icon = effect === "hearts" ? "💖" : effect === "butterfly" ? "🦋" : effect === "fire-aura" ? "🔥" : "✨";
+  for (let i = 0; i < 7; i++) {
+   const angle = t + (i * Math.PI * 2) / 7;
+   drawHeadEmoji(icon, forehead.x + Math.cos(angle) * faceW * 0.65, forehead.y - faceH * 0.12 + Math.sin(angle) * faceH * 0.28, faceW * 0.2, 0);
+  }
+ } else if (effect === "cyber-visor") {
+  ctx.save(); ctx.translate(eyeCenter.x, eyeCenter.y); ctx.rotate(headAngle);
+  ctx.fillStyle = "rgba(0, 245, 212, 0.38)"; ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-faceW * 0.38, -faceH * 0.08, faceW * 0.76, faceH * 0.16, 14);
+  ctx.fill(); ctx.stroke(); ctx.restore();
+ } else if (effect === "neon" || effect === "galaxy") {
+  ctx.fillStyle = effect === "neon" ? "#00f5d4" : "#ffd600";
+  for (let i = 0; i < lm.length; i += 4) {
+   const p = pt(i); ctx.beginPath(); ctx.arc(p.x, p.y, effect === "neon" ? 2.4 : 2.8, 0, Math.PI * 2); ctx.fill();
+  }
+ }
+}
+
+$("nextButton").onclick = async () => {
+ await endOrSkipCall();
+ startCallTimer();
+ await triggerLiveMatch();
 };
 
-/* =========================
-   END CALL
-========================= */
-
-function closeCallConnections(){
-
- if(rtcDataChannel){
-  try{rtcDataChannel.close()}catch(error){}
-  rtcDataChannel=null;
- }
-
- if(rtcPeer){
-  try{rtcPeer.close()}catch(error){}
-  rtcPeer=null;
- }
-
- if(signalSocket){
-  try{signalSocket.close()}catch(error){}
-  signalSocket=null;
- }
-}
-
-function endCall(){
-
- closeCallConnections();
+async function endCall() {
+ clearInterval(callTimerInterval);
+ trackingRunning = false;
  stopCamera();
+ await endOrSkipCall();
 
  $("call").classList.remove("active");
- $("setup").style.display="flex";
-
+ $("setup").style.display = "flex";
  $("qualityPanel").classList.remove("open");
  $("moreMenu").classList.remove("open");
- closeAR();
-
+ $("arStudio").classList.remove("open");
  $("giftLibrary").classList.remove("open");
- $("liveGiftEffect").classList.remove("show");
+ $("remoteGiftStage").classList.remove("fly-to-remote");
+ $("selfGiftStage").classList.remove("fly-to-self");
 
- $("remoteVideo").srcObject=null;
- $("remotePlaceholder").style.display="flex";
-
- $("remoteName").textContent="Your Match";
+ $("remoteVideo").srcObject = null;
+ $("remotePlaceholder").style.display = "flex";
+ $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Natural</span>`;
 }
 
-$("endButton").onclick=endCall;
-$("exitButton").onclick=endCall;
-
-window.addEventListener("pagehide",()=>{
- closeCallConnections();
- stopCamera();
-});
-
-/* =========================
-   INITIALIZE
-========================= */
+$("endButton").onclick = endCall;
+$("exitButton").onclick = endCall;
+window.addEventListener("pagehide", endCall);
 
 renderGifts();
 renderLenses();
-
-loadDynamicGifts();
-loadDynamicLenses();
-
 </script>
 
 </body>

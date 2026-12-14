@@ -5199,498 +5199,6 @@ if (typeof window.toast === "function") {
 
 
 
-(() => {
-  "use strict";
-/*=== ye discover btn card me profile bharne par auto fetch karta hai===*/
-
-  const STORAGE_KEYS = {
-    profile: "rc_final_profile_v1",
-    likes: "rc_final_likes_v1",
-    matches: "rc_final_matches_v1"
-  };
-
-  if (!document.getElementById("rcFinalCleanStyle")) {
-    const style = document.createElement("style");
-    style.id = "rcFinalCleanStyle";
-    style.textContent = `
-      #discoverCard .hero-art.has-photo::before {
-        background: linear-gradient(0deg, rgba(16, 10, 22, 0.78) 0%, rgba(16, 10, 22, 0.10) 45%, transparent 100%) !important;
-      }
-      #discoverCard .hero-info h2 {
-        margin: 0 !important;
-        font-size: 28px !important;
-        font-weight: 850 !important;
-        line-height: 1.2 !important;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-      }
-      .rc-below-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 10px;
-        font-size: 12px;
-        font-weight: 700;
-      }
-      .rc-meta-chip {
-        background: #fff3f6;
-        color: #b80f49;
-        border: 1px solid #ffd4df;
-        padding: 4px 10px;
-        border-radius: 999px;
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  function loadJson(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (_) {
-      return fallback;
-    }
-  }
-
-  function saveJson(key, val) {
-    try {
-      localStorage.setItem(key, JSON.stringify(val));
-    } catch (e) {
-      console.warn("Storage error:", e);
-    }
-  }
-
-  function getUid(person) {
-    if (!person) return "";
-    if (person.id) return String(person.id).trim().toLowerCase();
-    return `${String(person.name || "").trim().toLowerCase()}_${String(person.age || "").trim()}_${String(person.city || "").trim().toLowerCase()}`;
-  }
-
-  function getSlot1Photo() {
-    const slot1 = document.getElementById("photoSlot1");
-    if (!slot1) return "";
-    const img = slot1.querySelector("img");
-    if (!img) return "";
-    const src = (img.currentSrc || img.src || "").trim();
-    if (!src || src.includes("placehold.co")) return "";
-    return src;
-  }
-
-  function getSelection(keys) {
-    if (typeof profileSelections === "undefined" || !profileSelections) return "";
-    const norm = s => String(s).toLowerCase().replace(/[.…]/g, "").replace(/\s+/g, " ").trim();
-    const all = Object.keys(profileSelections);
-    for (const target of keys) {
-      const found = all.find(k => norm(k) === norm(target));
-      if (found !== undefined) {
-        const val = profileSelections[found];
-        if (Array.isArray(val) && val.length) return val.join(", ");
-        if (typeof val === "string" && val.trim()) return val.trim();
-      }
-    }
-    return "";
-  }
-
-  function buildUserProfile() {
-    const saved = loadJson(STORAGE_KEYS.profile, null) || {};
-    const nameVal = (document.getElementById("profileName")?.value || "").trim();
-    const ageVal = Number(document.getElementById("profileAge")?.value);
-    const cityVal = (document.getElementById("profileCity")?.value || "").trim();
-    const bioVal = (document.getElementById("profileBio")?.value || "").trim();
-    const genderVal = (document.getElementById("profileGender")?.value || "").trim();
-    const intentVal = (document.getElementById("profileIntent")?.value || "").trim();
-
-    const name = nameVal || saved.name || "Chilli";
-    const age = ageVal || Number(saved.age) || 25;
-    const city = cityVal || saved.city || "";
-    const bio = bioVal || saved.bio || "Good conversations, great food, and little adventures.";
-    const gender = genderVal || saved.gender || "";
-    const intent = intentVal || saved.intent || "";
-
-    const rawTags = (document.getElementById("profileInterests")?.value || "").trim();
-    let tags = rawTags ? rawTags.split(",").map(t => t.trim()).filter(Boolean) : [];
-    if (!tags.length) {
-      const selTags = getSelection(["Interests", "Interest"]);
-      if (selTags) tags = selTags.split(",").map(t => t.trim()).filter(Boolean);
-    }
-    if (!tags.length && Array.isArray(saved.tags) && saved.tags.length) tags = saved.tags;
-    if (!tags.length) tags = ["Travel", "Music"];
-
-    const livePhoto = getSlot1Photo();
-    const photo = livePhoto || saved.photo || "";
-
-    return {
-      id: "my-profile",
-      name,
-      age,
-      city,
-      bio,
-      gender,
-      intent,
-      tags: tags.slice(0, 4),
-      photo,
-      verified: true,
-      color: saved.color || "linear-gradient(145deg,#ff3157,#b5002b 60%,#3a1020)"
-    };
-  }
-
-  function restoreFormInputs() {
-    const saved = loadJson(STORAGE_KEYS.profile, null);
-    if (!saved) return;
-
-    const fields = [
-      ["profileName", saved.name],
-      ["profileAge", saved.age],
-      ["profileCity", saved.city],
-      ["profileBio", saved.bio],
-      ["profileGender", saved.gender],
-      ["profileIntent", saved.intent],
-      ["profileInterests", Array.isArray(saved.tags) ? saved.tags.join(", ") : ""]
-    ];
-
-    fields.forEach(([id, value]) => {
-      const el = document.getElementById(id);
-      if (el && value !== undefined && value !== null && String(value) !== "") {
-        el.value = value;
-      }
-    });
-
-    if (saved.photo) {
-      const slot1 = document.getElementById("photoSlot1");
-      if (slot1 && !slot1.querySelector("img")) {
-        const img = document.createElement("img");
-        img.src = saved.photo;
-        img.alt = "Profile photo 1";
-        img.style.cssText = "width:100%;height:125px;object-fit:cover;display:block;";
-        slot1.insertBefore(img, slot1.firstChild);
-        slot1.classList.add("profile-photo-main");
-      }
-      if (typeof updateHeaderProfilePhoto === "function") {
-        updateHeaderProfilePhoto(saved.photo);
-      }
-    }
-  }
-
-  function getCardsPool() {
-    const base = Array.isArray(profiles) ? profiles.filter(p => p.id !== "my-profile") : [];
-    const me = buildUserProfile();
-    return [me, ...base];
-  }
-
-  function syncStateLists() {
-    const me = buildUserProfile();
-    saveJson(STORAGE_KEYS.profile, me);
-
-    const defaultLikes = Array.isArray(profiles) ? [profiles[1], profiles[4]].filter(Boolean) : [];
-    const defaultMatches = Array.isArray(profiles) ? [profiles[0], profiles[2]].filter(Boolean) : [];
-
-    const hasLikes = localStorage.getItem(STORAGE_KEYS.likes) !== null;
-    const hasMatches = localStorage.getItem(STORAGE_KEYS.matches) !== null;
-
-    let likesList = hasLikes ? loadJson(STORAGE_KEYS.likes, []) : defaultLikes;
-    let matchesList = hasMatches ? loadJson(STORAGE_KEYS.matches, []) : defaultMatches;
-
-    // Agar my-profile pehle se list mein maujood hai, toh uska data fresh karo (par agar cut kar diya tha toh jabardasti mat jodo)
-    likesList = likesList.map(item => (getUid(item) === "my-profile" ? { ...item, ...me } : item));
-    matchesList = matchesList.map(item => (getUid(item) === "my-profile" ? { ...item, ...me } : item));
-
-    window.likes = likesList;
-    window.matches = matchesList;
-    saveJson(STORAGE_KEYS.likes, likesList);
-    saveJson(STORAGE_KEYS.matches, matchesList);
-  }
-
-  function handleLikeProfile(person) {
-    if (!person) return;
-    const freshMe = buildUserProfile();
-    saveJson(STORAGE_KEYS.profile, freshMe);
-
-    const target = getUid(person) === "my-profile" ? { ...freshMe } : { ...person };
-    syncStateLists();
-
-    const uid = getUid(target);
-    const existingIdx = window.likes.findIndex(item => getUid(item) === uid);
-
-    if (existingIdx !== -1) {
-      window.likes.splice(existingIdx, 1);
-      window.likes.unshift(target);
-      saveJson(STORAGE_KEYS.likes, window.likes);
-      window.renderConnections();
-      if (typeof toast === "function") toast(`Updated ${target.name} in Likes ❤️`);
-      return;
-    }
-
-    // Cut karne ke baad dobara Like dabane par hamesha wapas Likes & Matches mein judega
-    window.likes.unshift(target);
-    saveJson(STORAGE_KEYS.likes, window.likes);
-
-    if (typeof window.rcAddNotification === "function") {
-      try {
-        window.rcAddNotification({
-          type: "like",
-          name: target.name || "Member",
-          age: target.age || 25,
-          photo: target.photo || ""
-        });
-      } catch (_) {}
-    }
-
-    window.renderConnections();
-    if (typeof toast === "function") toast(`Liked ${target.name} ❤️`);
-  }
-
-  function handleDeleteCard(uid, kind) {
-    syncStateLists();
-    if (kind === "match") {
-      const idx = window.matches.findIndex(item => getUid(item) === uid);
-      if (idx !== -1) {
-        const removed = window.matches.splice(idx, 1)[0];
-        saveJson(STORAGE_KEYS.matches, window.matches);
-        if (typeof toast === "function") toast(`Deleted ${removed.name || "match"}`);
-      }
-    } else {
-      const idx = window.likes.findIndex(item => getUid(item) === uid);
-      if (idx !== -1) {
-        const removed = window.likes.splice(idx, 1)[0];
-        saveJson(STORAGE_KEYS.likes, window.likes);
-        if (typeof toast === "function") toast(`Deleted ${removed.name || "like"}`);
-      }
-    }
-    window.renderConnections();
-  }
-
-  window.bindCards = function (root) {
-    if (!root) return;
-
-    root.querySelectorAll("[data-pass]").forEach(btn => {
-      btn.onclick = () => {
-        const card = btn.closest(".person");
-        const uid = card?.dataset.profileId || "";
-        const kind = card?.dataset.cardKind || "";
-        if (kind === "like" || kind === "match") {
-          handleDeleteCard(uid, kind);
-          return;
-        }
-        if (card) card.style.display = "none";
-        if (typeof toast === "function") toast(`Passed on ${btn.dataset.pass} (demo)`);
-      };
-    });
-
-    root.querySelectorAll("[data-like]").forEach(btn => {
-      btn.onclick = () => {
-        const pool = getCardsPool();
-        const card = btn.closest(".person");
-        const uid = card?.dataset.profileId || "";
-        const likeName = String(btn.dataset.like || "").trim().toLowerCase();
-        const me = pool[0]; // hamesha my-profile
-
-        let person =
-          pool.find(p => getUid(p) === uid) ||
-          pool.find(p => String(p.name || "").trim().toLowerCase() === likeName);
-
-        // Agar card par user ka apna naam ya "my-profile" hai toh fresh `me` lo
-        if (uid === "my-profile" || (me && likeName === String(me.name || "").trim().toLowerCase())) {
-          person = me;
-        }
-
-        if (person) handleLikeProfile(person);
-      };
-    });
-
-    root.querySelectorAll("[data-message]").forEach(btn => {
-      btn.onclick = () => {
-        const pool = getCardsPool();
-        const card = btn.closest(".person");
-        const uid = card?.dataset.profileId || "";
-        const person =
-          pool.find(p => getUid(p) === uid) ||
-          pool.find(p => String(p.name || "").toLowerCase() === String(btn.dataset.message || "").toLowerCase());
-        if (typeof openChatWindow === "function") {
-          openChatWindow(btn.dataset.message, person ? person.age : "", "online", person ? person.id : "");
-        }
-      };
-    });
-  };
-
-  // Dashboard grid (#dashboardPeople) mein bhi apna fresh card + baaki 6 cards render karo
-  function renderDashboardCards() {
-    const dashGrid = document.getElementById("dashboardPeople");
-    if (!dashGrid || typeof personCard !== "function") return;
-    const pool = getCardsPool();
-    dashGrid.innerHTML = pool.map(p => {
-      const uid = getUid(p);
-      const html = personCard(p, "discover");
-      return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="dashboard"`);
-    }).join("");
-    window.bindCards(dashGrid);
-  }
-
-  window.renderDiscover = function () {
-    const box = document.getElementById("discoverCard");
-    if (!box) return;
-
-    const list = getCardsPool();
-    if (!list.length) return;
-
-    if (typeof currentIndex !== "number" || currentIndex < 0) currentIndex = 0;
-    const p = list[currentIndex % list.length];
-    const hasPhoto = Boolean(p.photo);
-    const bgStyle = hasPhoto
-      ? `background: url('${p.photo}') center/cover no-repeat;`
-      : `background:${p.color || "linear-gradient(145deg,#f4b5c2,#c33b64 55%,#4b1a35)"};`;
-
-    const chips = [];
-    if (p.city) chips.push(`<span class="rc-meta-chip">📍 ${p.city}</span>`);
-    if (p.gender && p.gender !== "Choose gender" && p.gender !== "Prefer not to say") {
-      chips.push(`<span class="rc-meta-chip">${p.gender}</span>`);
-    }
-    if (p.intent) chips.push(`<span class="rc-meta-chip">💘 ${p.intent}</span>`);
-
-    box.innerHTML = `
-      <div class="hero-art ${hasPhoto ? "has-photo" : ""}" style="${bgStyle}">
-        ${hasPhoto ? "" : '<div class="silhouette"></div>'}
-        ${p.verified ? '<span class="verified">✓</span>' : ""}
-        <div class="hero-info">
-          <h2>${p.name || "Member"}${p.age ? `, ${p.age}` : ""} ${p.verified ? "✓" : ""}</h2>
-        </div>
-      </div>
-      <div class="hero-bio">
-        ${chips.length ? `<div class="rc-below-meta">${chips.join("")}</div>` : ""}
-        <p>${p.bio || ""}</p>
-        <div class="tags">
-          ${(p.tags || []).map(t => `<span class="tag">${t}</span>`).join("")}
-        </div>
-      </div>
-      <div class="swipe-actions">
-        <button class="pass" id="passCurrent" aria-label="Pass">×</button>
-        <button class="star" id="superCurrent" aria-label="Super like">★</button>
-        <button class="like" id="likeCurrent" aria-label="Like">♥</button>
-      </div>
-    `;
-
-    document.getElementById("passCurrent").onclick = () => {
-      currentIndex++;
-      window.renderDiscover();
-      if (typeof toast === "function") toast("Next profile (demo)");
-    };
-
-    document.getElementById("likeCurrent").onclick = () => {
-      const freshList = getCardsPool();
-      const picked = freshList[currentIndex % freshList.length];
-      handleLikeProfile(picked);
-      currentIndex++;
-      window.renderDiscover();
-    };
-
-    document.getElementById("superCurrent").onclick = () => {
-      const freshList = getCardsPool();
-      const picked = freshList[currentIndex % freshList.length];
-      if (typeof spendCoins === "function" && spendCoins(25, "Super Like")) {
-        handleLikeProfile(picked);
-        currentIndex++;
-        window.renderDiscover();
-        if (typeof toast === "function") toast(`Super Like sent to ${picked.name} ⭐`);
-      }
-    };
-  };
-
-  window.renderConnections = function () {
-    syncStateLists();
-    const mg = document.getElementById("matchesGrid");
-    const lg = document.getElementById("likesGrid");
-    const countEl = document.getElementById("matchCount");
-
-    if (mg) {
-      mg.innerHTML = window.matches.length
-        ? window.matches.map(p => {
-            const uid = getUid(p);
-            const html = typeof personCard === "function" ? personCard(p, "match") : "";
-            return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="match"`);
-          }).join("")
-        : '<div class="empty">No matches yet.</div>';
-    }
-
-    if (lg) {
-      lg.innerHTML = window.likes.length
-        ? window.likes.map(p => {
-            const uid = getUid(p);
-            const html = typeof personCard === "function" ? personCard(p, "like") : "";
-            return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="like"`);
-          }).join("")
-        : '<div class="empty">No likes yet. Like profiles in Discover or Dashboard.</div>';
-    }
-
-    if (mg) window.bindCards(mg);
-    if (lg) window.bindCards(lg);
-    if (countEl) countEl.textContent = `${window.matches.length} demo matches · ${window.likes.length} likes`;
-  };
-
-  function bootAll() {
-    const me = buildUserProfile();
-    saveJson(STORAGE_KEYS.profile, me);
-    if (me.photo && typeof updateHeaderProfilePhoto === "function") {
-      updateHeaderProfilePhoto(me.photo);
-    }
-    syncStateLists();
-    renderDashboardCards();
-    window.renderDiscover();
-    window.renderConnections();
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    restoreFormInputs();
-    bootAll();
-
-    const triggerProfileSync = () => {
-      setTimeout(() => {
-        currentIndex = 0;
-        bootAll();
-      }, 120);
-      setTimeout(() => {
-        bootAll();
-      }, 320);
-    };
-
-    document.getElementById("saveProfile")?.addEventListener("click", triggerProfileSync);
-    document.querySelectorAll("form").forEach(form => {
-      form.addEventListener("submit", triggerProfileSync);
-    });
-
-    const slot1 = document.getElementById("photoSlot1");
-    if (slot1 && typeof MutationObserver !== "undefined") {
-      const obs = new MutationObserver(() => {
-        setTimeout(bootAll, 140);
-      });
-      obs.observe(slot1, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
-    }
-
-    document.getElementById("photo1")?.addEventListener("change", () => {
-      setTimeout(bootAll, 220);
-    });
-
-    ["profileName", "profileAge", "profileCity", "profileBio", "profileInterests", "profileGender", "profileIntent"].forEach(id => {
-      const el = document.getElementById(id);
-      el?.addEventListener("input", () => setTimeout(bootAll, 80));
-      el?.addEventListener("change", () => setTimeout(bootAll, 80));
-    });
-
-    document.querySelectorAll('[data-view="dashboard"], [data-go="dashboard"]').forEach(btn => {
-      btn.addEventListener("click", () => setTimeout(renderDashboardCards, 60));
-    });
-
-    document.querySelectorAll('[data-view="discover"], [data-go="discover"]').forEach(btn => {
-      btn.addEventListener("click", () => setTimeout(() => window.renderDiscover(), 60));
-    });
-
-    document.querySelectorAll('[data-view="likes"], [data-go="likes"]').forEach(btn => {
-      btn.addEventListener("click", () => setTimeout(() => window.renderConnections(), 60));
-    });
-  });
-})();
-
-
-
-
-
 
 
 (() => {
@@ -5941,7 +5449,8 @@ New likes profile strength auto fetch
    RED CHILLI — AUDIO +vidio CALLING card section dashboard me,FIXED ORDER & BOOST ON MY PROFILE ONLY
    - Straight order (no reverse/jumpy shifting)
    - "🔥 Boosted" badge ONLY on user's own auto-fetched profile
-   - 10s sync keeps own boosted profile at #1 while boost is active
+   - 10s sync keeps own boosted profile active ONLY while Online + Boost active
+   - Two stacked lines (Row 1 + Row 2) in Audio & Video rails
    ========================================================= */
 
   const PLAN_KEY = "rc_demo_plan";
@@ -6031,8 +5540,80 @@ New likes profile strength auto fetch
       isOnline: false,
       audioAvailable: true,
       videoAvailable: true
+    },
+    {
+      id: "audio-6",
+      name: "Kavya",
+      age: 23,
+      city: "Patna",
+      gender: "Woman",
+      relationshipGoal: "Genuine conversations",
+      bio: "Evening walks, playlists and honest chats.",
+      tags: ["Music", "Walks"],
+      verified: true,
+      photo: "",
+      isOnline: false,
+      audioAvailable: true,
+      videoAvailable: true
+    },
+    {
+      id: "audio-7",
+      name: "Neha",
+      age: 26,
+      city: "Bhubaneswar",
+      gender: "Woman",
+      relationshipGoal: "Long-term relationship",
+      bio: "Foodie, travel diaries and calm vibes.",
+      tags: ["Food", "Travel"],
+      verified: false,
+      photo: "",
+      isOnline: false,
+      audioAvailable: true,
+      videoAvailable: true
+    },
+    {
+      id: "audio-8",
+      name: "Tanya",
+      age: 25,
+      city: "Varanasi",
+      gender: "Woman",
+      relationshipGoal: "New friends & chats",
+      bio: "Late-night talks, cinema and chai.",
+      tags: ["Cinema", "Chai"],
+      verified: true,
+      photo: "",
+      isOnline: false,
+      audioAvailable: true,
+      videoAvailable: true
     }
   ];
+
+  function ensureTwoRowRailStyle() {
+    if (document.getElementById("rcTwoRowCallingRailStyle")) return;
+    const style = document.createElement("style");
+    style.id = "rcTwoRowCallingRailStyle";
+    style.textContent = `
+      .rc-calling-two-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+      }
+      .rc-calling-line-row {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-behavior: smooth;
+        padding-bottom: 4px;
+      }
+      .rc-calling-line-row .dating-card {
+        flex: 0 0 auto;
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   function escCalling(v) {
     return String(v ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -6460,14 +6041,31 @@ New likes profile strength auto fetch
     return card;
   }
 
+  function attachRowPauseListeners(rowEl) {
+    if (!rowEl || rowEl.dataset.callingPauseBound) return;
+    rowEl.dataset.callingPauseBound = "true";
+    rowEl.addEventListener("touchstart", () => pauseAudioRotation(), { passive: true });
+    rowEl.addEventListener("pointerdown", () => pauseAudioRotation(), { passive: true });
+    rowEl.addEventListener("scroll", () => pauseAudioRotation(), { passive: true });
+    rowEl.addEventListener("mouseenter", () => pauseAudioRotation(), { passive: true });
+  }
+
+  // Offline hone par own card bilkul nahi dikhega; Online + service enabled hone par hi dikhega
   function shouldShowOwnProviderInRail(connectionType) {
-    if (!isProviderOnlineMode()) return false;
+    const isOnline = isProviderOnlineMode();
+    if (!isOnline) {
+      audioCycleStep = 0;
+      videoCycleStep = 0;
+      return false;
+    }
     return isServiceEnabled(connectionType);
   }
 
   function renderRailWithSync(railId, connectionType, baseList) {
     const rail = document.getElementById(railId);
     if (!rail) return;
+
+    ensureTwoRowRailStyle();
 
     const cacheKey = connectionType === "video" ? "__rcBaseVideoProfiles" : "__rcBaseCallingProfiles";
     if (Array.isArray(baseList) && baseList.length) {
@@ -6479,8 +6077,10 @@ New likes profile strength auto fetch
         ? window[cacheKey]
         : DEFAULT_AUDIO_CARDS;
 
-    const myProfile = getAutoFetchedCallingProfile(connectionType);
-    const boosted = isCallingBoostActive();
+    const isOnline = isProviderOnlineMode();
+    const showOwn = shouldShowOwnProviderInRail(connectionType);
+    const myProfile = showOwn ? getAutoFetchedCallingProfile(connectionType) : null;
+    const boosted = isOnline && showOwn && isCallingBoostActive();
 
     if (!boosted) {
       if (connectionType === "video") videoCycleStep = 0;
@@ -6494,11 +6094,12 @@ New likes profile strength auto fetch
       )
       .filter(
         (p) =>
+          !myProfile ||
           String(p.name || "").trim().toLowerCase() !== String(myProfile.name || "").trim().toLowerCase()
       );
 
     const orderedCards = [];
-    if (shouldShowOwnProviderInRail(connectionType)) {
+    if (showOwn && myProfile) {
       orderedCards.push({
         ...myProfile,
         isOwnProfile: true,
@@ -6512,11 +6113,36 @@ New likes profile strength auto fetch
     const step = connectionType === "video" ? videoCycleStep : audioCycleStep;
     const cardsToRender = boosted ? cycleCards(finalCards, step) : finalCards;
 
-    rail.replaceChildren();
-    cardsToRender.forEach((profile) => {
+    const splitIndex = Math.ceil(cardsToRender.length / 2);
+    const topLineCards = cardsToRender.slice(0, splitIndex);
+    const bottomLineCards = cardsToRender.slice(splitIndex);
+
+    const wrapEl = document.createElement("div");
+    wrapEl.className = "rc-calling-two-lines";
+
+    const topRowEl = document.createElement("div");
+    topRowEl.className = "rc-calling-line-row rc-calling-line-top";
+    attachRowPauseListeners(topRowEl);
+
+    topLineCards.forEach((profile) => {
       const showBoostBadge = Boolean(boosted && profile.isOwnProfile);
-      rail.appendChild(buildCallingCardElement(profile, showBoostBadge, connectionType));
+      topRowEl.appendChild(buildCallingCardElement(profile, showBoostBadge, connectionType));
     });
+    wrapEl.appendChild(topRowEl);
+
+    if (bottomLineCards.length) {
+      const bottomRowEl = document.createElement("div");
+      bottomRowEl.className = "rc-calling-line-row rc-calling-line-bottom";
+      attachRowPauseListeners(bottomRowEl);
+
+      bottomLineCards.forEach((profile) => {
+        const showBoostBadge = Boolean(boosted && profile.isOwnProfile);
+        bottomRowEl.appendChild(buildCallingCardElement(profile, showBoostBadge, connectionType));
+      });
+      wrapEl.appendChild(bottomRowEl);
+    }
+
+    rail.replaceChildren(wrapEl);
   }
 
   function renderCallingCardsWithSync(baseList) {
@@ -6725,6 +6351,10 @@ New likes profile strength auto fetch
     };
 
     const syncOnlineStatusOnly = () => {
+      if (!isProviderOnlineMode()) {
+        audioCycleStep = 0;
+        videoCycleStep = 0;
+      }
       runAutoFetchSafely();
       renderCallingCardsWithSync();
     };
@@ -6784,6 +6414,11 @@ New likes profile strength auto fetch
 
     if (!window.__rcAudio10sSyncTimer) {
       window.__rcAudio10sSyncTimer = setInterval(() => {
+        if (!isProviderOnlineMode()) {
+          audioCycleStep = 0;
+          videoCycleStep = 0;
+          return;
+        }
         if (isCallingBoostActive() && !isRotationPaused()) {
           audioCycleStep += 1;
           videoCycleStep += 1;
@@ -6809,3 +6444,520 @@ New likes profile strength auto fetch
     setTimeout(() => renderCallingCardsWithSync(DEFAULT_AUDIO_CARDS), 120);
   }
 })();
+
+
+
+
+
+
+
+
+
+(() => {
+  "use strict";
+/*=== ye discover btn card me profile bharne par auto fetch karta hai===*/
+
+  const STORAGE_KEYS = {
+    profile: "rc_final_profile_v1",
+    likes: "rc_final_likes_v1",
+    matches: "rc_final_matches_v1"
+  };
+
+  if (!document.getElementById("rcFinalCleanStyle")) {
+    const style = document.createElement("style");
+    style.id = "rcFinalCleanStyle";
+    style.textContent = `
+      #discoverCard .hero-art.has-photo::before {
+        background: linear-gradient(0deg, rgba(16, 10, 22, 0.78) 0%, rgba(16, 10, 22, 0.10) 45%, transparent 100%) !important;
+      }
+      #discoverCard .hero-info h2 {
+        margin: 0 !important;
+        font-size: 28px !important;
+        font-weight: 850 !important;
+        line-height: 1.2 !important;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      }
+      .rc-below-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .rc-meta-chip {
+        background: #fff3f6;
+        color: #b80f49;
+        border: 1px solid #ffd4df;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {
+      console.warn("Storage error:", e);
+    }
+  }
+
+  function getUid(person) {
+    if (!person) return "";
+    if (person.id) return String(person.id).trim().toLowerCase();
+    return `${String(person.name || "").trim().toLowerCase()}_${String(person.age || "").trim()}_${String(person.city || "").trim().toLowerCase()}`;
+  }
+
+  function getSlot1Photo() {
+    const slot1 = document.getElementById("photoSlot1");
+    if (!slot1) return "";
+    const img = slot1.querySelector("img");
+    if (!img) return "";
+    const src = (img.currentSrc || img.src || "").trim();
+    if (!src || src.includes("placehold.co")) return "";
+    return src;
+  }
+
+  function getSelection(keys) {
+    if (typeof profileSelections === "undefined" || !profileSelections) return "";
+    const norm = s => String(s).toLowerCase().replace(/[.…]/g, "").replace(/\s+/g, " ").trim();
+    const all = Object.keys(profileSelections);
+    for (const target of keys) {
+      const found = all.find(k => norm(k) === norm(target));
+      if (found !== undefined) {
+        const val = profileSelections[found];
+        if (Array.isArray(val) && val.length) return val.join(", ");
+        if (typeof val === "string" && val.trim()) return val.trim();
+      }
+    }
+    return "";
+  }
+
+  function getPlanBadgeChip(person) {
+    const planRaw = String(
+      person?.plan ||
+      (person?.isVip ? "vip" : "") ||
+      window.profileSchema?.plan ||
+      (window.profileSchema?.isVip ? "vip" : "") ||
+      localStorage.getItem("rc_demo_plan") ||
+      ""
+    ).toLowerCase().trim();
+
+    if (planRaw === "vip") {
+      return `<span class="rc-meta-chip" style="background:#ffbe3b;color:#3b2300;border-color:#eab308;">VIP</span>`;
+    }
+    if (planRaw === "gold") {
+      return `<span class="rc-meta-chip" style="background:#fff0c2;color:#7a4b00;border-color:#f3cb69;">GOLD</span>`;
+    }
+    return "";
+  }
+
+  function buildUserProfile() {
+    const saved = loadJson(STORAGE_KEYS.profile, null) || {};
+    const nameVal = (document.getElementById("profileName")?.value || "").trim();
+    const ageVal = Number(document.getElementById("profileAge")?.value);
+    const cityVal = (document.getElementById("profileCity")?.value || "").trim();
+    const bioVal = (document.getElementById("profileBio")?.value || "").trim();
+    const genderVal = (document.getElementById("profileGender")?.value || "").trim();
+    const intentVal = (document.getElementById("profileIntent")?.value || "").trim();
+
+    const name = nameVal || saved.name || "Chilli";
+    const age = ageVal || Number(saved.age) || 25;
+    const city = cityVal || saved.city || "";
+    const bio = bioVal || saved.bio || "Good conversations, great food, and little adventures.";
+    const gender = genderVal || saved.gender || "";
+    const intent = intentVal || saved.intent || "";
+
+    const rawTags = (document.getElementById("profileInterests")?.value || "").trim();
+    let tags = rawTags ? rawTags.split(",").map(t => t.trim()).filter(Boolean) : [];
+    if (!tags.length) {
+      const selTags = getSelection(["Interests", "Interest"]);
+      if (selTags) tags = selTags.split(",").map(t => t.trim()).filter(Boolean);
+    }
+    if (!tags.length && Array.isArray(saved.tags) && saved.tags.length) tags = saved.tags;
+    if (!tags.length) tags = ["Travel", "Music"];
+
+    const livePhoto = getSlot1Photo();
+    const photo = livePhoto || saved.photo || "";
+
+    return {
+      id: "my-profile",
+      name,
+      age,
+      city,
+      bio,
+      gender,
+      intent,
+      tags: tags.slice(0, 4),
+      photo,
+      verified: true,
+      color: saved.color || "linear-gradient(145deg,#ff3157,#b5002b 60%,#3a1020)"
+    };
+  }
+
+  function restoreFormInputs() {
+    const saved = loadJson(STORAGE_KEYS.profile, null);
+    if (!saved) return;
+
+    const fields = [
+      ["profileName", saved.name],
+      ["profileAge", saved.age],
+      ["profileCity", saved.city],
+      ["profileBio", saved.bio],
+      ["profileGender", saved.gender],
+      ["profileIntent", saved.intent],
+      ["profileInterests", Array.isArray(saved.tags) ? saved.tags.join(", ") : ""]
+    ];
+
+    fields.forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el && value !== undefined && value !== null && String(value) !== "") {
+        el.value = value;
+      }
+    });
+
+    if (saved.photo) {
+      const slot1 = document.getElementById("photoSlot1");
+      if (slot1 && !slot1.querySelector("img")) {
+        const img = document.createElement("img");
+        img.src = saved.photo;
+        img.alt = "Profile photo 1";
+        img.style.cssText = "width:100%;height:125px;object-fit:cover;display:block;";
+        slot1.insertBefore(img, slot1.firstChild);
+        slot1.classList.add("profile-photo-main");
+      }
+      if (typeof updateHeaderProfilePhoto === "function") {
+        updateHeaderProfilePhoto(saved.photo);
+      }
+    }
+  }
+
+  function getCardsPool() {
+    const base = Array.isArray(profiles) ? profiles.filter(p => p.id !== "my-profile") : [];
+    const me = buildUserProfile();
+    return [me, ...base];
+  }
+
+  function syncStateLists() {
+    const me = buildUserProfile();
+    saveJson(STORAGE_KEYS.profile, me);
+
+    const defaultLikes = Array.isArray(profiles) ? [profiles[1], profiles[4]].filter(Boolean) : [];
+    const defaultMatches = Array.isArray(profiles) ? [profiles[0], profiles[2]].filter(Boolean) : [];
+
+    const hasLikes = localStorage.getItem(STORAGE_KEYS.likes) !== null;
+    const hasMatches = localStorage.getItem(STORAGE_KEYS.matches) !== null;
+
+    let likesList = hasLikes ? loadJson(STORAGE_KEYS.likes, []) : defaultLikes;
+    let matchesList = hasMatches ? loadJson(STORAGE_KEYS.matches, []) : defaultMatches;
+
+    // Agar my-profile pehle se list mein maujood hai, toh uska data fresh karo (par agar cut kar diya tha toh jabardasti mat jodo)
+    likesList = likesList.map(item => (getUid(item) === "my-profile" ? { ...item, ...me } : item));
+    matchesList = matchesList.map(item => (getUid(item) === "my-profile" ? { ...item, ...me } : item));
+
+    window.likes = likesList;
+    window.matches = matchesList;
+    saveJson(STORAGE_KEYS.likes, likesList);
+    saveJson(STORAGE_KEYS.matches, matchesList);
+  }
+
+  function handleLikeProfile(person) {
+    if (!person) return;
+    const freshMe = buildUserProfile();
+    saveJson(STORAGE_KEYS.profile, freshMe);
+
+    const target = getUid(person) === "my-profile" ? { ...freshMe } : { ...person };
+    syncStateLists();
+
+    const uid = getUid(target);
+    const existingIdx = window.likes.findIndex(item => getUid(item) === uid);
+
+    if (existingIdx !== -1) {
+      window.likes.splice(existingIdx, 1);
+      window.likes.unshift(target);
+      saveJson(STORAGE_KEYS.likes, window.likes);
+      window.renderConnections();
+      if (typeof toast === "function") toast(`Updated ${target.name} in Likes ❤️`);
+      return;
+    }
+
+    // Cut karne ke baad dobara Like dabane par hamesha wapas Likes & Matches mein judega
+    window.likes.unshift(target);
+    saveJson(STORAGE_KEYS.likes, window.likes);
+
+    if (typeof window.rcAddNotification === "function") {
+      try {
+        window.rcAddNotification({
+          type: "like",
+          name: target.name || "Member",
+          age: target.age || 25,
+          photo: target.photo || ""
+        });
+      } catch (_) {}
+    }
+
+    window.renderConnections();
+    if (typeof toast === "function") toast(`Liked ${target.name} ❤️`);
+  }
+
+  function handleDeleteCard(uid, kind) {
+    syncStateLists();
+    if (kind === "match") {
+      const idx = window.matches.findIndex(item => getUid(item) === uid);
+      if (idx !== -1) {
+        const removed = window.matches.splice(idx, 1)[0];
+        saveJson(STORAGE_KEYS.matches, window.matches);
+        if (typeof toast === "function") toast(`Deleted ${removed.name || "match"}`);
+      }
+    } else {
+      const idx = window.likes.findIndex(item => getUid(item) === uid);
+      if (idx !== -1) {
+        const removed = window.likes.splice(idx, 1)[0];
+        saveJson(STORAGE_KEYS.likes, window.likes);
+        if (typeof toast === "function") toast(`Deleted ${removed.name || "like"}`);
+      }
+    }
+    window.renderConnections();
+  }
+
+  window.bindCards = function (root) {
+    if (!root) return;
+
+    root.querySelectorAll("[data-pass]").forEach(btn => {
+      btn.onclick = () => {
+        const card = btn.closest(".person");
+        const uid = card?.dataset.profileId || "";
+        const kind = card?.dataset.cardKind || "";
+        if (kind === "like" || kind === "match") {
+          handleDeleteCard(uid, kind);
+          return;
+        }
+        if (card) card.style.display = "none";
+        if (typeof toast === "function") toast(`Passed on ${btn.dataset.pass} (demo)`);
+      };
+    });
+
+    root.querySelectorAll("[data-like]").forEach(btn => {
+      btn.onclick = () => {
+        const pool = getCardsPool();
+        const card = btn.closest(".person");
+        const uid = card?.dataset.profileId || "";
+        const likeName = String(btn.dataset.like || "").trim().toLowerCase();
+        const me = pool[0]; // hamesha my-profile
+
+        let person =
+          pool.find(p => getUid(p) === uid) ||
+          pool.find(p => String(p.name || "").trim().toLowerCase() === likeName);
+
+        // Agar card par user ka apna naam ya "my-profile" hai toh fresh `me` lo
+        if (uid === "my-profile" || (me && likeName === String(me.name || "").trim().toLowerCase())) {
+          person = me;
+        }
+
+        if (person) handleLikeProfile(person);
+      };
+    });
+
+    root.querySelectorAll("[data-message]").forEach(btn => {
+      btn.onclick = () => {
+        const pool = getCardsPool();
+        const card = btn.closest(".person");
+        const uid = card?.dataset.profileId || "";
+        const person =
+          pool.find(p => getUid(p) === uid) ||
+          pool.find(p => String(p.name || "").toLowerCase() === String(btn.dataset.message || "").toLowerCase());
+        if (typeof openChatWindow === "function") {
+          openChatWindow(btn.dataset.message, person ? person.age : "", "online", person ? person.id : "");
+        }
+      };
+    });
+  };
+
+  // Dashboard grid (#dashboardPeople) mein bhi apna fresh card + baaki 6 cards render karo
+  function renderDashboardCards() {
+    const dashGrid = document.getElementById("dashboardPeople");
+    if (!dashGrid || typeof personCard !== "function") return;
+    const pool = getCardsPool();
+    dashGrid.innerHTML = pool.map(p => {
+      const uid = getUid(p);
+      const html = personCard(p, "discover");
+      return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="dashboard"`);
+    }).join("");
+    window.bindCards(dashGrid);
+  }
+
+  window.renderDiscover = function () {
+    const box = document.getElementById("discoverCard");
+    if (!box) return;
+
+    const list = getCardsPool();
+    if (!list.length) return;
+
+    if (typeof currentIndex !== "number" || currentIndex < 0) currentIndex = 0;
+    const p = list[currentIndex % list.length];
+    const hasPhoto = Boolean(p.photo);
+    const bgStyle = hasPhoto
+      ? `background: url('${p.photo}') center/cover no-repeat;`
+      : `background:${p.color || "linear-gradient(145deg,#f4b5c2,#c33b64 55%,#4b1a35)"};`;
+
+    const planChip = getPlanBadgeChip(p);
+    const chips = [];
+    if (p.city) chips.push(`<span class="rc-meta-chip">📍 ${p.city}</span>`);
+    if (p.gender && p.gender !== "Choose gender" && p.gender !== "Prefer not to say") {
+      chips.push(`<span class="rc-meta-chip">${p.gender}</span>`);
+    }
+    if (p.intent) chips.push(`<span class="rc-meta-chip">💘 ${p.intent}</span>`);
+
+    box.innerHTML = `
+      <div class="hero-art ${hasPhoto ? "has-photo" : ""}" style="${bgStyle}">
+        ${hasPhoto ? "" : '<div class="silhouette"></div>'}
+        ${p.verified ? '<span class="verified">✓</span>' : ""}
+        <div class="hero-info">
+          <h2>${p.name || "Member"}${p.age ? `, ${p.age}` : ""} ${p.verified ? "✓" : ""}</h2>
+        </div>
+      </div>
+      <div class="hero-bio">
+        ${(planChip || chips.length) ? `<div class="rc-below-meta">${planChip}${chips.join("")}</div>` : ""}
+        <p>${p.bio || ""}</p>
+        <div class="tags">
+          ${(p.tags || []).map(t => `<span class="tag">${t}</span>`).join("")}
+        </div>
+      </div>
+      <div class="swipe-actions">
+        <button class="pass" id="passCurrent" aria-label="Pass">×</button>
+        <button class="star" id="superCurrent" aria-label="Super like">★</button>
+        <button class="like" id="likeCurrent" aria-label="Like">♥</button>
+      </div>
+    `;
+
+    document.getElementById("passCurrent").onclick = () => {
+      currentIndex++;
+      window.renderDiscover();
+      if (typeof toast === "function") toast("Next profile (demo)");
+    };
+
+    document.getElementById("likeCurrent").onclick = () => {
+      const freshList = getCardsPool();
+      const picked = freshList[currentIndex % freshList.length];
+      handleLikeProfile(picked);
+      currentIndex++;
+      window.renderDiscover();
+    };
+
+    document.getElementById("superCurrent").onclick = () => {
+      const freshList = getCardsPool();
+      const picked = freshList[currentIndex % freshList.length];
+      if (typeof spendCoins === "function" && spendCoins(25, "Super Like")) {
+        handleLikeProfile(picked);
+        currentIndex++;
+        window.renderDiscover();
+        if (typeof toast === "function") toast(`Super Like sent to ${picked.name} ⭐`);
+      }
+    };
+  };
+
+  window.renderConnections = function () {
+    syncStateLists();
+    const mg = document.getElementById("matchesGrid");
+    const lg = document.getElementById("likesGrid");
+    const countEl = document.getElementById("matchCount");
+
+    if (mg) {
+      mg.innerHTML = window.matches.length
+        ? window.matches.map(p => {
+            const uid = getUid(p);
+            const html = typeof personCard === "function" ? personCard(p, "match") : "";
+            return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="match"`);
+          }).join("")
+        : '<div class="empty">No matches yet.</div>';
+    }
+
+    if (lg) {
+      lg.innerHTML = window.likes.length
+        ? window.likes.map(p => {
+            const uid = getUid(p);
+            const html = typeof personCard === "function" ? personCard(p, "like") : "";
+            return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="like"`);
+          }).join("")
+        : '<div class="empty">No likes yet. Like profiles in Discover or Dashboard.</div>';
+    }
+
+    if (mg) window.bindCards(mg);
+    if (lg) window.bindCards(lg);
+    if (countEl) countEl.textContent = `${window.matches.length} demo matches · ${window.likes.length} likes`;
+  };
+
+  function bootAll() {
+    const me = buildUserProfile();
+    saveJson(STORAGE_KEYS.profile, me);
+    if (me.photo && typeof updateHeaderProfilePhoto === "function") {
+      updateHeaderProfilePhoto(me.photo);
+    }
+    syncStateLists();
+    renderDashboardCards();
+    window.renderDiscover();
+    window.renderConnections();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    restoreFormInputs();
+    bootAll();
+
+    const triggerProfileSync = () => {
+      setTimeout(() => {
+        currentIndex = 0;
+        bootAll();
+      }, 120);
+      setTimeout(() => {
+        bootAll();
+      }, 320);
+    };
+
+    document.getElementById("saveProfile")?.addEventListener("click", triggerProfileSync);
+    document.querySelectorAll("form").forEach(form => {
+      form.addEventListener("submit", triggerProfileSync);
+    });
+
+    const slot1 = document.getElementById("photoSlot1");
+    if (slot1 && typeof MutationObserver !== "undefined") {
+      const obs = new MutationObserver(() => {
+        setTimeout(bootAll, 140);
+      });
+      obs.observe(slot1, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    }
+
+    document.getElementById("photo1")?.addEventListener("change", () => {
+      setTimeout(bootAll, 220);
+    });
+
+    ["profileName", "profileAge", "profileCity", "profileBio", "profileInterests", "profileGender", "profileIntent"].forEach(id => {
+      const el = document.getElementById(id);
+      el?.addEventListener("input", () => setTimeout(bootAll, 80));
+      el?.addEventListener("change", () => setTimeout(bootAll, 80));
+    });
+
+    document.querySelectorAll('[data-view="dashboard"], [data-go="dashboard"]').forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(renderDashboardCards, 60));
+    });
+
+    document.querySelectorAll('[data-view="discover"], [data-go="discover"]').forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(() => window.renderDiscover(), 60));
+    });
+
+    document.querySelectorAll('[data-view="likes"], [data-go="likes"]').forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(() => window.renderConnections(), 60));
+    });
+  });
+})();
+
