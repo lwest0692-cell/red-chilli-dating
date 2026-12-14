@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#210d20">
 <title>RED CHILLI | Video Experience</title>
 
-<!-- MediaPipe FaceMesh for Real-Time Face Tracking -->
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+<!-- Official ZegoCloud WebRTC SDK -->
+<script src="https://unpkg.com/zego-express-engine-webrtc@3.5.0/ZegoExpressWebRTC.js"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -408,12 +408,12 @@ button{cursor:pointer}
  width:100%;
  height:100%;
  pointer-events:none;
- transform:scaleX(-1);
  z-index:5;
+ display:none;
 }
 
 #selfArCanvas.snap-active{
- transform:none;
+ display:block;
 }
 
 .video-placeholder{
@@ -716,7 +716,7 @@ button{cursor:pointer}
 }
 
 /* =========================
-   3. AR STUDIO (28+ EFFECTS + SNAP 3D)
+   3. OFFICIAL SNAP CAMERA KIT LENS STUDIO
 ========================= */
 
 #arStudio{
@@ -753,70 +753,55 @@ button{cursor:pointer}
  font-weight:900;
 }
 
-.ar-categories{
- display:flex;
- gap:8px;
- overflow-x:auto;
- margin-bottom:18px;
- padding-bottom:6px;
-}
-
-.ar-category{
- flex-shrink:0;
- padding:9px 15px;
- border:1px solid #ffffff30;
- border-radius:30px;
- background:#ffffff12;
- color:white;
- font-size:12px;
- font-weight:800;
-}
-
-.ar-category.active{
- background:var(--yellow);
- color:#351027;
-}
-
 .ar-grid{
  display:grid;
  grid-template-columns:repeat(3,1fr);
- gap:11px;
+ gap:12px;
 }
 
 .ar-effect{
- min-height:105px;
+ min-height:125px;
  padding:12px;
- text-align:left;
+ text-align:center;
  border:1px solid #ffffff25;
- border-radius:15px;
+ border-radius:16px;
  background:linear-gradient(145deg,#49203d,#251225);
  color:white;
  display:flex;
  flex-direction:column;
- justify-content:space-between;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
 }
 
 .ar-effect.active{
  border:2px solid var(--yellow);
- box-shadow:0 0 18px #ffd60035;
+ box-shadow:0 0 18px #ffd60045;
+}
+
+.snap-lens-thumb{
+ width:56px;
+ height:56px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid var(--pink);
+ background:#210d20;
 }
 
 .ar-effect-icon{
- font-size:24px;
- margin-bottom:6px;
+ font-size:32px;
 }
 
 .ar-effect b{
  display:block;
- margin-bottom:4px;
  color:#ff8fbd;
- font-size:13px;
+ font-size:12px;
+ line-height:1.3;
 }
 
 .ar-effect small{
  color:#e9bfd5;
  font-size:10px;
- line-height:1.4;
 }
 
 .integration-card{
@@ -1048,7 +1033,7 @@ button{cursor:pointer}
    </p>
    <div class="hero-features">
     <div class="hero-feature">✦ Live Dual Video</div>
-    <div class="hero-feature">✦ Snap 3D & Face AR</div>
+    <div class="hero-feature">✦ Official Snap 3D Lenses</div>
     <div class="hero-feature">✦ Smart Discovery</div>
     <div class="hero-feature">✦ Live 2X Gifts</div>
    </div>
@@ -1114,7 +1099,7 @@ button{cursor:pointer}
     </div>
 
     <button class="primary-button" id="startButton">START VIDEO DISCOVERY →</button>
-    <p class="form-note">18+ Verified Discovery · Live ZegoCloud Video & Snap 3D AR Studio</p>
+    <p class="form-note">18+ Verified Discovery · Live ZegoCloud Video & Official Snap Camera Kit</p>
    </div>
   </div>
  </div>
@@ -1150,11 +1135,11 @@ button{cursor:pointer}
    </div>
 
    <div class="person-name" id="remoteName">
-    Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Natural</span>
+    Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Live</span>
    </div>
   </div>
 
-  <!-- BOTTOM FRAME: YOUR CAMERA + AR CANVAS -->
+  <!-- BOTTOM FRAME: YOUR CAMERA + OFFICIAL SNAP 3D CANVAS -->
   <div class="video-panel" id="selfPanel">
    <video id="selfVideo" autoplay muted playsinline></video>
    <canvas id="selfArCanvas"></canvas>
@@ -1190,7 +1175,7 @@ button{cursor:pointer}
  <!-- MORE MENU -->
  <div class="more-menu" id="moreMenu">
   <button class="more-item" id="qualityButton"><span class="more-icon">⚙</span><span>QUALITY</span></button>
-  <button class="more-item" id="arButton"><span class="more-icon">✨</span><span>FACE ANIM</span></button>
+  <button class="more-item" id="arButton"><span class="more-icon">👻</span><span>SNAP 3D</span></button>
   <button class="more-item" id="giftButton"><span class="more-icon">🎁</span><span>GIFT</span></button>
  </div>
 
@@ -1245,31 +1230,21 @@ button{cursor:pointer}
  </div>
 </div>
 
-<!-- 4. FACE ANIMATION STUDIO -->
+<!-- 4. OFFICIAL SNAP CAMERA KIT STUDIO (NO FAKE EMOJI CARDS) -->
 <section id="arStudio">
  <div class="ar-header">
-  <h2>✨ FACE ANIMATION STUDIO</h2>
+  <h2>👻 SNAP CAMERA KIT 3D</h2>
   <button class="ar-close" id="closeAr">CLOSE ×</button>
- </div>
- <div class="ar-categories">
-  <button class="ar-category active" data-category="all">All (28+)</button>
-  <button class="ar-category" data-category="snap3d">👻 Snap 3D</button>
-  <button class="ar-category" data-category="romantic">❤️ Romantic</button>
-  <button class="ar-category" data-category="cute">🐰 Cute</button>
-  <button class="ar-category" data-category="funny">😂 Funny</button>
-  <button class="ar-category" data-category="beauty">✨ Beauty</button>
-  <button class="ar-category" data-category="creative">🎭 Creative</button>
-  <button class="ar-category" data-category="glamour">👑 Glamour</button>
  </div>
  <div class="ar-grid" id="arGrid"></div>
  <div class="integration-card">
-  <h3>Dual AR Engine: Snap Camera Kit 3D + 468-Point Face Radar</h3>
-  <p id="snapStatusNote">Ready — Choose any filter above!</p>
+  <h3>Official Snap Camera Kit Engine</h3>
+  <p id="snapStatusNote">Loading official Snap 3D lenses from your group...</p>
  </div>
 </section>
 
 <!-- ============================================================================
-     DIRECT ZEGOCLOUD INSTANT SYNC + SNAP 3D + FACE AR CONTROLLER
+     OFFICIAL ZEGOCLOUD SDK + SNAP CAMERA KIT 3D CONTROLLER
 ============================================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1297,14 +1272,13 @@ const ZEGO_CONFIG = {
 
 const SNAP_CONFIG = {
   apiToken: "eyJhbGciOiJIUzI1NiIsImtpZCI6IkNhbnZhc1MyU0hNQUNQcm9kIiwidHlwIjoiSldUIn0.eyJhdWQiOiJjYW52YXMtY2FudmFzYXBpIiwiaXNzIjoiY2FudmFzLXMyc3Rva2VuIiwibmJmIjoxNzk3MjM2ODg3LCJzdWIiOiI5ZDc0YTRkOS1mMWE2LTQzMzktYjhlYS03YjE2NWFhZDA5MDB-U1RBR0lOR34xNzA1NjEzOC1mMDhlLTRjYzMtOGYzYi1iNWQ4OWUwZDc2NWYifQ.JteHz-oV1lTANiIEgjC_ms3dU8NxWFPS3AsThEZQToM",
-  lensGroupId: "4132e26b-2d1d-44fc-bda9-ac2fc9118c66"
+  lensGroupId: "4ad31b15-5b2f-440f-9dba-f2140633c81f"
 };
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Unique session ID per browser/phone so even same Google/device never collides
 const SESSION_USER_ID = "rc_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
 
 const RedChilliState = {
@@ -1349,11 +1323,11 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ----------------------------------------------------------------------------
-// 2. SNAP CAMERA KIT (3D LENSES)
+// 2. OFFICIAL SNAP CAMERA KIT (ONLY REAL SNAP 3D LENSES)
 // ----------------------------------------------------------------------------
 async function initSnapCameraKit(existingStream, outputCanvas) {
   try {
-    $("snapStatusNote").textContent = "Loading Snap Camera Kit 3D...";
+    $("snapStatusNote").textContent = "Connecting to Snap Camera Kit...";
     const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await import(
       "https://esm.sh/@snap/camera-kit@0.15.0"
     );
@@ -1370,10 +1344,13 @@ async function initSnapCameraKit(existingStream, outputCanvas) {
 
     const { lenses } = await cameraKit.lensRepository.loadLensGroups([SNAP_CONFIG.lensGroupId]);
     RedChilliState.snapLenses = lenses;
-    $("snapStatusNote").textContent = `✅ ${lenses.length} Snap 3D Lenses + 28 Face AR Filters Ready!`;
+    $("snapStatusNote").textContent = lenses.length > 0
+      ? `✅ ${lenses.length} Official Snap 3D Lenses Loaded!`
+      : "No lenses found in this Lens Group ID.";
     return lenses;
   } catch (err) {
-    $("snapStatusNote").textContent = "✅ 28 Real-Time Face AR Filters Active!";
+    console.error("Snap Camera Kit Error:", err);
+    $("snapStatusNote").textContent = `Snap Error: ${err?.message || "Check Allowed Origin in Snap Portal"}`;
     return [];
   }
 }
@@ -1391,7 +1368,7 @@ async function applySnapFilter(index) {
 }
 
 // ----------------------------------------------------------------------------
-// 3. ZEGOCLOUD DIRECT INSTANT VIDEO ROOM (ZERO-QUEUE DELAY)
+// 3. ZEGOCLOUD DIRECT INSTANT VIDEO ROOM
 // ----------------------------------------------------------------------------
 async function generateZegoKitToken(userID, roomID) {
   const payload = {
@@ -1414,6 +1391,14 @@ async function generateZegoKitToken(userID, roomID) {
   return `${header}.${body}.${signature}`;
 }
 
+function getZegoSDKClass() {
+  if (typeof window.ZegoExpressEngine === "function") return window.ZegoExpressEngine;
+  if (window.ZegoExpressEngine && typeof window.ZegoExpressEngine.ZegoExpressEngine === "function") {
+    return window.ZegoExpressEngine.ZegoExpressEngine;
+  }
+  return null;
+}
+
 async function connectInstantZegoRoom(roomID) {
   $("remoteVideo").srcObject = null;
   $("remotePlaceholder").style.display = "flex";
@@ -1421,9 +1406,13 @@ async function connectInstantZegoRoom(roomID) {
   $("matchStatusDesc").textContent = "Syncing with ZegoCloud Live Network...";
 
   try {
-    const { ZegoExpressEngine } = await import("https://esm.sh/zego-express-engine-webrtc@3.5.0");
+    const ZegoClass = getZegoSDKClass();
+    if (!ZegoClass) {
+      throw new Error("Zego SDK not loaded — refresh page once.");
+    }
+
     if (!RedChilliState.zegoEngine) {
-      RedChilliState.zegoEngine = new ZegoExpressEngine(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
+      RedChilliState.zegoEngine = new ZegoClass(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
     }
     const zg = RedChilliState.zegoEngine;
     const myId = RedChilliState.sessionId;
@@ -1476,7 +1465,6 @@ async function connectInstantZegoRoom(roomID) {
       { userUpdate: true }
     );
 
-    // Publish camera + mic stream immediately
     let publishStream = localStream;
     if (!publishStream) {
       publishStream = await zg.createStream({ camera: { video: true, audio: true } });
@@ -1544,7 +1532,7 @@ async function leaveCurrentZegoRoom() {
 }
 
 // ----------------------------------------------------------------------------
-// 4. UI LOGIC (PROFILE, CAMERA, 32+ GIFTS, 28+ AR & SNAP 3D)
+// 4. UI LOGIC (PROFILE, CAMERA, 32+ GIFTS, OFFICIAL SNAP LENSES)
 // ----------------------------------------------------------------------------
 let profile = {};
 let localStream = null;
@@ -1553,9 +1541,7 @@ let micEnabled = true;
 let cameraEnabled = true;
 
 let activeGiftCategory = "all";
-let activeLensCategory = "all";
 let selectedLens = "none";
-let currentAREffect = "none";
 let snapLensesLoaded = [];
 
 let callSeconds = 0;
@@ -1654,8 +1640,6 @@ $("startButton").onclick = async () => {
  $("call").classList.add("active");
 
  await startCamera();
- initFaceTracking();
- startFaceTrackingLoop();
  startCallTimer();
  resetUIHideTimer();
 
@@ -1907,248 +1891,55 @@ async function sendGift(gift) {
  playTargetFrameGift(gift, "remote", `${senderName} sent ${gift.name}!`);
 }
 
-const AR_LENSES = [
- { id: "none", icon: "📷", name: "Natural Look", description: "Original HD camera", category: "all" },
- { id: "hearts", icon: "💖", name: "Floating Hearts", description: "Orbiting romantic hearts", category: "romantic" },
- { id: "blush", icon: "🌸", name: "Rosy Blush", description: "Cheek-tracked soft blush", category: "romantic" },
- { id: "heart-eyes", icon: "😍", name: "Heart Eyes", description: "Locks onto both eyes", category: "romantic" },
- { id: "cupid-halo", icon: "💘", name: "Cupid Halo", description: "Glowing love halo above head", category: "romantic" },
- { id: "rose-mouth", icon: "🌹", name: "Romantic Rose", description: "Rose accent near cheek", category: "romantic" },
- { id: "bunny", icon: "🐰", name: "Bunny Ears", description: "Head-tracked ears & pink nose", category: "cute" },
- { id: "cat", icon: "🐱", name: "Kitty Face", description: "Cat ears & animated whiskers", category: "cute" },
- { id: "puppy", icon: "🐶", name: "Cute Puppy", description: "Floppy ears & puppy nose", category: "cute" },
- { id: "bear", icon: "🐻", name: "Teddy Ears", description: "Round teddy bear ears", category: "cute" },
- { id: "butterfly", icon: "🦋", name: "Butterfly Crown", description: "Butterflies around forehead", category: "cute" },
- { id: "big-eyes", icon: "👀", name: "Googly Eyes", description: "Cartoon oversized eyes", category: "funny" },
- { id: "shades", icon: "🕶️", name: "Thug Life Shades", description: "Eye-tracked cool glasses", category: "funny" },
- { id: "clown", icon: "🤡", name: "Party Clown", description: "Red clown nose & wig", category: "funny" },
- { id: "alien", icon: "👽", name: "Space Alien", description: "Sci-fi alien face overlay", category: "funny" },
- { id: "nerd", icon: "🤓", name: "Smart Nerd", description: "Oversized geek glasses", category: "funny" },
- { id: "glow", icon: "✨", name: "Soft Glow", description: "Warm studio beauty light", category: "beauty" },
- { id: "sparkle", icon: "💎", name: "Diamond Sparkle", description: "Face-contour sparkles", category: "beauty" },
- { id: "golden-hour", icon: "🌅", name: "Golden Hour", description: "Sunset warmth & radiance", category: "beauty" },
- { id: "porcelain", icon: "🤍", name: "Porcelain Smooth", description: "Bright clean skin tone", category: "beauty" },
- { id: "neon", icon: "🌐", name: "Neon Cyber Mesh", description: "Full 3D face radar wireframe", category: "creative" },
- { id: "cyber-visor", icon: "🥽", name: "Cyberpunk Visor", description: "Glowing neon eye visor", category: "creative" },
- { id: "fire-aura", icon: "🔥", name: "Chilli Fire Aura", description: "Flames around head contour", category: "creative" },
- { id: "galaxy", icon: "🌌", name: "Starlight Face", description: "Constellation dots on face", category: "creative" },
- { id: "crown", icon: "👑", name: "Royal Crown", description: "Golden crown on top of head", category: "glamour" },
- { id: "tiara", icon: "👸", name: "Diamond Tiara", description: "Sparkling princess tiara", category: "glamour" },
- { id: "angel", icon: "😇", name: "Angel Halo", description: "Golden floating angel ring", category: "glamour" },
- { id: "devil", icon: "😈", name: "Red Chilli Horns", description: "Playful red devil horns", category: "glamour" }
-];
-
+// ----------------------------------------------------------------------------
+// OFFICIAL SNAP CAMERA KIT LENSES RENDERER (ZERO FAKE EMOJI FILTERS)
+// ----------------------------------------------------------------------------
 function renderLenses() {
  const grid = $("arGrid");
  grid.innerHTML = "";
 
- const dynamicSnap = snapLensesLoaded.map((lens, idx) => ({
-  id: `snap_${idx}`,
-  snapIndex: idx,
-  icon: "👻",
-  name: lens.name || `Snap 3D #${idx + 1}`,
-  description: "Official Snap 3D Face Lens",
-  category: "snap3d"
- }));
+ const resetBtn = document.createElement("button");
+ resetBtn.className = "ar-effect" + (selectedLens === "none" ? " active" : "");
+ resetBtn.innerHTML = `<div class="ar-effect-icon">📷</div><b>Natural Look</b><small>No Filter</small>`;
+ resetBtn.onclick = async () => {
+  selectedLens = "none";
+  renderLenses();
+  $("arStudio").classList.remove("open");
+  await applySnapFilter(-1);
+  const oldBadge = $("selfName").querySelector(".effect-badge");
+  if (oldBadge) oldBadge.remove();
+ };
+ grid.appendChild(resetBtn);
 
- const allEffects = [...dynamicSnap, ...AR_LENSES];
- const filtered = allEffects.filter(
-  lens => activeLensCategory === "all" || lens.category === activeLensCategory
- );
-
- filtered.forEach(lens => {
+ snapLensesLoaded.forEach((lens, idx) => {
   const button = document.createElement("button");
-  button.className = "ar-effect" + (selectedLens === lens.id ? " active" : "");
-  button.innerHTML = `<div class="ar-effect-icon">${lens.icon}</div><div><b>${lens.name}</b><small>${lens.description}</small></div>`;
-  button.onclick = () => {
-   selectedLens = lens.id;
-   currentAREffect = lens.id;
+  const lensId = `snap_${idx}`;
+  button.className = "ar-effect" + (selectedLens === lensId ? " active" : "");
+  const iconUrl = lens.iconUrl || lens.previewImageUrl || "";
+  const iconHtml = iconUrl
+   ? `<img class="snap-lens-thumb" src="${iconUrl}" alt="${escapeHTML(lens.name || "Snap Lens")}">`
+   : `<div class="ar-effect-icon">👻</div>`;
+
+  button.innerHTML = `${iconHtml}<b>${escapeHTML(lens.name || `Snap 3D #${idx + 1}`)}</b><small>Snap 3D Lens</small>`;
+  button.onclick = async () => {
+   selectedLens = lensId;
    renderLenses();
-   applyRealAREffect(lens);
+   $("arStudio").classList.remove("open");
+   await applySnapFilter(idx);
+
+   const selfLabel = $("selfName");
+   const oldBadge = selfLabel.querySelector(".effect-badge");
+   if (oldBadge) oldBadge.remove();
+   const badge = document.createElement("span");
+   badge.className = "effect-badge self";
+   badge.textContent = `👻 ${lens.name || "Snap 3D"}`;
+   selfLabel.appendChild(badge);
   };
   grid.appendChild(button);
  });
 }
 
-document.querySelectorAll(".ar-category").forEach(btn => {
- btn.onclick = () => {
-  document.querySelectorAll(".ar-category").forEach(i => i.classList.remove("active"));
-  btn.classList.add("active");
-  activeLensCategory = btn.dataset.category;
-  renderLenses();
- };
-});
-
 $("closeAr").onclick = () => $("arStudio").classList.remove("open");
-
-async function applyRealAREffect(lens) {
- $("arStudio").classList.remove("open");
-
- if (typeof lens.snapIndex === "number") {
-  currentAREffect = "none";
-  await applySnapFilter(lens.snapIndex);
- } else {
-  await applySnapFilter(-1);
-  initFaceTracking();
- }
-
- const selfLabel = $("selfName");
- const oldBadge = selfLabel.querySelector(".effect-badge");
- if (oldBadge) oldBadge.remove();
-
- if (lens.id !== "none") {
-  const badge = document.createElement("span");
-  badge.className = "effect-badge self";
-  badge.textContent = `${lens.icon} ${lens.name}`;
-  selfLabel.appendChild(badge);
- }
-}
-
-let faceMeshInstance = null;
-let latestLandmarks = null;
-let trackingRunning = false;
-
-function initFaceTracking() {
- if (faceMeshInstance) return;
- if (typeof window.FaceMesh === "undefined") {
-  setTimeout(initFaceTracking, 800);
-  return;
- }
- try {
-  faceMeshInstance = new window.FaceMesh({
-   locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
-  });
-  faceMeshInstance.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.45, minTrackingConfidence: 0.45 });
-  faceMeshInstance.onResults(results => { latestLandmarks = results.multiFaceLandmarks?.[0] || null; });
- } catch (_) {}
-}
-
-function startFaceTrackingLoop() {
- if (trackingRunning) return;
- trackingRunning = true;
-
- async function loop() {
-  if (!trackingRunning) return;
-  const video = $("selfVideo");
-  const canvas = $("selfArCanvas");
-
-  if (!selectedLens.startsWith("snap_")) {
-   const rect = canvas.getBoundingClientRect();
-   if (rect.width > 0 && rect.height > 0) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(rect.width * dpr);
-    const targetH = Math.round(rect.height * dpr);
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-     canvas.width = targetW;
-     canvas.height = targetH;
-    }
-   }
-
-   if (video.readyState >= 2 && video.videoWidth > 0) {
-    if (!faceMeshInstance) initFaceTracking();
-    if (faceMeshInstance && currentAREffect !== "none") {
-     try { await faceMeshInstance.send({ image: video }); } catch (_) {}
-    }
-    drawARCanvas(canvas, video, latestLandmarks, currentAREffect);
-   }
-  }
-  requestAnimationFrame(loop);
- }
- requestAnimationFrame(loop);
-}
-
-function mapLandmarkToCoverCanvas(lmPoint, video, canvas) {
- const vw = video.videoWidth || 1280;
- const vh = video.videoHeight || 720;
- const cw = canvas.width;
- const ch = canvas.height;
- const videoAspect = vw / vh;
- const canvasAspect = cw / ch;
- let renderW, renderH, offsetX, offsetY;
- if (canvasAspect > videoAspect) {
-  renderW = cw; renderH = cw / videoAspect; offsetX = 0; offsetY = (ch - renderH) / 2;
- } else {
-  renderH = ch; renderW = ch * videoAspect; offsetX = (cw - renderW) / 2; offsetY = 0;
- }
- return { x: offsetX + lmPoint.x * renderW, y: offsetY + lmPoint.y * renderH };
-}
-
-function drawARCanvas(canvas, video, lm, effect) {
- const ctx = canvas.getContext("2d");
- ctx.clearRect(0, 0, canvas.width, canvas.height);
-
- $("selfVideo").style.filter =
-  effect === "glow" ? "brightness(1.12) contrast(1.04) saturate(1.2)" :
-  effect === "golden-hour" ? "brightness(1.1) sepia(0.22) saturate(1.35)" :
-  effect === "porcelain" ? "brightness(1.14) contrast(0.96) saturate(0.95)" :
-  effect === "blush" ? "brightness(1.06) saturate(1.15)" : "none";
-
- if (effect === "none") return;
-
- // Fallback center coordinates if face detection is warming up in low light
- const fallbackCenter = { x: canvas.width * 0.5, y: canvas.height * 0.45 };
- const fallbackW = canvas.width * 0.42;
- const fallbackH = canvas.height * 0.45;
-
- const pt = idx => lm ? mapLandmarkToCoverCanvas(lm[idx], video, canvas) : fallbackCenter;
- const forehead = lm ? pt(10) : { x: fallbackCenter.x, y: fallbackCenter.y - fallbackH * 0.45 };
- const chin = lm ? pt(152) : { x: fallbackCenter.x, y: fallbackCenter.y + fallbackH * 0.45 };
- const nose = lm ? pt(1) : fallbackCenter;
- const leftEye = lm ? pt(33) : { x: fallbackCenter.x - fallbackW * 0.22, y: fallbackCenter.y - fallbackH * 0.1 };
- const rightEye = lm ? pt(263) : { x: fallbackCenter.x + fallbackW * 0.22, y: fallbackCenter.y - fallbackH * 0.1 };
- const eyeCenter = { x: (leftEye.x + rightEye.x) / 2, y: (leftEye.y + rightEye.y) / 2 };
- const leftCheek = lm ? pt(234) : { x: fallbackCenter.x - fallbackW * 0.5, y: fallbackCenter.y };
- const rightCheek = lm ? pt(454) : { x: fallbackCenter.x + fallbackW * 0.5, y: fallbackCenter.y };
- const faceW = lm ? Math.hypot(rightCheek.x - leftCheek.x, rightCheek.y - leftCheek.y) : fallbackW;
- const faceH = lm ? Math.hypot(chin.x - forehead.x, chin.y - forehead.y) : fallbackH;
- const headAngle = lm ? Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x) : 0;
-
- function drawHeadEmoji(emoji, x, y, sizePx, offsetY = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(headAngle);
-  ctx.font = `${Math.round(sizePx)}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(emoji, 0, offsetY); ctx.restore();
- }
-
- if (effect === "bunny") { drawHeadEmoji("🐰", forehead.x, forehead.y, faceW * 0.88, -faceH * 0.34); drawHeadEmoji("🐽", nose.x, nose.y, faceW * 0.24, 0); }
- else if (effect === "cat") { drawHeadEmoji("🐱", forehead.x, forehead.y, faceW * 0.84, -faceH * 0.3); }
- else if (effect === "puppy") { drawHeadEmoji("🐶", forehead.x, forehead.y, faceW * 0.86, -faceH * 0.3); drawHeadEmoji("🖤", nose.x, nose.y, faceW * 0.16, 0); }
- else if (effect === "bear") { drawHeadEmoji("🐻", forehead.x, forehead.y, faceW * 0.85, -faceH * 0.3); }
- else if (effect === "crown") { drawHeadEmoji("👑", forehead.x, forehead.y, faceW * 0.72, -faceH * 0.32); }
- else if (effect === "tiara") { drawHeadEmoji("👸", forehead.x, forehead.y, faceW * 0.72, -faceH * 0.32); }
- else if (effect === "angel" || effect === "cupid-halo") { drawHeadEmoji(effect === "angel" ? "😇" : "💘", forehead.x, forehead.y, faceW * 0.65, -faceH * 0.38); }
- else if (effect === "devil") { drawHeadEmoji("😈", forehead.x, forehead.y, faceW * 0.78, -faceH * 0.3); }
- else if (effect === "heart-eyes") { drawHeadEmoji("❤️", leftEye.x, leftEye.y, faceW * 0.24, 0); drawHeadEmoji("❤️", rightEye.x, rightEye.y, faceW * 0.24, 0); }
- else if (effect === "big-eyes") { drawHeadEmoji("👀", eyeCenter.x, eyeCenter.y, faceW * 0.48, 0); }
- else if (effect === "shades") { drawHeadEmoji("🕶️", eyeCenter.x, eyeCenter.y, faceW * 0.76, 0); }
- else if (effect === "nerd") { drawHeadEmoji("🤓", eyeCenter.x, eyeCenter.y, faceW * 0.76, 0); }
- else if (effect === "clown") { drawHeadEmoji("🔴", nose.x, nose.y, faceW * 0.22, 0); drawHeadEmoji("🤡", forehead.x, forehead.y, faceW * 0.78, -faceH * 0.32); }
- else if (effect === "alien") { drawHeadEmoji("👽", eyeCenter.x, eyeCenter.y, faceW * 0.95, 0); }
- else if (effect === "rose-mouth") { drawHeadEmoji("🌹", rightCheek.x, rightCheek.y, faceW * 0.34, faceH * 0.12); }
- else if (effect === "blush") {
-  [lm ? pt(116) : leftCheek, lm ? pt(345) : rightCheek].forEach(cheekPt => {
-   const g = ctx.createRadialGradient(cheekPt.x, cheekPt.y, 4, cheekPt.x, cheekPt.y, faceW * 0.18);
-   g.addColorStop(0, "rgba(255, 62, 145, 0.58)"); g.addColorStop(1, "rgba(255, 62, 145, 0)");
-   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cheekPt.x, cheekPt.y, faceW * 0.18, 0, Math.PI * 2); ctx.fill();
-  });
- } else if (effect === "hearts" || effect === "sparkle" || effect === "butterfly" || effect === "fire-aura") {
-  const t = Date.now() / 650;
-  const icon = effect === "hearts" ? "💖" : effect === "butterfly" ? "🦋" : effect === "fire-aura" ? "🔥" : "✨";
-  for (let i = 0; i < 7; i++) {
-   const angle = t + (i * Math.PI * 2) / 7;
-   drawHeadEmoji(icon, forehead.x + Math.cos(angle) * faceW * 0.65, forehead.y - faceH * 0.12 + Math.sin(angle) * faceH * 0.28, faceW * 0.22, 0);
-  }
- } else if (effect === "cyber-visor") {
-  ctx.save(); ctx.translate(eyeCenter.x, eyeCenter.y); ctx.rotate(headAngle);
-  ctx.fillStyle = "rgba(0, 245, 212, 0.38)"; ctx.strokeStyle = "#00f5d4"; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(-faceW * 0.38, -faceH * 0.08, faceW * 0.76, faceH * 0.16, 14);
-  ctx.fill(); ctx.stroke(); ctx.restore();
- } else if ((effect === "neon" || effect === "galaxy") && lm) {
-  ctx.fillStyle = effect === "neon" ? "#00f5d4" : "#ffd600";
-  for (let i = 0; i < lm.length; i += 4) {
-   const p = pt(i); ctx.beginPath(); ctx.arc(p.x, p.y, effect === "neon" ? 2.4 : 2.8, 0, Math.PI * 2); ctx.fill();
-  }
- }
-}
 
 $("nextButton").onclick = async () => {
  await leaveCurrentZegoRoom();
@@ -2160,7 +1951,6 @@ $("nextButton").onclick = async () => {
 
 async function endCall() {
  clearInterval(callTimerInterval);
- trackingRunning = false;
  stopCamera();
  await leaveCurrentZegoRoom();
 
@@ -2175,7 +1965,7 @@ async function endCall() {
 
  $("remoteVideo").srcObject = null;
  $("remotePlaceholder").style.display = "flex";
- $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Natural</span>`;
+ $("remoteName").innerHTML = `Your Match <span class="effect-badge" id="remoteEffectBadge">✨ Live</span>`;
 }
 
 $("endButton").onclick = endCall;
