@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#210d20">
 <title>RED CHILLI | Video Experience</title>
 
-<!-- Official ZegoCloud WebRTC SDK -->
-<script src="https://unpkg.com/zego-express-engine-webrtc@3.5.0/ZegoExpressWebRTC.js"></script>
+<!-- Official ZegoCloud WebRTC SDK (Verified jsDelivr Path) -->
+<script src="https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.5.0/index.js"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1230,7 +1230,7 @@ button{cursor:pointer}
  </div>
 </div>
 
-<!-- 4. OFFICIAL SNAP CAMERA KIT STUDIO (NO FAKE EMOJI CARDS) -->
+<!-- 4. OFFICIAL SNAP CAMERA KIT STUDIO -->
 <section id="arStudio">
  <div class="ar-header">
   <h2>👻 SNAP CAMERA KIT 3D</h2>
@@ -1323,13 +1323,13 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ----------------------------------------------------------------------------
-// 2. OFFICIAL SNAP CAMERA KIT (ONLY REAL SNAP 3D LENSES)
+// 2. OFFICIAL SNAP CAMERA KIT (VERIFIED JSDELIVR ESM BUNDLE)
 // ----------------------------------------------------------------------------
 async function initSnapCameraKit(existingStream, outputCanvas) {
   try {
     $("snapStatusNote").textContent = "Connecting to Snap Camera Kit...";
     const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await import(
-      "https://esm.sh/@snap/camera-kit@0.15.0"
+      "https://cdn.jsdelivr.net/npm/@snap/camera-kit@0.15.0/+esm"
     );
     const cameraKit = await bootstrapCameraKit({ apiToken: SNAP_CONFIG.apiToken });
     const session = await cameraKit.createSession({ liveRenderTarget: outputCanvas });
@@ -1391,12 +1391,13 @@ async function generateZegoKitToken(userID, roomID) {
   return `${header}.${body}.${signature}`;
 }
 
-function getZegoSDKClass() {
+async function getZegoSDKClass() {
   if (typeof window.ZegoExpressEngine === "function") return window.ZegoExpressEngine;
   if (window.ZegoExpressEngine && typeof window.ZegoExpressEngine.ZegoExpressEngine === "function") {
     return window.ZegoExpressEngine.ZegoExpressEngine;
   }
-  return null;
+  const mod = await import("https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.5.0/+esm");
+  return mod.ZegoExpressEngine || mod.default?.ZegoExpressEngine || mod.default;
 }
 
 async function connectInstantZegoRoom(roomID) {
@@ -1406,7 +1407,7 @@ async function connectInstantZegoRoom(roomID) {
   $("matchStatusDesc").textContent = "Syncing with ZegoCloud Live Network...";
 
   try {
-    const ZegoClass = getZegoSDKClass();
+    const ZegoClass = await getZegoSDKClass();
     if (!ZegoClass) {
       throw new Error("Zego SDK not loaded — refresh page once.");
     }
@@ -1892,7 +1893,7 @@ async function sendGift(gift) {
 }
 
 // ----------------------------------------------------------------------------
-// OFFICIAL SNAP CAMERA KIT LENSES RENDERER (ZERO FAKE EMOJI FILTERS)
+// OFFICIAL SNAP CAMERA KIT LENSES RENDERER
 // ----------------------------------------------------------------------------
 function renderLenses() {
  const grid = $("arGrid");
