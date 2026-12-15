@@ -5020,6 +5020,23 @@ audio & vidio btn svg ---*/
   <!-- C. Coins & Payment Management -->
   <div class="panel" style="margin-top:18px">
     <div class="panel-head"><h2>C. Coins & Payment Management</h2><span class="subtle">Packages & Transactions</span></div>
+    
+    <!-- NEW USER WELCOME BONUS CONTROL BOX -->
+<div style="background:#fff7f9; border:1px solid #ffd5df; border-radius:14px; padding:16px; margin-bottom:16px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+    <strong style="font-size:15px; color:#c70d32;">🎁 New User Welcome Bonus Coins</strong>
+    <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer;">
+      <input type="checkbox" id="adminBonusEnabled" checked style="width:17px; height:17px; accent-color:#f21d46;">
+      <span>Bonus Active</span>
+    </label>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+    <input type="number" id="adminBonusAmount" value="100" min="0" placeholder="Coins (जैसे 100)" style="flex:1; min-width:140px; padding:10px 12px; border:1px solid #e5ccd3; border-radius:10px; font-size:15px; font-weight:800;">
+    <button type="button" class="btn-red" id="saveWelcomeBonusBtn">Save Bonus</button>
+  </div>
+  <div id="adminBonusStatus" style="font-size:12px; font-weight:700; color:#18a874; margin-top:8px;"></div>
+</div>
+
     <div class="table-wrap">
       <table>
         <thead><tr><th>Package</th><th>Coins</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
@@ -5453,7 +5470,7 @@ const profiles=[
  {name:"Riya",age:27,city:"Kolkata",bio:"Fitness, films, and finding the best street food in every city.",tags:["Fitness","Films","Foodie"],color:"linear-gradient(145deg,#b7d9e9,#6598b8 55%,#273c63)",verified:false},
  {name:"Tara",age:23,city:"Patna",bio:"Dreaming big, laughing loudly, and collecting memories over things.",tags:["Travel","Dance","Dogs"],color:"linear-gradient(145deg,#f4c3d2,#d45c87 55%,#58274b)",verified:true}
 ];
-let currentIndex=0,coins=100,transactions=[{activity:"Welcome demo balance",change:"+100",balance:100,type:"Demo"}],matches=[profiles[0],profiles[2]],likes=[profiles[1],profiles[4]],chatName="Aanya";
+let currentIndex=0,coins=0,transactions=[{activity:"Welcome demo balance",change:"+100",balance:100,type:"Demo"}],matches=[profiles[0],profiles[2]],likes=[profiles[1],profiles[4]],chatName="Aanya";
 // Pinned profiles: saved locally in this browser-->
 let pinnedProfiles = new Set(
   JSON.parse(localStorage.getItem("redchilli_pinned_profiles") || "[]")
@@ -12563,6 +12580,183 @@ document.addEventListener("click", function (e) {
 </script>
 
 <script src="/Extra code check /Premium.js"></script>
+
+
+<!-- ==========================================
+     RED CHILLI: ADMIN + DASHBOARD WELCOME BONUS SYNC
+========================================== -->
+<script>
+(() => {
+  "use strict";
+
+  const LOCAL_SETTING_KEY = "rc_admin_welcome_bonus_setting_v1";
+  const LOCAL_CLAIMED_KEY = "rc_welcome_bonus_claimed_v1";
+
+  // Admin की सेव की हुई सेटिंग पढ़ना (Firebase + Local दोनों से)
+  async function getBonusConfig() {
+    let config = { amount: 100, enabled: true };
+    try {
+      const savedLocal = JSON.parse(localStorage.getItem(LOCAL_SETTING_KEY) || "null");
+      if (savedLocal && typeof savedLocal.amount === "number") {
+        config = savedLocal;
+      }
+    } catch (_) {}
+
+    if (typeof firebase !== "undefined" && firebase.firestore) {
+      try {
+        const snap = await firebase.firestore().collection("settings").doc("welcomeBonus").get();
+        if (snap.exists) {
+          const data = snap.data() || {};
+          config = {
+            amount: typeof data.amount === "number" ? data.amount : config.amount,
+            enabled: typeof data.enabled === "boolean" ? data.enabled : true
+          };
+          localStorage.setItem(LOCAL_SETTING_KEY, JSON.stringify(config));
+        }
+      } catch (e) {
+        console.warn("Firestore bonus config load failed, using local:", e);
+      }
+    }
+    return config;
+  }
+
+  // 1. ADMIN PANEL का बटन और इनपुट चालू करना
+  async function initAdminBonusControls() {
+    const amountEl = document.getElementById("adminBonusAmount");
+    const enabledEl = document.getElementById("adminBonusEnabled");
+    const saveBtn = document.getElementById("saveWelcomeBonusBtn");
+    const statusEl = document.getElementById("adminBonusStatus");
+
+    if (!amountEl || !saveBtn) return;
+
+    const current = await getBonusConfig();
+    amountEl.value = current.amount;
+    if (enabledEl) enabledEl.checked = current.enabled;
+
+    saveBtn.addEventListener("click", async () => {
+      const amount = Math.max(0, parseInt(amountEl.value, 10) || 0);
+      const enabled = enabledEl ? enabledEl.checked : true;
+      const payload = { amount, enabled };
+
+      localStorage.setItem(LOCAL_SETTING_KEY, JSON.stringify(payload));
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+
+      try {
+        if (typeof firebase !== "undefined" && firebase.firestore) {
+          await firebase.firestore().collection("settings").doc("welcomeBonus").set({
+            ...payload,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+        if (statusEl) {
+          statusEl.style.color = "#18a874";
+          statusEl.textContent = `✅ सेव हो गया! अब नए यूज़र को ${enabled ? amount + " Coins" : "0 Coins (OFF)"} मिलेंगे।`;
+        }
+        if (typeof toast === "function") toast("Welcome Bonus सेटिंग सेव हो गई!");
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.color = "#d90429";
+          statusEl.textContent = "⚠️ केवल लोकल में सेव हुआ (Firebase error): " + err.message;
+        }
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Bonus";
+      }
+    });
+  }
+
+  // 2. नए यूज़र को डैशबोर्ड पर बोनस देना
+  function applyBonusToWallet(bonusCoins) {
+    if (bonusCoins <= 0) return;
+
+    if (typeof coins === "number") {
+      coins += bonusCoins;
+    }
+    const finalBal = typeof coins === "number" ? coins : bonusCoins;
+
+    if (Array.isArray(transactions)) {
+      transactions.unshift({
+        activity: "🎁 New User Welcome Bonus",
+        change: "+" + bonusCoins,
+        balance: finalBal,
+        type: "Welcome Bonus"
+      });
+    }
+
+    if (typeof updateCoins === "function") {
+      updateCoins();
+    } else {
+      ["#coinTop", "#coinStat", "#walletBalance"].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (el) el.textContent = finalBal;
+      });
+    }
+
+    if (typeof toast === "function") {
+      toast(`🎉 Welcome! आपको ${bonusCoins} Welcome Bonus Coins मिले हैं!`);
+    }
+  }
+
+  async function checkNewUserWelcomeBonus() {
+    const config = await getBonusConfig();
+    const bonusToGive = config.enabled ? config.amount : 0;
+
+    if (typeof firebase !== "undefined" && firebase.auth && firebase.firestore) {
+      firebase.auth().onAuthStateChanged(async (user) => {
+        if (!user || !user.uid) return;
+
+        const userRef = firebase.firestore().collection("users").doc(user.uid);
+        const userClaimKey = `${LOCAL_CLAIMED_KEY}_${user.uid}`;
+
+        try {
+          const snap = await userRef.get();
+          const data = snap.exists ? (snap.data() || {}) : {};
+
+          if (typeof data.coins === "number") {
+            coins = data.coins;
+            if (typeof updateCoins === "function") updateCoins();
+          }
+
+          if (data.welcomeBonusClaimed === true || localStorage.getItem(userClaimKey) === "true") {
+            return;
+          }
+
+          const baseCoins = typeof data.coins === "number" ? data.coins : 0;
+          await userRef.set({
+            coins: baseCoins + bonusToGive,
+            welcomeBonusClaimed: true,
+            welcomeBonusAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+
+          localStorage.setItem(userClaimKey, "true");
+          coins = baseCoins;
+          applyBonusToWallet(bonusToGive);
+        } catch (err) {
+          console.error("Welcome bonus error:", err);
+        }
+      });
+    } else {
+      // Demo / Local Mode के लिए
+      if (localStorage.getItem(LOCAL_CLAIMED_KEY) !== "true") {
+        localStorage.setItem(LOCAL_CLAIMED_KEY, "true");
+        applyBonusToWallet(bonusToGive);
+      }
+    }
+  }
+
+  function bootWelcomeBonusSystem() {
+    initAdminBonusControls();
+    checkNewUserWelcomeBonus();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootWelcomeBonusSystem);
+  } else {
+    bootWelcomeBonusSystem();
+  }
+})();
+</script>
 
 </html>
 </body>
