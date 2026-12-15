@@ -7,7 +7,8 @@
 <title>RED CHILLI | Audio</title>
 
 <!-- ZegoCloud Express WebRTC SDK (Audio Only) -->
-<script src="https://unpkg.com/zego-express-engine-webrtc@3.1.0/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.8.0/index.js"></script>
+
 
 <!-- Firebase Compat SDKs (Realtime Sync & Audio Matchmaking) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -803,11 +804,13 @@ async function generateZegoToken04(appId, userId, secret, effectiveTimeInSeconds
 ========================================= */
 function initZegoEngine() {
   if (zg) return zg;
-  if (typeof ZegoExpressEngine === "undefined") {
-    throw new Error("Zego SDK failed to load. Check internet.");
+  const ZegoClass = window.ZegoExpressEngine?.ZegoExpressEngine || window.ZegoExpressEngine;
+  if (!ZegoClass) {
+    throw new Error("Zego SDK failed to load. Refresh page.");
   }
-  zg = new ZegoExpressEngine(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
+  zg = new ZegoClass(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
   zg.setLogConfig({ logLevel: "error" });
+
 
   zg.on("roomStreamUpdate", async (roomID, updateType, streamList) => {
     if (updateType === "ADD" && streamList.length > 0) {
