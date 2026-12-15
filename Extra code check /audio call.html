@@ -6,9 +6,13 @@
 <meta name="theme-color" content="#190711">
 <title>RED CHILLI | Audio</title>
 
-<!-- ZegoCloud Express WebRTC SDK (Audio Only) -->
-<script src="https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.8.0/index.js"></script>
-
+<!-- ZegoCloud Express WebRTC SDK (Fixed CDN + Auto Fallback) -->
+<script src="https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.8.0/ZegoExpressWebRTC.js"></script>
+<script>
+  if (!window.ZegoExpressEngine) {
+    document.write('<script src="https://unpkg.com/zego-express-engine-webrtc@3.8.0/ZegoExpressWebRTC.js"><\/script>');
+  }
+</script>
 
 <!-- Firebase Compat SDKs (Realtime Sync & Audio Matchmaking) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -254,6 +258,8 @@ p{line-height:1.55}
   width: 100%;
   height: auto;
 }
+
+
 </style>
 </head>
 
@@ -806,11 +812,10 @@ function initZegoEngine() {
   if (zg) return zg;
   const ZegoClass = window.ZegoExpressEngine?.ZegoExpressEngine || window.ZegoExpressEngine;
   if (!ZegoClass) {
-    throw new Error("Zego SDK failed to load. Refresh page.");
+    throw new Error("Zego SDK failed to load. Check internet.");
   }
   zg = new ZegoClass(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
   zg.setLogConfig({ logLevel: "error" });
-
 
   zg.on("roomStreamUpdate", async (roomID, updateType, streamList) => {
     if (updateType === "ADD" && streamList.length > 0) {
