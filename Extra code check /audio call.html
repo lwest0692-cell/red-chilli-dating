@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#190711">
 <title>RED CHILLI | Audio</title>
 
@@ -585,6 +585,7 @@ const AVATAR_PALETTES = [
 
 let zg = null;
 let localAudioStream = null;
+let rawMicStream = null;
 let currentRoomId = null;
 let myStreamId = null;
 let remoteStreamId = null;
@@ -652,7 +653,6 @@ function detectDashboardTarget() {
   const tCity = params.get("city") || params.get("targetCity") || localStorage.getItem("rc_selected_audio_city") || "India";
   const tId = params.get("targetId") || localStorage.getItem("rc_selected_audio_id") || "";
 
-  // Clear one-time localStorage trigger so refresh stays clean
   localStorage.removeItem("rc_selected_audio_name");
   localStorage.removeItem("rc_selected_audio_age");
   localStorage.removeItem("rc_selected_audio_city");
@@ -691,7 +691,7 @@ function notify(message) {
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
 }
 
 function setAvatar(id, user) {
@@ -803,6 +803,9 @@ async function generateZegoToken04(appId, userId, secret, effectiveTimeInSeconds
 ========================================= */
 function initZegoEngine() {
   if (zg) return zg;
+  if (typeof ZegoExpressEngine === "undefined") {
+    throw new Error("Zego SDK failed to load. Check internet.");
+  }
   zg = new ZegoExpressEngine(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
   zg.setLogConfig({ logLevel: "error" });
 
@@ -840,12 +843,34 @@ function initZegoEngine() {
 }
 
 async function prepareMicrophone() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error("HTTPS or Microphone API not supported.");
+  }
+
+  // Step 1: Unlock Audio Playback on user gesture
+  const audioEl = $("remoteAudioPlayer");
+  if (audioEl) {
+    audioEl.play().catch(() => {});
+  }
+
+  // Step 2: Explicitly request native mic stream first
+  if (!rawMicStream) {
+    rawMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      },
+      video: false
+    });
+  }
+
+  // Step 3: Initialize Zego & wrap custom audio stream
   initZegoEngine();
   if (!localAudioStream) {
     localAudioStream = await zg.createStream({
-      camera: {
-        audio: true,
-        video: false
+      custom: {
+        source: rawMicStream
       }
     });
   }
@@ -930,7 +955,14 @@ async function startSearch() {
     await prepareMicrophone();
   } catch (err) {
     isSearching = false;
-    notify("Please allow Microphone permission to start audio call.");
+    console.error("Mic error details:", err);
+    if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+      notify("Mic blocked! Enable iframe allow='microphone *' or site mic permission.");
+    } else if (err.name === "NotFoundError") {
+      notify("No microphone found on this device.");
+    } else {
+      notify("Mic Error: " + (err.message || err.name));
+    }
     showScreen("home");
     return;
   }
@@ -943,7 +975,6 @@ async function startSearch() {
     let matchedKey = null;
     let matchedPeer = null;
 
-    // Look for an available waiting user (excluding self)
     for (const [key, entry] of Object.entries(waitingUsers)) {
       if (
         entry &&
@@ -958,7 +989,6 @@ async function startSearch() {
     }
 
     if (matchedKey && matchedPeer) {
-      // Caller found a waiting peer! Claim the match atomically
       const newRoomId = `rc_audio_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
       const targetRef = db.ref(`audio_match_queue/${matchedKey}`);
 
@@ -971,7 +1001,7 @@ async function startSearch() {
             caller: MY_PROFILE
           };
         }
-        return; // Abort if someone else grabbed this match
+        return;
       });
 
       if (txResult.committed) {
@@ -986,7 +1016,6 @@ async function startSearch() {
       }
     }
 
-    // Otherwise, enter queue and wait for an incoming caller
     const myQueueId = MY_PROFILE.userId;
     queueRef = db.ref(`audio_match_queue/${myQueueId}`);
 
@@ -1006,7 +1035,6 @@ async function startSearch() {
         const matchedRoomId = data.roomId;
         const callerProfile = data.caller;
 
-        // Clean queue entry now that match is locked
         if (queueRef && queueListener) {
           queueRef.off("value", queueListener);
           queueListener = null;
@@ -1081,6 +1109,11 @@ function updateControls() {
 
 function toggleMute() {
   muted = !muted;
+  if (rawMicStream) {
+    rawMicStream.getAudioTracks().forEach(track => {
+      track.enabled = !muted;
+    });
+  }
   if (zg && localAudioStream) {
     zg.mutePublishStreamAudio(localAudioStream, muted);
   }
@@ -1146,7 +1179,7 @@ async function nextConnection() {
 }
 
 /* =========================================
-   9. BUTTON EVENTS & AUTO-START FROM DASHBOARD
+   9. BUTTON EVENTS & DASHBOARD PRE-FETCH
 ========================================= */
 $("startBtn").addEventListener("click", startSearch);
 
@@ -1187,13 +1220,10 @@ window.addEventListener("beforeunload", () => {
   leaveZegoAudioRoom();
 });
 
-// Auto-fetch if launched from a Main Dashboard Audio Card (e.g., ?targetName=Aanya&targetAge=26&targetCity=Ranchi)
 window.addEventListener("DOMContentLoaded", () => {
-  const autoStartFlag = new URLSearchParams(window.location.search).get("autostart");
   preselectedTarget = detectDashboardTarget();
-
-  if (preselectedTarget || autoStartFlag === "1") {
-    startSearch();
+  if (preselectedTarget) {
+    notify(`Ready to call ${preselectedTarget.name}. Tap Start Audio.`);
   }
 });
 </script>
