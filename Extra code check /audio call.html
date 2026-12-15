@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#190711">
 <title>RED CHILLI | Audio</title>
 
-<!-- Firebase Compat SDKs (Realtime Sync & WebRTC Signaling) -->
+<!-- Firebase Compat SDKs -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -31,7 +31,6 @@ html,body{
 }
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 button:active{transform:scale(.96)}
-button:focus-visible{outline:3px solid #ff9caf;outline-offset:3px}
 [hidden]{display:none!important}
 
 .app{
@@ -318,7 +317,7 @@ p{line-height:1.55}
     </div>
     <h2 id="searchTitle">Finding someone...</h2>
     <p class="muted small" id="searchSubtitle">Looking for your next voice connection</p>
-    <p class="call-status" id="searchStatusText" style="margin-top:14px">Searching live profiles</p>
+    <p class="call-status" id="searchStatusText" style="margin-top:14px">Connecting to server...</p>
   </div>
 
   <div class="call-bottom">
@@ -462,11 +461,12 @@ p{line-height:1.55}
 
 <script>
 /* =========================================
-   1. FIREBASE CONFIG
+   1. FIREBASE CONFIG (WITH DATABASE URL)
 ========================================= */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
   authDomain: "redchilli-online-dating.firebaseapp.com",
+  databaseURL: "https://redchilli-online-dating-default-rtdb.firebaseio.com",
   projectId: "redchilli-online-dating",
   storageBucket: "redchilli-online-dating.firebasestorage.app",
   messagingSenderId: "581259008314",
@@ -542,7 +542,6 @@ let toastTimer = null;
    3. PROFILE & TARGET DETECTION
 ========================================= */
 function getMyProfile() {
-  // Use sessionStorage + random suffix so even 2 tabs/browsers get unique IDs
   let uid = sessionStorage.getItem("rc_session_uid");
   if (!uid) {
     uid = "rc_u_" + Math.random().toString(36).substring(2, 10) + "_" + Date.now().toString(36);
@@ -615,7 +614,7 @@ function notify(message) {
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
 }
 
 function setAvatar(id, user) {
@@ -799,7 +798,7 @@ async function startWebRTCSession(roomId, role) {
 }
 
 /* =========================================
-   6. REALTIME MATCHMAKING (NO DEADLOCK)
+   6. REALTIME MATCHMAKING WITH LIVE STATUS
 ========================================= */
 function cleanupFirebaseListeners() {
   const allQueueRef = db.ref("audio_match_queue");
@@ -830,16 +829,9 @@ async function startSearch() {
   isSearching = true;
   matchLock = false;
 
-  if (preselectedTarget) {
-    $("searchTitle").textContent = `Calling ${preselectedTarget.name}...`;
-    $("searchSubtitle").textContent = `${preselectedTarget.age} · ${preselectedTarget.city}`;
-    $("searchStatusText").textContent = "Connecting voice channel";
-  } else {
-    $("searchTitle").textContent = "Finding someone...";
-    $("searchSubtitle").textContent = "Looking for your next voice connection";
-    $("searchStatusText").textContent = "Searching live audio profiles";
-  }
-
+  $("searchTitle").textContent = "Finding someone...";
+  $("searchSubtitle").textContent = "Looking for your next voice connection";
+  $("searchStatusText").textContent = "Checking microphone...";
   showScreen("searchScreen");
 
   try {
@@ -851,23 +843,36 @@ async function startSearch() {
     return;
   }
 
+  $("searchStatusText").textContent = "Connecting to Firebase...";
+
   const allQueueRef = db.ref("audio_match_queue");
   queueRef = db.ref(`audio_match_queue/${MY_PROFILE.userId}`);
 
+  // Timeout check if Firebase Rules block write
+  const dbTimeout = setTimeout(() => {
+    if (isSearching && $("searchStatusText").textContent === "Connecting to Firebase...") {
+      notify("Firebase blocked or offline! Check Realtime Database Rules.");
+      $("searchStatusText").textContent = "Database connection slow/blocked";
+    }
+  }, 5000);
+
   try {
-    // Register self in queue first
     await queueRef.set({
       ...MY_PROFILE,
       status: "waiting",
       timestamp: Date.now()
     });
+    clearTimeout(dbTimeout);
     queueRef.onDisconnect().remove();
+    $("searchStatusText").textContent = "Online! Waiting for 2nd user...";
 
-    // Watch entire queue live so simultaneous joins immediately pair
     allQueueListener = allQueueRef.on("value", async snapshot => {
       if (!isSearching || matchLock) return;
       const allUsers = snapshot.val() || {};
+      const totalOnline = Object.keys(allUsers).length;
       const myEntry = allUsers[MY_PROFILE.userId];
+
+      $("searchStatusText").textContent = `Live in queue: ${totalOnline} user(s)`;
 
       // 1. Check if someone already matched with ME
       if (myEntry && myEntry.status === "matched" && myEntry.roomId && myEntry.caller) {
@@ -890,9 +895,9 @@ async function startSearch() {
           peerId !== MY_PROFILE.userId &&
           peer.status === "waiting"
         ) {
-          // Tie-breaker: higher userId initiates the call so both don't collide
           if (MY_PROFILE.userId > peerId) {
             matchLock = true;
+            $("searchStatusText").textContent = `Matched with ${peer.name}! Calling...`;
             const newRoomId = `rc_audio_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
             const targetRef = db.ref(`audio_match_queue/${peerId}`);
 
@@ -927,9 +932,10 @@ async function startSearch() {
     });
 
   } catch (err) {
+    clearTimeout(dbTimeout);
     console.error("Matchmaking error:", err);
     isSearching = false;
-    notify("Network issue while connecting audio. Try again.");
+    notify("Database Error: " + (err.message || "Permission denied"));
     showScreen("home");
   }
 }
