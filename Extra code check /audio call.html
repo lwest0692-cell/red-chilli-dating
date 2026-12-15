@@ -6,6 +6,13 @@
 <meta name="theme-color" content="#190711">
 <title>RED CHILLI | Audio</title>
 
+<!-- ZegoCloud Express WebRTC SDK (Audio Only) -->
+<script src="https://unpkg.com/zego-express-engine-webrtc@3.1.0/index.js"></script>
+
+<!-- Firebase Compat SDKs (Realtime Sync & Audio Matchmaking) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
 <style>
 :root{
   --bg:#190711;
@@ -52,6 +59,11 @@ button:focus-visible{outline:3px solid #ff9caf;outline-offset:3px}
   box-shadow:0 6px 20px #ed174c55
 }
 .brand-mark svg{width:21px;height:21px}
+.user-pill{
+  font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;
+  background:#ffffff10;border:1px solid var(--line);color:#f3cfd9;
+  max-width:145px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 h1{font-size:30px;line-height:1.15;letter-spacing:-.8px;margin:0 0 10px}
@@ -229,8 +241,7 @@ p{line-height:1.55}
   *,*:before,*:after{animation:none!important;transition:none!important}
 }
 
-
-/*---famle dot---*/
+/*---female dot---*/
 .female-dotted {
   width: min(260px, 75vw);
   margin: 20px auto;
@@ -242,10 +253,6 @@ p{line-height:1.55}
   width: 100%;
   height: auto;
 }
-
-
-
-
 </style>
 </head>
 
@@ -264,6 +271,7 @@ p{line-height:1.55}
       </div>
       RED CHILLI
     </div>
+    <div class="user-pill" id="myProfileBadge">Live Voice</div>
   </header>
 
   <main class="home-content">
@@ -307,41 +315,25 @@ p{line-height:1.55}
     </div>
   </main>
 
+  <!--- dot outline human girls-->
+  <div class="female-dotted">
+    <svg viewBox="0 0 512 1314" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="whiteDots" width="7" height="7" patternUnits="userSpaceOnUse">
+          <circle cx="3.5" cy="3.5" r="1.35" fill="#fff"/>
+        </pattern>
+        <mask id="femaleMask" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="1314">
+          <image
+            href="https://upload.wikimedia.org/wikipedia/commons/c/c1/Human_female_Outline_%28NIH_BioArt_221%29.svg"
+            x="0" y="0" width="512" height="1314" preserveAspectRatio="none"
+            style="filter:brightness(0) invert(1)"/>
+        </mask>
+      </defs>
+      <rect width="512" height="1314" fill="url(#whiteDots)" mask="url(#femaleMask)"/>
+    </svg>
+  </div>
+</section>
 
-
-<!--- dot outline human girls-->
-<div class="female-dotted">
-  <svg viewBox="0 0 512 1314"
-       xmlns="http://www.w3.org/2000/svg">
-
-    <defs>
-      <pattern id="whiteDots"
-        width="7" height="7"
-        patternUnits="userSpaceOnUse">
-        <circle cx="3.5" cy="3.5" r="1.35"
-                fill="#fff"/>
-      </pattern>
-
-      <mask id="femaleMask"
-            maskUnits="userSpaceOnUse"
-            x="0" y="0" width="512" height="1314">
-        <image
-          href="https://upload.wikimedia.org/wikipedia/commons/c/c1/Human_female_Outline_%28NIH_BioArt_221%29.svg"
-          x="0" y="0"
-          width="512" height="1314"
-          preserveAspectRatio="none"
-          style="filter:brightness(0) invert(1)"/>
-      </mask>
-    </defs>
-
-    <rect width="512" height="1314"
-          fill="url(#whiteDots)"
-          mask="url(#femaleMask)"/>
-  </svg>
-</div>
-
-
-</section> 
 <!-- SEARCHING -->
 <section class="screen call-screen" id="searchScreen" hidden>
   <div class="call-top">
@@ -358,9 +350,9 @@ p{line-height:1.55}
         <path d="M12 3v18m-5-5a5 5 0 0 1-2-4V9m12 3a5 5 0 0 0 2-4V9M8 6a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0V6Z"/>
       </svg>
     </div>
-    <h2>Finding someone...</h2>
-    <p class="muted small">Looking for your next connection</p>
-    <p class="call-status" style="margin-top:14px">Searching available profiles</p>
+    <h2 id="searchTitle">Finding someone...</h2>
+    <p class="muted small" id="searchSubtitle">Looking for your next voice connection</p>
+    <p class="call-status" id="searchStatusText" style="margin-top:14px">Searching live profiles</p>
   </div>
 
   <div class="call-bottom">
@@ -387,7 +379,7 @@ p{line-height:1.55}
     <div class="call-name" id="outName">Aanya</div>
     <div class="call-meta" id="outMeta">26 · Ranchi</div>
     <div class="call-status">Calling...</div>
-    <div class="call-timer">Ringing...</div>
+    <div class="call-timer">Connecting audio...</div>
   </div>
 
   <div class="call-bottom">
@@ -464,7 +456,7 @@ p{line-height:1.55}
     </div>
     <div class="call-name" id="connectedName">Aanya</div>
     <div class="call-meta" id="connectedMeta">26 · Ranchi</div>
-    <div class="call-status connected">Connected</div>
+    <div class="call-status connected" id="connectedStatusLabel">Connected</div>
     <div class="call-timer" id="callTimer">00:00</div>
   </div>
 
@@ -540,16 +532,40 @@ p{line-height:1.55}
 
 </div>
 
+<!-- Hidden Remote Audio Element for ZegoCloud Playback -->
+<audio id="remoteAudioPlayer" autoplay playsinline></audio>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* =========================================
-   RED CHILLI AUDIO CALLING SYSTEM
-   Caller + Receiver + Unique Call IDs
+   1. CONFIG (ZEGO + FIREBASE)
 ========================================= */
+const ZEGO_CONFIG = {
+  appID: 855751240,
+  serverSecret: "fe8f6cfbaf4754904ae382a7898b0fc2",
+  serverURL: "wss://webliveroom855751240-api.coolzcloud.com/ws"
+};
+
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
+  authDomain: "redchilli-online-dating.firebaseapp.com",
+  projectId: "redchilli-online-dating",
+  storageBucket: "redchilli-online-dating.firebasestorage.app",
+  messagingSenderId: "581259008314",
+  appId: "1:581259008314:web:1d4a5eed339bfe5bd45803",
+  measurementId: "G-1RXPQ3ZG52"
+};
+
+/* =========================================
+   2. INITIALIZE FIREBASE & STATE
+========================================= */
+if (!firebase.apps.length) {
+  firebase.initializeApp(FIREBASE_CONFIG);
+}
+const db = firebase.database();
 
 const $ = id => document.getElementById(id);
-
 const screens = [
   "home",
   "searchScreen",
@@ -559,144 +575,147 @@ const screens = [
   "endedScreen"
 ];
 
-/*
-  Connect these values to your existing RED CHILLI
-  login/session system and backend.
-*/
+const AVATAR_PALETTES = [
+  ["#ff456d", "#8b002c"],
+  ["#e5a16b", "#8b3d55"],
+  ["#c850c0", "#4158d0"],
+  ["#ff6b6b", "#556270"],
+  ["#f093fb", "#f5576c"]
+];
 
-const AUDIO_CONFIG = {
-  wsUrl: window.RED_CHILLI_AUDIO_WS_URL || null,
-  userId: window.RED_CHILLI_USER_ID || null
-};
+let zg = null;
+let localAudioStream = null;
+let currentRoomId = null;
+let myStreamId = null;
+let remoteStreamId = null;
 
-let myUserId = AUDIO_CONFIG.userId;
+let queueRef = null;
+let queueListener = null;
+let roomRef = null;
+let roomListener = null;
 
-let socket = null;
-let currentCall = null;
 let currentUser = null;
-
+let preselectedTarget = null;
 let callInterval = null;
+let outgoingTimeout = null;
 let seconds = 0;
 
 let muted = false;
-let speaker = false;
-
-let reconnectTimer = null;
-let toastTimer = null;
-
+let speaker = true;
 let isSearching = false;
 let isConnected = false;
-
-
-/* =========================================
-   SCREEN MANAGEMENT
-========================================= */
-
-function showScreen(id) {
-  screens.forEach(screen => {
-    const screenElement = $(screen);
-
-    if (screenElement) {
-      screenElement.hidden = screen !== id;
-    }
-  });
-
-  window.scrollTo(0, 0);
-}
+let toastTimer = null;
 
 /* =========================================
-   NOTIFICATION
+   3. USER PROFILE & DASHBOARD AUTO-FETCH
 ========================================= */
-
-function notify(message) {
-  const toast = $("toast");
-
-  toast.textContent = message;
-  toast.classList.add("show");
-
-  clearTimeout(toastTimer);
-
-  toastTimer = setTimeout(() => {
-    toast.classList.remove("show");
-  }, 2500);
-}
-
-
-/* =========================================
-   USER IDENTITY
-========================================= */
-
-function getMyUserId() {
-  return (
-    myUserId ||
-    window.RED_CHILLI_USER_ID ||
-    null
-  );
-}
-
-
-/*
-  Backend se milne wale user data ka format:
-
-  {
-    userId: "RC102",
-    name: "Meera",
-    age: 24,
-    city: "Bokaro",
-    initials: "M",
-    colors: ["#e5a16b", "#8b3d55"]
+function getMyProfile() {
+  let uid = localStorage.getItem("rc_uid");
+  if (!uid) {
+    uid = "rc_audio_" + Math.random().toString(36).substring(2, 9) + "_" + Date.now().toString(36);
+    localStorage.setItem("rc_uid", uid);
   }
-*/
 
+  const name =
+    localStorage.getItem("rc_user_name") ||
+    localStorage.getItem("userName") ||
+    window.RED_CHILLI_USER_NAME ||
+    "Red Chilli Guest";
 
-function normalizeUser(user) {
-  if (!user || !user.userId) {
-    throw new Error("Invalid user identity received.");
-  }
+  const age =
+    localStorage.getItem("rc_user_age") ||
+    localStorage.getItem("userAge") ||
+    "22";
+
+  const city =
+    localStorage.getItem("rc_user_city") ||
+    localStorage.getItem("userCity") ||
+    "India";
+
+  const initials = name.trim().charAt(0).toUpperCase() || "R";
+  const colorIdx = uid.charCodeAt(uid.length - 1) % AVATAR_PALETTES.length;
 
   return {
-    userId: String(user.userId),
-    name: user.name || "RED CHILLI User",
-    age: user.age || "",
-    city: user.city || "",
-    initials: user.initials || "?",
-    colors: user.colors || ["#ed174c", "#650b29"]
+    userId: uid,
+    name: name.trim(),
+    age: String(age),
+    city: city.trim(),
+    initials,
+    colors: AVATAR_PALETTES[colorIdx]
   };
 }
 
+function detectDashboardTarget() {
+  const params = new URLSearchParams(window.location.search);
+  const tName = params.get("name") || params.get("targetName") || localStorage.getItem("rc_selected_audio_name");
+  const tAge = params.get("age") || params.get("targetAge") || localStorage.getItem("rc_selected_audio_age") || "24";
+  const tCity = params.get("city") || params.get("targetCity") || localStorage.getItem("rc_selected_audio_city") || "India";
+  const tId = params.get("targetId") || localStorage.getItem("rc_selected_audio_id") || "";
+
+  // Clear one-time localStorage trigger so refresh stays clean
+  localStorage.removeItem("rc_selected_audio_name");
+  localStorage.removeItem("rc_selected_audio_age");
+  localStorage.removeItem("rc_selected_audio_city");
+  localStorage.removeItem("rc_selected_audio_id");
+
+  if (tName) {
+    const cleanName = tName.trim();
+    return {
+      userId: tId || ("target_" + cleanName.toLowerCase()),
+      name: cleanName,
+      age: String(tAge),
+      city: String(tCity),
+      initials: cleanName.charAt(0).toUpperCase() || "A",
+      colors: AVATAR_PALETTES[cleanName.length % AVATAR_PALETTES.length]
+    };
+  }
+  return null;
+}
+
+const MY_PROFILE = getMyProfile();
+$("myProfileBadge").textContent = `${MY_PROFILE.name}`;
 
 /* =========================================
-   AVATAR
+   4. UI HELPERS
 ========================================= */
+function showScreen(id) {
+  screens.forEach(screen => {
+    const el = $(screen);
+    if (el) el.hidden = screen !== id;
+  });
+  window.scrollTo(0, 0);
+}
+
+function notify(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+}
 
 function setAvatar(id, user) {
   const colors = user.colors || ["#ed174c", "#650b29"];
-
   $(id).innerHTML = `
     <span style="
-      width:100%;
-      height:100%;
-      border-radius:50%;
-      display:grid;
-      place-items:center;
-      background:linear-gradient(
-        145deg,
-        ${colors[0]},
-        ${colors[1]}
-      );
+      width:100%;height:100%;border-radius:50%;
+      display:grid;place-items:center;
+      background:linear-gradient(145deg,${colors[0]},${colors[1]});
     ">
       ${user.initials || "?"}
     </span>
   `;
 }
 
-
-/* =========================================
-   ASSIGN CALL USER
-========================================= */
-
 function assignUser(user) {
-  currentUser = normalizeUser(user);
+  currentUser = {
+    userId: user.userId || "peer",
+    name: user.name || "RED CHILLI User",
+    age: user.age || "23",
+    city: user.city || "India",
+    initials: user.initials || (user.name ? user.name.charAt(0).toUpperCase() : "?"),
+    colors: user.colors || AVATAR_PALETTES[0]
+  };
 
   setAvatar("outAvatar", currentUser);
   setAvatar("inAvatar", currentUser);
@@ -707,781 +726,476 @@ function assignUser(user) {
   $("connectedName").textContent = currentUser.name;
 
   const meta = `${currentUser.age} · ${currentUser.city}`;
-
   $("outMeta").textContent = meta;
   $("inMeta").textContent = meta;
   $("connectedMeta").textContent = meta;
 }
 
-
 /* =========================================
-   UNIQUE CALL DATA
+   5. ZEGO TOKEN04 GENERATOR (BROWSER)
 ========================================= */
+async function generateZegoToken04(appId, userId, secret, effectiveTimeInSeconds = 3600) {
+  const createTime = Math.floor(Date.now() / 1000);
+  const expire = createTime + effectiveTimeInSeconds;
+  const nonce = Math.floor(Math.random() * 2147483647);
 
-function createCallData(data) {
-  if (!data.callId || !data.callerId || !data.receiverId) {
-    throw new Error("Incomplete call information.");
-  }
-
-  return {
-    callId: String(data.callId),
-    callerId: String(data.callerId),
-    receiverId: String(data.receiverId),
-    status: data.status || "ringing"
+  const payloadObject = {
+    app_id: appId,
+    user_id: userId,
+    nonce: nonce,
+    ctime: createTime,
+    expire: expire,
+    payload: ""
   };
-}
+  const plaintext = JSON.stringify(payloadObject);
 
-
-/* =========================================
-   WEBSOCKET CONNECTION
-========================================= */
-
-function getWebSocketUrl() {
-  if (AUDIO_CONFIG.wsUrl) {
-    return AUDIO_CONFIG.wsUrl;
+  const ivChars = "0123456789abcdefghijklmnopqrstuvwxyz";
+  let iv = "";
+  for (let i = 0; i < 16; i++) {
+    iv += ivChars.charAt(Math.floor(Math.random() * ivChars.length));
   }
 
-  const protocol =
-    location.protocol === "https:" ? "wss:" : "ws:";
+  const encoder = new TextEncoder();
+  const keyData = encoder.encode(secret);
+  const ivData = encoder.encode(iv);
+  const plainData = encoder.encode(plaintext);
 
-  return `${protocol}//${location.host}/ws/audio`;
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    keyData,
+    { name: "AES-CBC" },
+    false,
+    ["encrypt"]
+  );
+
+  const encryptedBuffer = await crypto.subtle.encrypt(
+    { name: "AES-CBC", iv: ivData },
+    cryptoKey,
+    plainData
+  );
+  const encryptedBytes = new Uint8Array(encryptedBuffer);
+
+  const totalLen = 8 + 2 + ivData.length + 2 + encryptedBytes.length;
+  const buf = new ArrayBuffer(totalLen);
+  const view = new DataView(buf);
+  let offset = 0;
+
+  view.setBigInt64(offset, BigInt(expire), false);
+  offset += 8;
+  view.setUint16(offset, ivData.length, false);
+  offset += 2;
+  new Uint8Array(buf, offset, ivData.length).set(ivData);
+  offset += ivData.length;
+  view.setUint16(offset, encryptedBytes.length, false);
+  offset += 2;
+  new Uint8Array(buf, offset, encryptedBytes.length).set(encryptedBytes);
+
+  let binary = "";
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return "04" + btoa(binary);
 }
 
+/* =========================================
+   6. ZEGO AUDIO ENGINE INIT & STREAMING
+========================================= */
+function initZegoEngine() {
+  if (zg) return zg;
+  zg = new ZegoExpressEngine(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
+  zg.setLogConfig({ logLevel: "error" });
 
-function connectSignaling() {
-  return new Promise((resolve, reject) => {
-
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      resolve();
-      return;
-    }
-
-    if (socket && socket.readyState === WebSocket.CONNECTING) {
-      socket.addEventListener("open", () => resolve(), {
-        once: true
-      });
-
-      socket.addEventListener("error", () => reject(
-        new Error("Connection failed.")
-      ), { once: true });
-
-      return;
-    }
-
-    try {
-      socket = new WebSocket(getWebSocketUrl());
-    } catch (error) {
-      reject(error);
-      return;
-    }
-
-    socket.addEventListener("open", () => {
-
-      const userId = getMyUserId();
-
-      if (!userId) {
-        reject(new Error("User ID is missing."));
-        return;
-      }
-
-      sendSignal("register", {
-        userId
-      });
-
-      resolve();
-    }, { once: true });
-
-
-    socket.addEventListener("message", event => {
+  zg.on("roomStreamUpdate", async (roomID, updateType, streamList) => {
+    if (updateType === "ADD" && streamList.length > 0) {
+      const stream = streamList[0];
+      remoteStreamId = stream.streamID;
       try {
-        const message = JSON.parse(event.data);
-        handleSignal(message);
-      } catch (error) {
-        console.error("Invalid signaling message:", error);
+        const remoteStream = await zg.startPlayingStream(remoteStreamId, {
+          video: false,
+          audio: true
+        });
+        const audioEl = $("remoteAudioPlayer");
+        audioEl.srcObject = remoteStream;
+        audioEl.volume = speaker ? 1.0 : 0.45;
+        await audioEl.play().catch(() => {});
+        $("connectedStatusLabel").textContent = "Live Audio Connected";
+      } catch (err) {
+        console.error("Remote audio play error:", err);
       }
-    });
-
-
-    socket.addEventListener("error", () => {
-      reject(new Error("Audio connection unavailable."));
-    }, { once: true });
-
-
-    socket.addEventListener("close", () => {
-      if (isSearching || currentCall) {
-        notify("Connection lost. Please try again.");
+    } else if (updateType === "DELETE") {
+      if (isConnected) {
+        handleRemoteHangup();
       }
-    });
-
+    }
   });
+
+  zg.on("roomUserUpdate", (roomID, updateType, userList) => {
+    if (updateType === "DELETE" && isConnected) {
+      handleRemoteHangup();
+    }
+  });
+
+  return zg;
 }
 
-
-/* =========================================
-   SEND SIGNAL
-========================================= */
-
-function sendSignal(type, data = {}) {
-
-  if (!socket || socket.readyState !== WebSocket.OPEN) {
-    notify("Connection unavailable.");
-    return false;
+async function prepareMicrophone() {
+  initZegoEngine();
+  if (!localAudioStream) {
+    localAudioStream = await zg.createStream({
+      camera: {
+        audio: true,
+        video: false
+      }
+    });
   }
-
-  socket.send(JSON.stringify({
-    type,
-    ...data
-  }));
-
-  return true;
+  return localAudioStream;
 }
 
+async function joinZegoAudioRoom(roomId) {
+  currentRoomId = roomId;
+  const token = await generateZegoToken04(ZEGO_CONFIG.appID, MY_PROFILE.userId, ZEGO_CONFIG.serverSecret);
+
+  await zg.loginRoom(
+    roomId,
+    token,
+    { userID: MY_PROFILE.userId, userName: MY_PROFILE.name },
+    { userUpdate: true }
+  );
+
+  myStreamId = `audio_${MY_PROFILE.userId}_${Date.now()}`;
+  await zg.startPublishingStream(myStreamId, localAudioStream);
+}
+
+async function leaveZegoAudioRoom() {
+  try {
+    if (zg && myStreamId) {
+      await zg.stopPublishingStream(myStreamId);
+      myStreamId = null;
+    }
+    if (zg && remoteStreamId) {
+      await zg.stopPlayingStream(remoteStreamId);
+      remoteStreamId = null;
+    }
+    if (zg && currentRoomId) {
+      await zg.logoutRoom(currentRoomId);
+      currentRoomId = null;
+    }
+  } catch (e) {
+    console.warn("Cleanup Zego warning:", e);
+  }
+  const audioEl = $("remoteAudioPlayer");
+  if (audioEl) audioEl.srcObject = null;
+}
 
 /* =========================================
-   SIGNALING MESSAGE HANDLER
-
-   Backend events:
-
-   match_found
-   incoming_call
-   call_accepted
-   call_rejected
-   call_ended
-   match_not_found
-   error
+   7. FIREBASE AUDIO MATCHMAKING QUEUE
 ========================================= */
-
-function handleSignal(message) {
-
-  switch (message.type) {
-
-    case "match_found":
-      handleMatchFound(message);
-      break;
-
-
-    case "incoming_call":
-      receiveIncomingCall(message);
-      break;
-
-
-    case "call_accepted":
-      handleCallAccepted(message);
-      break;
-
-
-    case "call_rejected":
-      handleCallRejected(message);
-      break;
-
-
-    case "call_ended":
-      handleRemoteEnd(message);
-      break;
-
-
-    case "match_not_found":
-      handleMatchNotFound();
-      break;
-
-
-    case "error":
-      notify(message.message || "Something went wrong.");
-      break;
-
+function cleanupFirebaseListeners() {
+  if (queueRef && queueListener) {
+    queueRef.off("value", queueListener);
+    queueListener = null;
+  }
+  if (queueRef) {
+    queueRef.remove().catch(() => {});
+    queueRef = null;
+  }
+  if (roomRef && roomListener) {
+    roomRef.off("value", roomListener);
+    roomListener = null;
   }
 }
-
-
-/* =========================================
-   SEARCH / MATCHING
-========================================= */
 
 async function startSearch() {
-
   clearCallTimers();
-
-  currentCall = null;
-  currentUser = null;
+  cleanupFirebaseListeners();
+  await leaveZegoAudioRoom();
 
   isConnected = false;
   isSearching = true;
 
+  if (preselectedTarget) {
+    $("searchTitle").textContent = `Calling ${preselectedTarget.name}...`;
+    $("searchSubtitle").textContent = `${preselectedTarget.age} · ${preselectedTarget.city}`;
+    $("searchStatusText").textContent = "Connecting voice channel";
+  } else {
+    $("searchTitle").textContent = "Finding someone...";
+    $("searchSubtitle").textContent = "Looking for your next voice connection";
+    $("searchStatusText").textContent = "Searching live audio profiles";
+  }
+
   showScreen("searchScreen");
 
   try {
+    await prepareMicrophone();
+  } catch (err) {
+    isSearching = false;
+    notify("Please allow Microphone permission to start audio call.");
+    showScreen("home");
+    return;
+  }
 
-    const userId = getMyUserId();
+  const allQueueRef = db.ref("audio_match_queue");
 
-    if (!userId) {
-      throw new Error("Please connect your RED CHILLI user ID.");
+  try {
+    const snap = await allQueueRef.once("value");
+    const waitingUsers = snap.val() || {};
+    let matchedKey = null;
+    let matchedPeer = null;
+
+    // Look for an available waiting user (excluding self)
+    for (const [key, entry] of Object.entries(waitingUsers)) {
+      if (
+        entry &&
+        entry.status === "waiting" &&
+        entry.userId !== MY_PROFILE.userId &&
+        Date.now() - (entry.timestamp || 0) < 45000
+      ) {
+        matchedKey = key;
+        matchedPeer = entry;
+        break;
+      }
     }
 
-    await connectSignaling();
+    if (matchedKey && matchedPeer) {
+      // Caller found a waiting peer! Claim the match atomically
+      const newRoomId = `rc_audio_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+      const targetRef = db.ref(`audio_match_queue/${matchedKey}`);
 
-    sendSignal("find_match", {
-      userId,
-      excludedUserIds: []
+      const txResult = await targetRef.transaction(current => {
+        if (current && current.status === "waiting") {
+          return {
+            ...current,
+            status: "matched",
+            roomId: newRoomId,
+            caller: MY_PROFILE
+          };
+        }
+        return; // Abort if someone else grabbed this match
+      });
+
+      if (txResult.committed) {
+        isSearching = false;
+        assignUser(matchedPeer);
+        showScreen("outgoingScreen");
+
+        await setupRoomSync(newRoomId);
+        await joinZegoAudioRoom(newRoomId);
+        connectCall();
+        return;
+      }
+    }
+
+    // Otherwise, enter queue and wait for an incoming caller
+    const myQueueId = MY_PROFILE.userId;
+    queueRef = db.ref(`audio_match_queue/${myQueueId}`);
+
+    await queueRef.set({
+      ...MY_PROFILE,
+      status: "waiting",
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+    queueRef.onDisconnect().remove();
+
+    queueListener = queueRef.on("value", async snapshot => {
+      const data = snapshot.val();
+      if (!data || !isSearching) return;
+
+      if (data.status === "matched" && data.roomId && data.caller) {
+        isSearching = false;
+        const matchedRoomId = data.roomId;
+        const callerProfile = data.caller;
+
+        // Clean queue entry now that match is locked
+        if (queueRef && queueListener) {
+          queueRef.off("value", queueListener);
+          queueListener = null;
+        }
+        queueRef.remove().catch(() => {});
+        queueRef = null;
+
+        assignUser(callerProfile);
+        await setupRoomSync(matchedRoomId);
+        await joinZegoAudioRoom(matchedRoomId);
+        connectCall();
+      }
     });
 
-  } catch (error) {
-
+  } catch (err) {
+    console.error("Audio matchmaking error:", err);
     isSearching = false;
-
-    notify(error.message || "Unable to start matching.");
-
+    notify("Network issue while connecting audio. Try again.");
     showScreen("home");
   }
 }
 
-
-/* =========================================
-   CALLER SIDE: MATCH FOUND
-========================================= */
-
-function handleMatchFound(message) {
-
-  if (!isSearching) return;
-
-  const userId = getMyUserId();
-
-  if (String(message.callerId) !== String(userId)) {
-    return;
-  }
-
-  const call = createCallData(message);
-
-  if (call.callerId !== String(userId)) {
-    return;
-  }
-
-  isSearching = false;
-
-  currentCall = call;
-
-  assignUser(message.receiver);
-
-  startOutgoingCall();
-}
-
-
-/* =========================================
-   OUTGOING CALL
-========================================= */
-
-function startOutgoingCall() {
-
-  showScreen("outgoingScreen");
-
-  /*
-    Important:
-    No automatic connection here.
-
-    Caller waits until the receiver accepts.
-  */
-
-}
-
-
-/* =========================================
-   RECEIVER SIDE: INCOMING CALL
-========================================= */
-
-function receiveIncomingCall(message) {
-
-  const userId = getMyUserId();
-
-  if (!userId) return;
-
-  if (String(message.receiverId) !== String(userId)) {
-    return;
-  }
-
-  if (currentCall && currentCall.status === "accepted") {
-    sendSignal("reject_call", {
-      callId: message.callId,
-      receiverId: userId,
-      reason: "busy"
-    });
-
-    return;
-  }
-
-  clearCallTimers();
-
-  const call = createCallData(message);
-
-  currentCall = call;
-
-  isSearching = false;
-
-  assignUser(message.caller);
-
-  showScreen("incomingScreen");
-}
-
-
-/* =========================================
-   ACCEPT CALL
-========================================= */
-
-function acceptIncomingCall() {
-
-  if (!currentCall) return;
-
-  const userId = getMyUserId();
-
-  if (currentCall.receiverId !== String(userId)) {
-    return;
-  }
-
-  sendSignal("accept_call", {
-    callId: currentCall.callId,
-    callerId: currentCall.callerId,
-    receiverId: currentCall.receiverId
+async function setupRoomSync(roomId) {
+  roomRef = db.ref(`audio_active_rooms/${roomId}`);
+  await roomRef.update({
+    active: true,
+    updatedAt: firebase.database.ServerValue.TIMESTAMP
   });
+  roomRef.onDisconnect().update({ active: false });
 
-  /*
-    Wait for call_accepted event.
-    Timer does not start before confirmation.
-  */
-
-}
-
-
-/* =========================================
-   REJECT CALL
-========================================= */
-
-function rejectIncomingCall() {
-
-  if (!currentCall) return;
-
-  sendSignal("reject_call", {
-    callId: currentCall.callId,
-    callerId: currentCall.callerId,
-    receiverId: currentCall.receiverId
+  roomListener = roomRef.on("value", snap => {
+    const val = snap.val();
+    if (val && val.endedBy && val.endedBy !== MY_PROFILE.userId && isConnected) {
+      handleRemoteHangup();
+    }
   });
-
-  clearCallTimers();
-
-  currentCall = null;
-
-  showScreen("home");
 }
 
-
 /* =========================================
-   CALLER + RECEIVER ACCEPTED
+   8. CONNECTED CALL, TIMER & CONTROLS
 ========================================= */
-
-function handleCallAccepted(message) {
-
-  if (!currentCall) return;
-
-  if (String(message.callId) !== currentCall.callId) {
-    return;
-  }
-
-  if (message.status !== "accepted") {
-    return;
-  }
-
-  currentCall.status = "accepted";
-
-  connectCall();
-}
-
-
-/* =========================================
-   CALL REJECTED
-========================================= */
-
-function handleCallRejected(message) {
-
-  if (!currentCall) return;
-
-  if (String(message.callId) !== currentCall.callId) {
-    return;
-  }
-
-  clearCallTimers();
-
-  currentCall = null;
-
-  $("endedMessage").textContent =
-    "The other person declined the call.";
-
-  showScreen("endedScreen");
-}
-
-
-/* =========================================
-   CONNECTED CALL
-========================================= */
-
 function connectCall() {
-
-  if (!currentCall || currentCall.status !== "accepted") {
-    return;
-  }
-
   clearCallTimers();
-
   seconds = 0;
-
   muted = false;
-  speaker = false;
-
+  speaker = true;
   isConnected = true;
+  preselectedTarget = null;
 
   updateControls();
-
   showScreen("connectedScreen");
-
   updateTimer();
 
   callInterval = setInterval(() => {
     seconds++;
     updateTimer();
   }, 1000);
-
 }
-
-
-/* =========================================
-   TIMER
-========================================= */
 
 function updateTimer() {
-
-  const minutes = String(
-    Math.floor(seconds / 60)
-  ).padStart(2, "0");
-
-  const secs = String(
-    seconds % 60
-  ).padStart(2, "0");
-
-  $("callTimer").textContent =
-    `${minutes}:${secs}`;
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const secs = String(seconds % 60).padStart(2, "0");
+  $("callTimer").textContent = `${minutes}:${secs}`;
 }
-
-
-/* =========================================
-   MUTE / SPEAKER
-========================================= */
 
 function updateControls() {
-
   $("muteBtn").classList.toggle("active", muted);
-
   $("speakerBtn").classList.toggle("active", speaker);
-
-  $("muteText").textContent =
-    muted ? "Unmute" : "Mute";
-
-  $("speakerText").textContent =
-    speaker ? "Speaker On" : "Speaker";
+  $("muteText").textContent = muted ? "Unmute" : "Mute";
+  $("speakerText").textContent = speaker ? "Speaker On" : "Speaker";
 }
-
 
 function toggleMute() {
-
   muted = !muted;
-
+  if (zg && localAudioStream) {
+    zg.mutePublishStreamAudio(localAudioStream, muted);
+  }
   updateControls();
-
   notify(muted ? "Microphone muted" : "Microphone unmuted");
-
-  /*
-    WebRTC integration:
-    localAudioTrack.enabled = !muted;
-  */
 }
-
 
 function toggleSpeaker() {
-
   speaker = !speaker;
-
+  const audioEl = $("remoteAudioPlayer");
+  if (audioEl) {
+    audioEl.volume = speaker ? 1.0 : 0.4;
+  }
   updateControls();
-
-  notify(
-    speaker ? "Speaker turned on" : "Speaker turned off"
-  );
-
-  /*
-    Real audio output routing will be
-    connected through supported WebRTC/browser APIs.
-  */
+  notify(speaker ? "Speaker volume boosted" : "Normal earpiece volume");
 }
-
-
-/* =========================================
-   END CALL
-========================================= */
 
 function clearCallTimers() {
-
   clearInterval(callInterval);
-
   callInterval = null;
+  clearTimeout(outgoingTimeout);
+  outgoingTimeout = null;
 }
 
-
-function endCurrentCall(message = "Your audio conversation has ended.") {
-
+async function endCurrentCall(message = "Your audio conversation has ended.") {
   clearCallTimers();
-
   isConnected = false;
   isSearching = false;
 
-  if (currentCall) {
-
-    sendSignal("end_call", {
-      callId: currentCall.callId,
-      userId: getMyUserId()
-    });
-
+  if (roomRef) {
+    await roomRef.update({
+      active: false,
+      endedBy: MY_PROFILE.userId
+    }).catch(() => {});
   }
 
-  currentCall = null;
+  cleanupFirebaseListeners();
+  await leaveZegoAudioRoom();
 
   $("endedMessage").textContent = message;
-
   showScreen("endedScreen");
 }
 
-
-/* =========================================
-   REMOTE USER ENDED CALL
-========================================= */
-
-function handleRemoteEnd(message) {
-
-  if (!currentCall) return;
-
-  if (String(message.callId) !== currentCall.callId) {
-    return;
-  }
-
+async function handleRemoteHangup() {
   clearCallTimers();
-
   isConnected = false;
-
-  currentCall = null;
-
-  $("endedMessage").textContent =
-    "The other person ended the conversation.";
-
-  showScreen("endedScreen");
-}
-
-
-/* =========================================
-   NO MATCH FOUND
-========================================= */
-
-function handleMatchNotFound() {
-
   isSearching = false;
+  cleanupFirebaseListeners();
+  await leaveZegoAudioRoom();
 
-  notify("No available person found. Please try again.");
-
-  showScreen("home");
+  $("endedMessage").textContent = "The other person ended the conversation.";
+  showScreen("endedScreen");
 }
 
-
-/* =========================================
-   NEXT CONNECTION
-========================================= */
-
-function nextConnection() {
-
-  if (currentCall) {
-
-    sendSignal("end_call", {
-      callId: currentCall.callId,
-      userId: getMyUserId(),
-      reason: "next"
-    });
-
+async function nextConnection() {
+  if (roomRef) {
+    await roomRef.update({
+      active: false,
+      endedBy: MY_PROFILE.userId
+    }).catch(() => {});
   }
-
-  clearCallTimers();
-
-  currentCall = null;
-  currentUser = null;
-
-  isConnected = false;
-
   startSearch();
 }
 
-
 /* =========================================
-   BUTTON EVENTS
+   9. BUTTON EVENTS & AUTO-START FROM DASHBOARD
 ========================================= */
-
 $("startBtn").addEventListener("click", startSearch);
 
-
-$("searchBack").addEventListener("click", () => {
-
+$("searchBack").addEventListener("click", async () => {
   isSearching = false;
-
-  sendSignal("cancel_match", {
-    userId: getMyUserId()
-  });
-
+  preselectedTarget = null;
+  cleanupFirebaseListeners();
   clearCallTimers();
-
   showScreen("home");
-
 });
 
-
-$("cancelSearch").addEventListener("click", () => {
-
+$("cancelSearch").addEventListener("click", async () => {
   isSearching = false;
-
-  sendSignal("cancel_match", {
-    userId: getMyUserId()
-  });
-
+  preselectedTarget = null;
+  cleanupFirebaseListeners();
   clearCallTimers();
-
   showScreen("home");
-
 });
 
-
-$("outBack").addEventListener("click", () => {
-  endCurrentCall("Call cancelled.");
-});
-
-
-$("cancelCall").addEventListener("click", () => {
-  endCurrentCall("You cancelled the call.");
-});
-
-
-$("acceptCall").addEventListener(
-  "click",
-  acceptIncomingCall
-);
-
-
-$("rejectCall").addEventListener(
-  "click",
-  rejectIncomingCall
-);
-
-
-$("muteBtn").addEventListener(
-  "click",
-  toggleMute
-);
-
-
-$("speakerBtn").addEventListener(
-  "click",
-  toggleSpeaker
-);
-
-
-$("nextBtn").addEventListener(
-  "click",
-  nextConnection
-);
-
-
-$("endBtn").addEventListener("click", () => {
-  endCurrentCall("Call ended.");
-});
-
-
-$("connectedBack").addEventListener("click", () => {
-  endCurrentCall("You left the call.");
-});
-
-
+$("outBack").addEventListener("click", () => endCurrentCall("Call cancelled."));
+$("cancelCall").addEventListener("click", () => endCurrentCall("You cancelled the call."));
+$("muteBtn").addEventListener("click", toggleMute);
+$("speakerBtn").addEventListener("click", toggleSpeaker);
+$("nextBtn").addEventListener("click", nextConnection);
+$("endBtn").addEventListener("click", () => endCurrentCall("Call ended."));
+$("connectedBack").addEventListener("click", () => endCurrentCall("You left the call."));
 $("findAgain").addEventListener("click", startSearch);
 
-
-$("goHome").addEventListener("click", () => {
-
+$("goHome").addEventListener("click", async () => {
   clearCallTimers();
-
-  currentCall = null;
-
+  cleanupFirebaseListeners();
+  await leaveZegoAudioRoom();
   showScreen("home");
-
 });
 
+window.addEventListener("beforeunload", () => {
+  cleanupFirebaseListeners();
+  leaveZegoAudioRoom();
+});
 
-/* =========================================
-   BACKEND INTEGRATION ENTRY POINTS
-========================================= */
+// Auto-fetch if launched from a Main Dashboard Audio Card (e.g., ?targetName=Aanya&targetAge=26&targetCity=Ranchi)
+window.addEventListener("DOMContentLoaded", () => {
+  const autoStartFlag = new URLSearchParams(window.location.search).get("autostart");
+  preselectedTarget = detectDashboardTarget();
 
-/*
-  The backend should send:
-
-  CALLER:
-  {
-    type: "match_found",
-    callId: "CALL001",
-    callerId: "RC101",
-    receiverId: "RC102",
-    receiver: {
-      userId: "RC102",
-      name: "Meera",
-      age: 24,
-      city: "Bokaro",
-      initials: "M"
-    }
+  if (preselectedTarget || autoStartFlag === "1") {
+    startSearch();
   }
-
-  RECEIVER:
-  {
-    type: "incoming_call",
-    callId: "CALL001",
-    callerId: "RC101",
-    receiverId: "RC102",
-    caller: {
-      userId: "RC101",
-      name: "Aanya",
-      age: 26,
-      city: "Ranchi",
-      initials: "A"
-    }
-  }
-
-  ACCEPTED:
-  {
-    type: "call_accepted",
-    callId: "CALL001",
-    status: "accepted"
-  }
-
-  REJECTED:
-  {
-    type: "call_rejected",
-    callId: "CALL001"
-  }
-
-  These events must come from the signaling backend.
-*/
-
-window.receiveIncomingCall = receiveIncomingCall;
-
-window.RED_CHILLI_AUDIO = {
-  receiveIncomingCall,
-  startSearch,
-  endCurrentCall
-};
-
+});
 </script>
 
 </body>
