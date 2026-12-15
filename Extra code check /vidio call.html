@@ -397,6 +397,7 @@ button{cursor:pointer}
  width:100%;
  height:100%;
  object-fit:cover;
+ object-position:center center;
  background:#210d20;
 }
 
@@ -408,6 +409,7 @@ button{cursor:pointer}
  width:100%;
  height:100%;
  object-fit:cover;
+ object-position:center center;
  pointer-events:none;
  z-index:5;
  display:none;
@@ -1286,7 +1288,7 @@ button{cursor:pointer}
 </section>
 
 <!-- ============================================================================
-     OFFICIAL ZEGOCLOUD + SEAMLESS DUAL-SCREEN SNAP 3D + 68 REALISTIC GIFTS
+     OFFICIAL ZEGOCLOUD + NATURAL ASPECT-RATIO SNAP 3D + 68 REALISTIC GIFTS
 ============================================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1342,10 +1344,8 @@ const RedChilliState = {
 
 const $ = id => document.getElementById(id);
 
-// Master hidden canvas that continuously feeds ZegoCloud without ever disconnecting!
+// Dynamic-aspect-ratio master canvas (auto-matches phone's exact portrait/landscape ratio so faces NEVER stretch!)
 const masterOutgoingCanvas = document.createElement("canvas");
-masterOutgoingCanvas.width = 640;
-masterOutgoingCanvas.height = 480;
 const masterOutgoingCtx = masterOutgoingCanvas.getContext("2d");
 let masterLoopStarted = false;
 
@@ -1354,14 +1354,22 @@ function startMasterOutgoingCompositor() {
   masterLoopStarted = true;
 
   function drawTick() {
-    const w = masterOutgoingCanvas.width;
-    const h = masterOutgoingCanvas.height;
     const snapCanvas = $("selfArCanvas");
     const vid = $("selfVideo");
 
     if (RedChilliState.isSnapActive && snapCanvas && snapCanvas.width > 0 && snapCanvas.height > 0) {
-      masterOutgoingCtx.drawImage(snapCanvas, 0, 0, w, h);
-    } else if (vid && vid.readyState >= 2) {
+      if (masterOutgoingCanvas.width !== snapCanvas.width || masterOutgoingCanvas.height !== snapCanvas.height) {
+        masterOutgoingCanvas.width = snapCanvas.width;
+        masterOutgoingCanvas.height = snapCanvas.height;
+      }
+      masterOutgoingCtx.drawImage(snapCanvas, 0, 0, masterOutgoingCanvas.width, masterOutgoingCanvas.height);
+    } else if (vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+      if (masterOutgoingCanvas.width !== vid.videoWidth || masterOutgoingCanvas.height !== vid.videoHeight) {
+        masterOutgoingCanvas.width = vid.videoWidth;
+        masterOutgoingCanvas.height = vid.videoHeight;
+      }
+      const w = masterOutgoingCanvas.width;
+      const h = masterOutgoingCanvas.height;
       masterOutgoingCtx.save();
       masterOutgoingCtx.translate(w, 0);
       masterOutgoingCtx.scale(-1, 1);
@@ -1402,7 +1410,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ----------------------------------------------------------------------------
-// 2. OFFICIAL SNAP CAMERA KIT (DEFAULT 22 LENSES, ZERO DISCONNECTS)
+// 2. OFFICIAL SNAP CAMERA KIT (NATURAL PORTRAIT/LANDSCAPE ASPECT RATIO)
 // ----------------------------------------------------------------------------
 async function loadSnapCameraKitModule() {
   const urls = [
@@ -1425,6 +1433,12 @@ async function initSnapCameraKit(existingStream, outputCanvas) {
   try {
     $("snapStatusNote").textContent = "Connecting to Snap Camera Kit...";
     const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await loadSnapCameraKitModule();
+
+    // Sync canvas buffer dimensions to match the real camera aspect ratio so faces never squish
+    const vidTrack = existingStream.getVideoTracks()[0];
+    const settings = vidTrack ? vidTrack.getSettings() : {};
+    outputCanvas.width = settings.width || 720;
+    outputCanvas.height = settings.height || 1280;
 
     const cameraKit = await bootstrapCameraKit({ apiToken: SNAP_CONFIG.apiToken });
     const session = await cameraKit.createSession({ liveRenderTarget: outputCanvas });
@@ -1624,7 +1638,16 @@ async function connectInstantZegoRoom(roomID) {
       { userUpdate: true }
     );
 
-    // Always stream via masterOutgoingCanvas so toggling Snap 3D lenses never drops the call!
+    // Pre-size master canvas to exact camera dimensions before capturing stream
+    const vidEl = $("selfVideo");
+    if (vidEl && vidEl.videoWidth > 0 && vidEl.videoHeight > 0) {
+      masterOutgoingCanvas.width = vidEl.videoWidth;
+      masterOutgoingCanvas.height = vidEl.videoHeight;
+    } else {
+      masterOutgoingCanvas.width = 720;
+      masterOutgoingCanvas.height = 1280;
+    }
+
     startMasterOutgoingCompositor();
     let compositeSource = localStream;
     if (typeof masterOutgoingCanvas.captureStream === "function") {
@@ -2106,7 +2129,13 @@ async function startCamera() {
    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
    video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
   });
-  $("selfVideo").srcObject = localStream;
+  const vid = $("selfVideo");
+  vid.srcObject = localStream;
+  await new Promise((resolve) => {
+   if (vid.videoWidth > 0) return resolve();
+   vid.onloadedmetadata = () => resolve();
+   setTimeout(resolve, 600);
+  });
   micEnabled = true;
   cameraEnabled = true;
   updateControls();
