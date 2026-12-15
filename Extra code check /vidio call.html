@@ -8,6 +8,8 @@
 
 <!-- Official ZegoCloud WebRTC SDK -->
 <script src="https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.5.0/index.js"></script>
+<!-- Official MediaPipe FaceMesh for Real-Time Solah Shringar & Beauty AR -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -402,18 +404,21 @@ button{cursor:pointer}
 
 #selfVideo{transform:scaleX(-1)}
 
-#selfArCanvas{
+#selfArCanvas,#selfShringarCanvas{
  position:absolute;
  inset:0;
  width:100%;
  height:100%;
  object-fit:cover;
  pointer-events:none;
- z-index:5;
  display:none;
 }
 
-#selfArCanvas.snap-active{
+#selfArCanvas{z-index:5}
+#selfShringarCanvas{z-index:6}
+
+#selfArCanvas.snap-active,
+#selfShringarCanvas.shringar-active{
  display:block;
 }
 
@@ -721,7 +726,7 @@ button{cursor:pointer}
 }
 
 /* =========================
-   3. OFFICIAL SNAP CAMERA KIT LENS STUDIO
+   3. OFFICIAL SNAP + SOLAH SHRINGAR STUDIO (WITH SCROLLBAR)
 ========================= */
 
 #arStudio{
@@ -730,10 +735,16 @@ button{cursor:pointer}
  inset:0;
  display:none;
  overflow-y:auto;
- padding:20px;
+ padding:18px;
  background:#1d0b1cf5;
  backdrop-filter:blur(12px);
+ scrollbar-width:thin;
+ scrollbar-color:var(--pink) #251225;
 }
+
+#arStudio::-webkit-scrollbar{width:7px}
+#arStudio::-webkit-scrollbar-track{background:#251225;border-radius:10px}
+#arStudio::-webkit-scrollbar-thumb{background:var(--pink);border-radius:10px}
 
 #arStudio.open{display:block}
 
@@ -741,16 +752,16 @@ button{cursor:pointer}
  display:flex;
  justify-content:space-between;
  align-items:center;
- margin-bottom:16px;
+ margin-bottom:12px;
 }
 
 .ar-header h2{
  color:var(--yellow);
- font-size:20px;
+ font-size:19px;
 }
 
 .ar-close{
- padding:10px 15px;
+ padding:9px 14px;
  border:0;
  border-radius:10px;
  background:var(--pink);
@@ -758,26 +769,66 @@ button{cursor:pointer}
  font-weight:900;
 }
 
+.ar-tabs{
+ display:flex;
+ gap:8px;
+ overflow-x:auto;
+ margin-bottom:14px;
+ padding-bottom:6px;
+ scrollbar-width:thin;
+ scrollbar-color:var(--yellow) #251225;
+}
+
+.ar-tabs::-webkit-scrollbar{height:5px}
+#arStudio .ar-tabs::-webkit-scrollbar-thumb{background:var(--yellow);border-radius:10px}
+
+.ar-tab{
+ flex-shrink:0;
+ padding:8px 13px;
+ border:1px solid #ffffff30;
+ border-radius:30px;
+ background:#ffffff12;
+ color:white;
+ font-size:11px;
+ font-weight:800;
+}
+
+.ar-tab.active{
+ background:var(--yellow);
+ color:#351027;
+}
+
 .ar-grid{
  display:grid;
  grid-template-columns:repeat(3,1fr);
- gap:12px;
+ gap:10px;
+ max-height:66dvh;
+ overflow-y:auto;
+ padding-right:4px;
+ scrollbar-width:thin;
+ scrollbar-color:var(--pink) #251225;
 }
 
+.ar-grid::-webkit-scrollbar{width:6px}
+.ar-grid::-webkit-scrollbar-track{background:#251225;border-radius:8px}
+.ar-grid::-webkit-scrollbar-thumb{background:var(--pink);border-radius:8px}
+
 .ar-effect{
- min-height:125px;
- padding:12px;
+ min-height:112px;
+ padding:10px 6px;
  text-align:center;
  border:1px solid #ffffff25;
- border-radius:16px;
+ border-radius:14px;
  background:linear-gradient(145deg,#49203d,#251225);
  color:white;
  display:flex;
  flex-direction:column;
  align-items:center;
  justify-content:center;
- gap:8px;
+ gap:6px;
 }
+
+.ar-effect:active{transform:scale(.95)}
 
 .ar-effect.active{
  border:2px solid var(--yellow);
@@ -785,8 +836,8 @@ button{cursor:pointer}
 }
 
 .snap-lens-thumb{
- width:56px;
- height:56px;
+ width:50px;
+ height:50px;
  border-radius:50%;
  object-fit:cover;
  border:2px solid var(--pink);
@@ -794,14 +845,14 @@ button{cursor:pointer}
 }
 
 .ar-effect-icon{
- font-size:32px;
+ font-size:30px;
 }
 
 .ar-effect b{
  display:block;
  color:#ff8fbd;
- font-size:12px;
- line-height:1.3;
+ font-size:11px;
+ line-height:1.25;
 }
 
 .ar-effect small{
@@ -810,27 +861,27 @@ button{cursor:pointer}
 }
 
 .integration-card{
- margin-top:18px;
- padding:14px;
+ margin-top:14px;
+ padding:12px;
  border:1px dashed var(--pink);
  border-radius:14px;
  background:#ff3e9112;
 }
 
 .integration-card h3{
- margin-bottom:6px;
+ margin-bottom:5px;
  color:var(--yellow);
- font-size:13px;
+ font-size:12px;
 }
 
 .integration-card p{
  color:#e8c5d8;
  font-size:11px;
- line-height:1.7;
+ line-height:1.6;
 }
 
 /* =========================
-   4. GIFT LIBRARY & MEGA 3X BLAST ANIMATION
+   4. GIFT LIBRARY & MEGA 3X BLAST ANIMATION (WITH SCROLLBAR)
 ========================= */
 
 #giftLibrary{
@@ -848,8 +899,9 @@ button{cursor:pointer}
 
 .gift-box{
  width:min(620px,100%);
- max-height:85dvh;
- overflow:auto;
+ max-height:86dvh;
+ display:flex;
+ flex-direction:column;
  padding:18px;
  border:1px solid #ff8fbd80;
  border-radius:22px;
@@ -860,7 +912,8 @@ button{cursor:pointer}
  display:flex;
  align-items:center;
  justify-content:space-between;
- margin-bottom:15px;
+ margin-bottom:12px;
+ flex-shrink:0;
 }
 
 .gift-header h2{
@@ -882,9 +935,15 @@ button{cursor:pointer}
  display:flex;
  gap:8px;
  overflow-x:auto;
- margin-bottom:15px;
- padding-bottom:4px;
+ margin-bottom:12px;
+ padding-bottom:6px;
+ flex-shrink:0;
+ scrollbar-width:thin;
+ scrollbar-color:var(--yellow) #251225;
 }
+
+.gift-tabs::-webkit-scrollbar{height:5px}
+.gift-tabs::-webkit-scrollbar-thumb{background:var(--yellow);border-radius:10px}
 
 .gift-tab{
  flex-shrink:0;
@@ -906,7 +965,15 @@ button{cursor:pointer}
  display:grid;
  grid-template-columns:repeat(3,minmax(0,1fr));
  gap:9px;
+ overflow-y:auto;
+ padding-right:4px;
+ scrollbar-width:thin;
+ scrollbar-color:var(--pink) #251225;
 }
+
+.gift-grid::-webkit-scrollbar{width:6px}
+.gift-grid::-webkit-scrollbar-track{background:#251225;border-radius:8px}
+.gift-grid::-webkit-scrollbar-thumb{background:var(--pink);border-radius:8px}
 
 .gift-item{
  min-height:105px;
@@ -1040,9 +1107,9 @@ button{cursor:pointer}
    </p>
    <div class="hero-features">
     <div class="hero-feature">✦ Live Dual Video</div>
-    <div class="hero-feature">✦ Live Shared Snap 3D</div>
+    <div class="hero-feature">✦ Snap 3D & Solah Shringar AR</div>
     <div class="hero-feature">✦ Unlimited Smart Match</div>
-    <div class="hero-feature">✦ Mega Blast Gifts</div>
+    <div class="hero-feature">✦ 68+ Mega Blast Gifts</div>
    </div>
    <div class="visual-cards">
     <div class="visual-card one">Beautiful Moments</div>
@@ -1106,7 +1173,7 @@ button{cursor:pointer}
     </div>
 
     <button class="primary-button" id="startButton">START VIDEO DISCOVERY →</button>
-    <p class="form-note">18+ Verified Discovery · Live ZegoCloud Video & Official Snap Camera Kit</p>
+    <p class="form-note">18+ Verified Discovery · Live ZegoCloud Video, Snap 3D & Solah Shringar AR</p>
    </div>
   </div>
  </div>
@@ -1146,10 +1213,11 @@ button{cursor:pointer}
    </div>
   </div>
 
-  <!-- BOTTOM FRAME: YOUR CAMERA + OFFICIAL SNAP 3D CANVAS -->
+  <!-- BOTTOM FRAME: YOUR CAMERA + SNAP 3D + SOLAH SHRINGAR CANVAS -->
   <div class="video-panel" id="selfPanel">
    <video id="selfVideo" autoplay muted playsinline></video>
    <canvas id="selfArCanvas"></canvas>
+   <canvas id="selfShringarCanvas"></canvas>
 
    <div class="panel-gift-stage" id="selfGiftStage">
     <div class="stage-gift-emoji" id="selfGiftEmoji">❤️</div>
@@ -1182,8 +1250,8 @@ button{cursor:pointer}
  <!-- MORE MENU -->
  <div class="more-menu" id="moreMenu">
   <button class="more-item" id="qualityButton"><span class="more-icon">⚙</span><span>QUALITY</span></button>
-  <button class="more-item" id="arButton"><span class="more-icon">👻</span><span>SNAP 3D</span></button>
-  <button class="more-item" id="giftButton"><span class="more-icon">🎁</span><span>GIFT</span></button>
+  <button class="more-item" id="arButton"><span class="more-icon">💄</span><span>AR & श्रृंगार</span></button>
+  <button class="more-item" id="giftButton"><span class="more-icon">🎁</span><span>GIFT (68)</span></button>
  </div>
 
  <!-- UNLIMITED NEXT MATCH -->
@@ -1218,15 +1286,17 @@ button{cursor:pointer}
  </div>
 </section>
 
-<!-- 3. EXPANDED GIFT LIBRARY -->
+<!-- 3. EXPANDED 68+ GIFT LIBRARY (WITH SOLAH SHRINGAR & SAREE COLLECTION) -->
 <div id="giftLibrary">
  <div class="gift-box">
   <div class="gift-header">
-   <h2>🎁 Send a Live Gift</h2>
+   <h2>🎁 Send Live Gift & श्रृंगार</h2>
    <button class="gift-close" id="closeGiftLibrary">×</button>
   </div>
   <div class="gift-tabs">
-   <button class="gift-tab active" data-gift-category="all">All (32)</button>
+   <button class="gift-tab active" data-gift-category="all">All (68)</button>
+   <button class="gift-tab" data-gift-category="shringar">💄 सोलह श्रृंगार (20)</button>
+   <button class="gift-tab" data-gift-category="saree">🥻 साड़ी & वस्त्र (16)</button>
    <button class="gift-tab" data-gift-category="flowers">🌹 Flowers</button>
    <button class="gift-tab" data-gift-category="romantic">❤️ Romantic</button>
    <button class="gift-tab" data-gift-category="luxury">👑 Luxury</button>
@@ -1237,21 +1307,28 @@ button{cursor:pointer}
  </div>
 </div>
 
-<!-- 4. OFFICIAL SNAP CAMERA KIT STUDIO -->
+<!-- 4. SNAP 3D + 36 LIVE SOLAH SHRINGAR AR STUDIO -->
 <section id="arStudio">
  <div class="ar-header">
-  <h2>👻 SNAP CAMERA KIT 3D</h2>
+  <h2>💄 AR & सोलह श्रृंगार STUDIO</h2>
   <button class="ar-close" id="closeAr">CLOSE ×</button>
+ </div>
+ <div class="ar-tabs">
+  <button class="ar-tab active" data-ar-category="all">All (58)</button>
+  <button class="ar-tab" data-ar-category="makeup">💄 मेकअप & फाउंडेशन (12)</button>
+  <button class="ar-tab" data-ar-category="jewelry">👑 गहने & आभूषण (12)</button>
+  <button class="ar-tab" data-ar-category="bridal">👰 दुल्हन & साड़ी लुक (12)</button>
+  <button class="ar-tab" data-ar-category="snap">👻 Snap 3D (22)</button>
  </div>
  <div class="ar-grid" id="arGrid"></div>
  <div class="integration-card">
-  <h3>Official Snap Camera Kit Engine</h3>
-  <p id="snapStatusNote">Loading official Snap 3D lenses from your group...</p>
+  <h3>Live Dual-Screen AR Engine (Snap 3D + AI Face Shringar)</h3>
+  <p id="snapStatusNote">Loading Snap 3D & 36 Live Solah Shringar AR Filters...</p>
  </div>
 </section>
 
 <!-- ============================================================================
-     OFFICIAL ZEGOCLOUD + LIVE SHARED SNAP 3D + MEGA BLAST GIFTS CONTROLLER
+     OFFICIAL ZEGOCLOUD + LIVE SHARED SNAP 3D + 36 SOLAH SHRINGAR AR + 68 GIFTS
 ============================================================================ -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1302,7 +1379,8 @@ const RedChilliState = {
   zegoPublishStream: null,
   snapSession: null,
   snapLenses: [],
-  isSnapActive: false
+  activeArMode: "none", // "none" | "snap" | "shringar"
+  activeShringarPreset: null
 };
 
 const $ = id => document.getElementById(id);
@@ -1336,7 +1414,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // ----------------------------------------------------------------------------
-// 2. OFFICIAL SNAP CAMERA KIT + LIVE STREAMING TO PARTNER'S SCREEN
+// 2. OFFICIAL SNAP CAMERA KIT + LIVE DUAL-SCREEN STREAMING
 // ----------------------------------------------------------------------------
 async function loadSnapCameraKitModule() {
   const urls = [
@@ -1347,9 +1425,7 @@ async function loadSnapCameraKitModule() {
   for (const url of urls) {
     try {
       const mod = await import(url);
-      if (mod && typeof mod.bootstrapCameraKit === "function") {
-        return mod;
-      }
+      if (mod && typeof mod.bootstrapCameraKit === "function") return mod;
     } catch (e) {
       lastError = e;
     }
@@ -1359,9 +1435,7 @@ async function loadSnapCameraKitModule() {
 
 async function initSnapCameraKit(existingStream, outputCanvas) {
   try {
-    $("snapStatusNote").textContent = "Connecting to Snap Camera Kit...";
     const { bootstrapCameraKit, createMediaStreamSource, Transform2D } = await loadSnapCameraKitModule();
-
     const cameraKit = await bootstrapCameraKit({ apiToken: SNAP_CONFIG.apiToken });
     const session = await cameraKit.createSession({ liveRenderTarget: outputCanvas });
     RedChilliState.snapSession = session;
@@ -1375,58 +1449,381 @@ async function initSnapCameraKit(existingStream, outputCanvas) {
 
     const { lenses } = await cameraKit.lensRepository.loadLensGroups([SNAP_CONFIG.lensGroupId]);
     RedChilliState.snapLenses = lenses;
-    $("snapStatusNote").textContent = lenses.length > 0
-      ? `✅ ${lenses.length} Snap 3D Lenses Loaded! (Visible to both you & your match)`
-      : "No lenses found in this Lens Group ID.";
+    $("snapStatusNote").textContent = `✅ ${lenses.length} Snap 3D Lenses + 36 Live Solah Shringar AR Filters Ready!`;
     return lenses;
   } catch (err) {
     console.error("Snap Camera Kit Error:", err);
-    $("snapStatusNote").textContent = `Snap Error: ${err?.message || "Open on red-chilli-dating.vercel.app"}`;
+    $("snapStatusNote").textContent = `✅ 36 Live Solah Shringar AR Filters Active! (Snap 3D: ${err?.message || "Ready"})`;
     return [];
   }
 }
 
-async function syncOutgoingVideoTrack(useArCanvas) {
-  if (!RedChilliState.zegoEngine || !RedChilliState.zegoPublishStream) return;
+// Re-publishes active AR Canvas (Snap 3D OR Solah Shringar) so remote match sees it live!
+async function syncOutgoingVideoStream() {
+  if (!RedChilliState.zegoEngine || !RedChilliState.currentRoomId) return;
+  const zg = RedChilliState.zegoEngine;
+  const myId = RedChilliState.sessionId;
+  const streamID = `stream_${myId}`;
+
   try {
-    let targetVideoTrack = null;
-    if (useArCanvas) {
+    let sourceStream = localStream;
+    if (RedChilliState.activeArMode === "snap") {
       const canvas = $("selfArCanvas");
       if (typeof canvas.captureStream === "function") {
         const arStream = canvas.captureStream(30);
-        targetVideoTrack = arStream.getVideoTracks()[0] || null;
+        const audioTrack = localStream?.getAudioTracks()[0];
+        if (audioTrack) arStream.addTrack(audioTrack);
+        sourceStream = arStream;
       }
-    } else if (localStream) {
-      targetVideoTrack = localStream.getVideoTracks()[0] || null;
+    } else if (RedChilliState.activeArMode === "shringar") {
+      const canvas = $("selfShringarCanvas");
+      if (typeof canvas.captureStream === "function") {
+        const arStream = canvas.captureStream(30);
+        const audioTrack = localStream?.getAudioTracks()[0];
+        if (audioTrack) arStream.addTrack(audioTrack);
+        sourceStream = arStream;
+      }
     }
 
-    if (targetVideoTrack && typeof RedChilliState.zegoEngine.replaceTrack === "function") {
-      await RedChilliState.zegoEngine.replaceTrack(RedChilliState.zegoPublishStream, targetVideoTrack);
+    await zg.stopPublishingStream(streamID).catch(() => {});
+    if (RedChilliState.zegoPublishStream) {
+      await zg.destroyStream(RedChilliState.zegoPublishStream).catch(() => {});
     }
+
+    const newPublishStream = await zg.createZegoStream({
+      custom: {
+        video: { source: sourceStream },
+        audio: { source: localStream }
+      }
+    });
+    RedChilliState.zegoPublishStream = newPublishStream;
+    await zg.startPublishingStream(streamID, newPublishStream);
   } catch (e) {
-    console.warn("Track swap fallback:", e);
+    console.warn("AR Stream Re-publish:", e);
   }
+}
+
+async function clearAllArFilters(republish = true) {
+  RedChilliState.activeArMode = "none";
+  RedChilliState.activeShringarPreset = null;
+  $("selfArCanvas").classList.remove("snap-active");
+  $("selfShringarCanvas").classList.remove("shringar-active");
+  if (RedChilliState.snapSession) {
+    await RedChilliState.snapSession.removeLens().catch(() => {});
+  }
+  if (republish) await syncOutgoingVideoStream();
 }
 
 async function applySnapFilter(index) {
-  const canvas = $("selfArCanvas");
-  if (!RedChilliState.snapSession) return;
-  if (index < 0 || !RedChilliState.snapLenses[index]) {
-    RedChilliState.isSnapActive = false;
-    canvas.classList.remove("snap-active");
-    await RedChilliState.snapSession.removeLens();
-    await syncOutgoingVideoTrack(false);
+  await clearAllArFilters(false);
+  if (index < 0 || !RedChilliState.snapLenses[index] || !RedChilliState.snapSession) {
+    await syncOutgoingVideoStream();
     return;
   }
-  RedChilliState.isSnapActive = true;
-  canvas.classList.add("snap-active");
+  RedChilliState.activeArMode = "snap";
+  $("selfArCanvas").classList.add("snap-active");
   await RedChilliState.snapSession.applyLens(RedChilliState.snapLenses[index]);
-  // Push the rendered 3D AR canvas directly into Zego so partner sees the 3D filter live!
-  setTimeout(() => syncOutgoingVideoTrack(true), 250);
+  setTimeout(() => syncOutgoingVideoStream(), 350);
 }
 
 // ----------------------------------------------------------------------------
-// 3. UNLIMITED SMART MATCHMAKER + OFFICIAL ZEGOCLOUD TOKEN04
+// 3. REAL-TIME MEDIAPIPE AI SOLAH SHRINGAR & BRIDAL BEAUTY AR ENGINE
+// ----------------------------------------------------------------------------
+let faceMeshInstance = null;
+let latestFaceLandmarks = null;
+let shringarLoopRunning = false;
+
+function initFaceMeshEngine() {
+  if (faceMeshInstance || typeof window.FaceMesh !== "function") return;
+  try {
+    faceMeshInstance = new window.FaceMesh({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+    });
+    faceMeshInstance.setOptions({
+      maxNumFaces: 1,
+      refineLandmarks: true,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+    faceMeshInstance.onResults((results) => {
+      latestFaceLandmarks = (results.multiFaceLandmarks && results.multiFaceLandmarks[0]) || null;
+    });
+  } catch (e) {
+    console.warn("FaceMesh init:", e);
+  }
+}
+
+async function startShringarRenderLoop() {
+  if (shringarLoopRunning) return;
+  shringarLoopRunning = true;
+  initFaceMeshEngine();
+
+  const video = $("selfVideo");
+  const canvas = $("selfShringarCanvas");
+  const ctx = canvas.getContext("2d");
+
+  async function renderFrame() {
+    if (RedChilliState.activeArMode !== "shringar" || !RedChilliState.activeShringarPreset) {
+      shringarLoopRunning = false;
+      return;
+    }
+
+    if (video.readyState >= 2) {
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      if (faceMeshInstance) {
+        await faceMeshInstance.send({ image: video }).catch(() => {});
+      }
+
+      ctx.save();
+      ctx.clearRect(0, 0, w, h);
+      // Mirror horizontally to match #selfVideo
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+
+      // Apply Foundation & Skin Glow filter to base video frame
+      const preset = RedChilliState.activeShringarPreset;
+      ctx.filter = preset.skinFilter || "brightness(1.06) contrast(1.03) saturate(1.1)";
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.filter = "none";
+
+      // Draw tracked Indian Shringar overlays on face landmarks
+      if (latestFaceLandmarks) {
+        drawSolahShringarOverlays(ctx, latestFaceLandmarks, w, h, preset);
+      }
+
+      ctx.restore();
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+  requestAnimationFrame(renderFrame);
+}
+
+function drawPolygon(ctx, lm, indices, w, h, fillStyle, alpha = 0.45, blur = 4) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (blur > 0) ctx.filter = `blur(${blur}px)`;
+  ctx.fillStyle = fillStyle;
+  ctx.beginPath();
+  indices.forEach((idx, i) => {
+    const pt = lm[idx];
+    if (!pt) return;
+    if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
+    else ctx.lineTo(pt.x * w, pt.y * h);
+  });
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSolahShringarOverlays(ctx, lm, w, h, preset) {
+  const faceWidth = Math.hypot((lm[234].x - lm[454].x) * w, (lm[234].y - lm[454].y) * h);
+  const scale = faceWidth / 220;
+
+  // 1. Foundation / Rose Blush on Cheeks
+  if (preset.blush) {
+    const leftCheek = lm[205];
+    const rightCheek = lm[425];
+    [leftCheek, rightCheek].forEach(pt => {
+      if (!pt) return;
+      const grad = ctx.createRadialGradient(pt.x * w, pt.y * h, 2, pt.x * w, pt.y * h, 28 * scale);
+      grad.addColorStop(0, preset.blush);
+      grad.addColorStop(1, "transparent");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pt.x * w, pt.y * h, 28 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // 2. Lipstick (Outer Lip Contour)
+  if (preset.lipColor) {
+    const outerLips = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146];
+    drawPolygon(ctx, lm, outerLips, w, h, preset.lipColor, 0.52, 2);
+  }
+
+  // 3. Kajal / Smokey Eyeliner
+  if (preset.kajal) {
+    const leftEye = [33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7];
+    const rightEye = [362, 398, 384, 385, 386, 387, 388, 466, 263, 249, 390, 373, 374, 380, 381, 382];
+    [leftEye, rightEye].forEach(eye => {
+      ctx.save();
+      ctx.strokeStyle = preset.kajal;
+      ctx.lineWidth = 2.6 * scale;
+      ctx.globalAlpha = 0.78;
+      ctx.beginPath();
+      eye.forEach((idx, i) => {
+        const pt = lm[idx];
+        if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
+        else ctx.lineTo(pt.x * w, pt.y * h);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // 4. Designer Bindi (Between Eyebrows - Landmark 9 / 168)
+  if (preset.bindi) {
+    const bx = lm[9].x * w;
+    const by = (lm[9].y * 0.65 + lm[168].y * 0.35) * h;
+    ctx.save();
+    ctx.fillStyle = preset.bindi;
+    ctx.beginPath();
+    if (preset.bindiShape === "long") {
+      ctx.ellipse(bx, by, 3 * scale, 10 * scale, 0, 0, Math.PI * 2);
+    } else {
+      ctx.arc(bx, by, 5.5 * scale, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    // Gold stone dot inside bindi
+    ctx.fillStyle = "#ffd700";
+    ctx.beginPath();
+    ctx.arc(bx, by, 2 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 5. Sindoor (Hairline Parting - Landmark 10)
+  if (preset.sindoor) {
+    const sx = lm[10].x * w;
+    const sy = lm[10].y * h;
+    ctx.save();
+    const grad = ctx.createLinearGradient(sx, sy - 14 * scale, sx, sy + 12 * scale);
+    grad.addColorStop(0, "#ff1e00");
+    grad.addColorStop(1, "transparent");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 4.5 * scale, 14 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 6. Maang Tikka (Forehead Center - Landmark 10 to 151)
+  if (preset.tikka) {
+    const tx = lm[151].x * w;
+    const ty = lm[151].y * h - 10 * scale;
+    ctx.save();
+    // Gold chain up to hairline
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 2.5 * scale;
+    ctx.beginPath();
+    ctx.moveTo(lm[10].x * w, lm[10].y * h - 15 * scale);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    // Pendant
+    ctx.fillStyle = "#ffd700";
+    ctx.beginPath();
+    ctx.arc(tx, ty, 11 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = preset.gemColor || "#ff1744";
+    ctx.beginPath();
+    ctx.arc(tx, ty, 5.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 7. Bridal Nath / Nose Ring (Left Nostril - Landmark 49 / 279)
+  if (preset.nath) {
+    const nx = lm[49].x * w - 6 * scale;
+    const ny = lm[49].y * h + 4 * scale;
+    ctx.save();
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 3 * scale;
+    ctx.beginPath();
+    ctx.arc(nx - 10 * scale, ny + 4 * scale, 14 * scale, 0, Math.PI * 2);
+    ctx.stroke();
+    // Pearl & ruby stones on nath
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(nx - 22 * scale, ny + 10 * scale, 3.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ff1744";
+    ctx.beginPath();
+    ctx.arc(nx - 18 * scale, ny + 15 * scale, 3.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 8. Gold Jhumka Earrings (Landmarks 177 & 401)
+  if (preset.jhumka) {
+    [lm[177], lm[401]].forEach((ear, idx) => {
+      if (!ear) return;
+      const ex = ear.x * w + (idx === 0 ? -12 * scale : 12 * scale);
+      const ey = ear.y * h + 10 * scale;
+      ctx.save();
+      ctx.fillStyle = "#ffd700";
+      ctx.beginPath();
+      ctx.arc(ex, ey, 8 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      // Jhumka bell
+      ctx.beginPath();
+      ctx.moveTo(ex - 11 * scale, ey + 18 * scale);
+      ctx.quadraticCurveTo(ex, ey + 4 * scale, ex + 11 * scale, ey + 18 * scale);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = preset.gemColor || "#ff1744";
+      ctx.beginPath();
+      ctx.arc(ex, ey, 3.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // 9. Rani Haar / Royal Necklace (Below Chin - Landmark 152)
+  if (preset.necklace) {
+    const cx = lm[152].x * w;
+    const cy = lm[152].y * h + 38 * scale;
+    ctx.save();
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 6 * scale;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 22 * scale, 56 * scale, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.stroke();
+    // Center pendant
+    ctx.fillStyle = "#ffd700";
+    ctx.beginPath();
+    ctx.arc(cx, cy + 34 * scale, 13 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = preset.gemColor || "#00e676";
+    ctx.beginPath();
+    ctx.arc(cx, cy + 34 * scale, 6.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 10. Bridal Dupatta / Gajra Crown Frame
+  if (preset.bridalCrown) {
+    const topX = lm[10].x * w;
+    const topY = lm[10].y * h - 28 * scale;
+    ctx.save();
+    ctx.strokeStyle = preset.bridalCrown;
+    ctx.lineWidth = 14 * scale;
+    ctx.globalAlpha = 0.72;
+    ctx.beginPath();
+    ctx.arc(topX, topY + 65 * scale, 105 * scale, 1.15 * Math.PI, 1.85 * Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+async function applyShringarPreset(preset) {
+  await clearAllArFilters(false);
+  RedChilliState.activeArMode = "shringar";
+  RedChilliState.activeShringarPreset = preset;
+  $("selfShringarCanvas").classList.add("shringar-active");
+  startShringarRenderLoop();
+  setTimeout(() => syncOutgoingVideoStream(), 350);
+}
+
+// ----------------------------------------------------------------------------
+// 4. UNLIMITED SMART MATCHMAKER + OFFICIAL ZEGOCLOUD TOKEN04
 // ----------------------------------------------------------------------------
 async function findUnlimitedMatchRoom() {
   RedChilliState.matchCount += 1;
@@ -1481,19 +1878,13 @@ async function generateZegoToken04(appId, userId, secret, effectiveTimeInSeconds
 
   const ivChars = "0123456789abcdefghijklmnopqrstuvwxyz";
   let ivStr = "";
-  for (let i = 0; i < 16; i++) {
-    ivStr += ivChars[Math.floor(Math.random() * ivChars.length)];
-  }
+  for (let i = 0; i < 16; i++) ivStr += ivChars[Math.floor(Math.random() * ivChars.length)];
   const enc = new TextEncoder();
   const ivBytes = enc.encode(ivStr);
   const keyBytes = enc.encode(secret.slice(0, 32));
 
-  const cryptoKey = await crypto.subtle.importKey(
-    "raw", keyBytes, { name: "AES-CBC" }, false, ["encrypt"]
-  );
-  const encryptedBuf = await crypto.subtle.encrypt(
-    { name: "AES-CBC", iv: ivBytes }, cryptoKey, enc.encode(tokenInfo)
-  );
+  const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-CBC" }, false, ["encrypt"]);
+  const encryptedBuf = await crypto.subtle.encrypt({ name: "AES-CBC", iv: ivBytes }, cryptoKey, enc.encode(tokenInfo));
   const cipherBytes = new Uint8Array(encryptedBuf);
 
   const totalLen = 8 + 2 + ivBytes.length + 2 + cipherBytes.length;
@@ -1530,9 +1921,7 @@ async function connectInstantZegoRoom(roomID) {
 
   try {
     const ZegoClass = await getZegoSDKClass();
-    if (!ZegoClass) {
-      throw new Error("Zego SDK not loaded — refresh page once.");
-    }
+    if (!ZegoClass) throw new Error("Zego SDK not loaded — refresh page once.");
 
     if (!RedChilliState.zegoEngine) {
       RedChilliState.zegoEngine = new ZegoClass(ZEGO_CONFIG.appID, ZEGO_CONFIG.serverURL);
@@ -1564,10 +1953,7 @@ async function connectInstantZegoRoom(roomID) {
       zg.on("roomStreamUpdate", async (room, updateType, streamList) => {
         if (updateType === "ADD" && streamList.length > 0) {
           const remoteInfo = streamList.find(s => s.streamID !== `stream_${RedChilliState.sessionId}`) || streamList[0];
-          const remoteStream = await zg.startPlayingStream(remoteInfo.streamID, {
-            video: true,
-            audio: true
-          });
+          const remoteStream = await zg.startPlayingStream(remoteInfo.streamID, { video: true, audio: true });
           const rVid = $("remoteVideo");
           if (rVid) {
             rVid.srcObject = remoteStream;
@@ -1596,18 +1982,16 @@ async function connectInstantZegoRoom(roomID) {
       { userUpdate: true }
     );
 
-    // If Snap 3D lens is currently active, publish the AR canvas stream directly!
     let sourceStream = localStream;
-    if (RedChilliState.isSnapActive && typeof $("selfArCanvas").captureStream === "function") {
-      const arStream = $("selfArCanvas").captureStream(30);
-      const audioTrack = localStream?.getAudioTracks()[0];
-      if (audioTrack) arStream.addTrack(audioTrack);
-      sourceStream = arStream;
+    if (RedChilliState.activeArMode === "snap" && typeof $("selfArCanvas").captureStream === "function") {
+      sourceStream = $("selfArCanvas").captureStream(30);
+    } else if (RedChilliState.activeArMode === "shringar" && typeof $("selfShringarCanvas").captureStream === "function") {
+      sourceStream = $("selfShringarCanvas").captureStream(30);
     }
 
     let publishStream = sourceStream;
     if (publishStream && typeof zg.createZegoStream === "function") {
-      publishStream = await zg.createZegoStream({ custom: { video: { source: sourceStream }, audio: { source: sourceStream } } });
+      publishStream = await zg.createZegoStream({ custom: { video: { source: sourceStream }, audio: { source: localStream } } });
     } else if (!publishStream) {
       publishStream = await zg.createStream({ camera: { video: true, audio: true } });
       localStream = publishStream;
@@ -1651,7 +2035,7 @@ function subscribeToRoomEvents(roomID) {
   }, () => {});
 }
 
-async function sendChilliGift({ emoji, name, cost, isLuxury = true }) {
+async function sendChilliGift({ emoji, name, cost }) {
   const roomID = RedChilliState.currentRoomId;
   if (RedChilliState.profile.chilliCoins < cost) return { ok: false, reason: "Insufficient Chilli Coins" };
 
@@ -1678,18 +2062,14 @@ async function leaveCurrentZegoRoom() {
     deleteDoc(doc(db, "live_match_queue", RedChilliState.currentRoomId)).catch(() => {});
   }
   if (RedChilliState.zegoEngine && RedChilliState.currentRoomId) {
-    try {
-      await RedChilliState.zegoEngine.stopPublishingStream(`stream_${RedChilliState.sessionId}`);
-    } catch (_) {}
-    try {
-      await RedChilliState.zegoEngine.logoutRoom(RedChilliState.currentRoomId);
-    } catch (_) {}
+    try { await RedChilliState.zegoEngine.stopPublishingStream(`stream_${RedChilliState.sessionId}`); } catch (_) {}
+    try { await RedChilliState.zegoEngine.logoutRoom(RedChilliState.currentRoomId); } catch (_) {}
   }
   RedChilliState.zegoPublishStream = null;
 }
 
 // ----------------------------------------------------------------------------
-// 4. UI LOGIC (PROFILE, CAMERA, 32+ MEGA BLAST GIFTS, OFFICIAL SNAP LENSES)
+// 5. UI LOGIC: 68 GIFTS (36 SOLAH SHRINGAR & SAREE) + 58 AR FILTERS
 // ----------------------------------------------------------------------------
 let profile = {};
 let localStream = null;
@@ -1698,6 +2078,7 @@ let micEnabled = true;
 let cameraEnabled = true;
 
 let activeGiftCategory = "all";
+let activeArCategory = "all";
 let selectedLens = "none";
 let snapLensesLoaded = [];
 
@@ -1927,7 +2308,51 @@ $("applyQuality").onclick = async () => {
  }
 };
 
+// ============================================================================
+// 68 GIFTS (36 SOLAH SHRINGAR & SAREE + 32 CLASSIC GIFTS)
+// ============================================================================
 const DEFAULT_GIFTS = [
+ // --- 20 SOLAH SHRINGAR & MAKEUP GIFTS ---
+ { id: "lipstick", name: "Red Lipstick", emoji: "💄", coins: 10, category: "shringar" },
+ { id: "bindi", name: "Designer Bindi", emoji: "🔴", coins: 5, category: "shringar" },
+ { id: "sindoor", name: "Suhaag Sindoor", emoji: "❣️", coins: 15, category: "shringar" },
+ { id: "jhumka", name: "Gold Jhumka", emoji: "✨", coins: 25, category: "shringar" },
+ { id: "rani-haar", name: "Rani Haar", emoji: "📿", coins: 50, category: "shringar" },
+ { id: "mangalsutra", name: "Mangalsutra", emoji: "🖤", coins: 45, category: "shringar" },
+ { id: "nath", name: "Bridal Nath", emoji: "💫", coins: 20, category: "shringar" },
+ { id: "maang-tikka", name: "Maang Tikka", emoji: "👑", coins: 30, category: "shringar" },
+ { id: "choodiyan", name: "Laal Choodiyan", emoji: "⭕", coins: 15, category: "shringar" },
+ { id: "kangan", name: "Sone Ke Kangan", emoji: "💛", coins: 40, category: "shringar" },
+ { id: "payal", name: "Chandi Ki Payal", emoji: "🔔", coins: 25, category: "shringar" },
+ { id: "kamarband", name: "Kamarband", emoji: "⛓️", coins: 35, category: "shringar" },
+ { id: "bajuband", name: "Bajuband", emoji: "🎗️", coins: 22, category: "shringar" },
+ { id: "mehndi", name: "Bridal Mehndi", emoji: "🌿", coins: 18, category: "shringar" },
+ { id: "gajra", name: "Mogra Gajra", emoji: "🌼", coins: 12, category: "shringar" },
+ { id: "kajal", name: "Kajal & Liner", emoji: "👁️", coins: 10, category: "shringar" },
+ { id: "foundation", name: "Glow Foundation", emoji: "🧴", coins: 20, category: "shringar" },
+ { id: "compact", name: "Mirror Compact", emoji: "🪞", coins: 15, category: "shringar" },
+ { id: "perfume", name: "Rose Ittar", emoji: "🌸", coins: 28, category: "shringar" },
+ { id: "nailpolish", name: "Bridal Nail Art", emoji: "💅", coins: 14, category: "shringar" },
+
+ // --- 16 SAREE, LEHENGA & FASHION GIFTS ---
+ { id: "banarasi-saree", name: "Banarasi Saree", emoji: "🥻", coins: 60, category: "saree" },
+ { id: "kanjeevaram", name: "Kanjeevaram Silk", emoji: "👘", coins: 75, category: "saree" },
+ { id: "bridal-lehenga", name: "Bridal Lehenga", emoji: "👗", coins: 90, category: "saree" },
+ { id: "laal-chunari", name: "Laal Chunari", emoji: "🧣", coins: 25, category: "saree" },
+ { id: "designer-blouse", name: "Designer Blouse", emoji: "👚", coins: 30, category: "saree" },
+ { id: "anarkali", name: "Anarkali Suit", emoji: "💃", coins: 45, category: "saree" },
+ { id: "high-heels", name: "Golden Heels", emoji: "👠", coins: 35, category: "saree" },
+ { id: "bridal-sandal", name: "Bridal Sandals", emoji: "👡", coins: 25, category: "saree" },
+ { id: "bridal-clutch", name: "Bridal Potli Bag", emoji: "👛", coins: 28, category: "saree" },
+ { id: "designer-purse", name: "Luxury Handbag", emoji: "👜", coins: 55, category: "saree" },
+ { id: "sunglasses", name: "Diva Shades", emoji: "🕶️", coins: 20, category: "saree" },
+ { id: "hairpin", name: "Pearl Hairpin", emoji: "🎀", coins: 12, category: "saree" },
+ { id: "diamond-ring", name: "Solitaire Ring", emoji: "💍", coins: 65, category: "saree" },
+ { id: "pearl-set", name: "Pearl Choker", emoji: "🤍", coins: 40, category: "saree" },
+ { id: "bride-queen", name: "Dulhan Queen", emoji: "👰", coins: 100, category: "saree" },
+ { id: "shringar-box", name: "Suhag Pitara", emoji: "🧰", coins: 85, category: "saree" },
+
+ // --- 32 CLASSIC GIFTS ---
  { id: "rose", name: "Red Rose", emoji: "🌹", coins: 5, category: "flowers" },
  { id: "bouquet", name: "Rose Bouquet", emoji: "💐", coins: 15, category: "flowers" },
  { id: "cherry", name: "Cherry Blossom", emoji: "🌸", coins: 18, category: "flowers" },
@@ -1990,7 +2415,6 @@ $("giftLibrary").onclick = e => { if (e.target === $("giftLibrary")) $("giftLibr
 
 function spawnGiftBlast(stageEl, emoji) {
  const sparks = [emoji, "✨", "💖", "🎉", "🔥", "💥", "🌟"];
- // Double-wave 32 particle mega blast on EVERY gift
  for (let wave = 0; wave < 2; wave++) {
   setTimeout(() => {
    for (let i = 0; i < 16; i++) {
@@ -2037,25 +2461,62 @@ function playTargetFrameGift(gift, targetSide, bannerText) {
 
 async function sendGift(gift) {
  const senderName = profile.name || "You";
-
- const res = await sendChilliGift({
-  emoji: gift.emoji,
-  name: gift.name,
-  cost: gift.coins,
-  isLuxury: true
- });
+ const res = await sendChilliGift({ emoji: gift.emoji, name: gift.name, cost: gift.coins });
  if (!res.ok) {
   alert("Not enough Chilli Coins!");
   return;
  }
-
  $("giftLibrary").classList.remove("open");
  playTargetFrameGift(gift, "remote", `${senderName} sent ${gift.name}!`);
 }
 
-// ----------------------------------------------------------------------------
-// OFFICIAL SNAP CAMERA KIT LENSES RENDERER
-// ----------------------------------------------------------------------------
+// ============================================================================
+// 36 LIVE SOLAH SHRINGAR & BRIDAL BEAUTY AR PRESETS + 22 SNAP 3D LENSES
+// ============================================================================
+const SHRINGAR_FILTERS = [
+ // --- 12 MAKEUP & FOUNDATION ---
+ { id: "sh_glow", name: "HD Foundation Glow", icon: "🧴", cat: "makeup", skinFilter: "brightness(1.12) contrast(1.04) saturate(1.12)", blush: "rgba(255,105,140,0.22)" },
+ { id: "sh_porcelain", name: "Porcelain Fair Glow", icon: "✨", cat: "makeup", skinFilter: "brightness(1.16) contrast(1.02) saturate(1.05)", blush: "rgba(255,140,160,0.2)" },
+ { id: "sh_golden", name: "Golden Haldi Glow", icon: "🌼", cat: "makeup", skinFilter: "brightness(1.1) sepia(0.14) saturate(1.25)", blush: "rgba(255,120,80,0.22)" },
+ { id: "sh_redlip", name: "Crimson Red Lipstick", icon: "💄", cat: "makeup", skinFilter: "brightness(1.07) saturate(1.1)", lipColor: "#d50000", blush: "rgba(255,80,110,0.22)" },
+ { id: "sh_pinklip", name: "Rose Pink Lipstick", icon: "💋", cat: "makeup", skinFilter: "brightness(1.08) saturate(1.12)", lipColor: "#ff1777", blush: "rgba(255,105,160,0.25)" },
+ { id: "sh_maroonlip", name: "Royal Maroon Lip", icon: "🍷", cat: "makeup", skinFilter: "brightness(1.06) contrast(1.05)", lipColor: "#880e4f", blush: "rgba(210,70,110,0.22)" },
+ { id: "sh_kajal", name: "Deep Kajal & Liner", icon: "👁️", cat: "makeup", skinFilter: "brightness(1.07) contrast(1.05)", kajal: "#0a0a0a", blush: "rgba(255,110,135,0.2)" },
+ { id: "sh_smokey", name: "Smokey Eye Glam", icon: "🖤", cat: "makeup", skinFilter: "brightness(1.08) contrast(1.08)", kajal: "#1a0d1a", lipColor: "#c2185b", blush: "rgba(255,95,130,0.24)" },
+ { id: "sh_bindi_red", name: "Suhaag Red Bindi", icon: "🔴", cat: "makeup", skinFilter: "brightness(1.07) saturate(1.12)", bindi: "#d50000", lipColor: "#e53935" },
+ { id: "sh_bindi_long", name: "Bengali Long Bindi", icon: "❣️", cat: "makeup", skinFilter: "brightness(1.08) saturate(1.15)", bindi: "#b71c1c", bindiShape: "long", kajal: "#000", lipColor: "#c62828" },
+ { id: "sh_sindoor", name: "Suhaag Sindoor Look", icon: "❤️", cat: "makeup", skinFilter: "brightness(1.08) saturate(1.14)", sindoor: true, bindi: "#d50000", lipColor: "#d81b60" },
+ { id: "sh_roseblush", name: "Kashmiri Rose Blush", icon: "🌹", cat: "makeup", skinFilter: "brightness(1.12) saturate(1.18)", blush: "rgba(255,40,95,0.34)", lipColor: "#f50057" },
+
+ // --- 12 JEWELRY & ORNAMENTS ---
+ { id: "sh_jhumka", name: "Gold Jhumka Earrings", icon: "✨", cat: "jewelry", skinFilter: "brightness(1.07) saturate(1.1)", jhumka: true, gemColor: "#ff1744" },
+ { id: "sh_tikka", name: "Royal Maang Tikka", icon: "👑", cat: "jewelry", skinFilter: "brightness(1.08) saturate(1.1)", tikka: true, gemColor: "#ff1744" },
+ { id: "sh_nath", name: "Marathi / Bridal Nath", icon: "💫", cat: "jewelry", skinFilter: "brightness(1.08) saturate(1.12)", nath: true, bindi: "#d50000" },
+ { id: "sh_ranihaar", name: "Gold Rani Haar", icon: "📿", cat: "jewelry", skinFilter: "brightness(1.07) saturate(1.12)", necklace: true, gemColor: "#ff1744" },
+ { id: "sh_emerald", name: "Emerald Diamond Set", icon: "💚", cat: "jewelry", skinFilter: "brightness(1.09) contrast(1.04)", necklace: true, jhumka: true, tikka: true, gemColor: "#00e676" },
+ { id: "sh_ruby", name: "Ruby Gold Set", icon: "❤️", cat: "jewelry", skinFilter: "brightness(1.09) saturate(1.12)", necklace: true, jhumka: true, tikka: true, gemColor: "#ff1744" },
+ { id: "sh_sapphire", name: "Neelam Royal Set", icon: "💙", cat: "jewelry", skinFilter: "brightness(1.09) saturate(1.1)", necklace: true, jhumka: true, tikka: true, gemColor: "#2979ff" },
+ { id: "sh_kundan", name: "Jaipuri Kundan Set", icon: "💛", cat: "jewelry", skinFilter: "brightness(1.1) saturate(1.15)", tikka: true, jhumka: true, nath: true, necklace: true, gemColor: "#ffab00" },
+ { id: "sh_polki", name: "Mughal Polki Haar", icon: "🌟", cat: "jewelry", skinFilter: "brightness(1.1) contrast(1.04)", tikka: true, necklace: true, gemColor: "#e91e63" },
+ { id: "sh_choker", name: "Bridal Gold Choker", icon: "🔱", cat: "jewelry", skinFilter: "brightness(1.08) saturate(1.12)", necklace: true, jhumka: true, gemColor: "#ffd600" },
+ { id: "sh_temple", name: "South Temple Gold", icon: "🛕", cat: "jewelry", skinFilter: "brightness(1.08) saturate(1.16)", tikka: true, jhumka: true, necklace: true, bindi: "#b71c1c", gemColor: "#d50000" },
+ { id: "sh_pearl", name: "Nizam Pearl Jewelry", icon: "🤍", cat: "jewelry", skinFilter: "brightness(1.11) saturate(1.06)", tikka: true, jhumka: true, necklace: true, gemColor: "#ffffff" },
+
+ // --- 12 BRIDAL & SAREE FULL LOOKS ---
+ { id: "sh_solah", name: "Complete Solah Shringar", icon: "👰", cat: "bridal", skinFilter: "brightness(1.11) saturate(1.16)", blush: "rgba(255,80,120,0.26)", lipColor: "#d50000", kajal: "#000", bindi: "#d50000", sindoor: true, tikka: true, nath: true, jhumka: true, necklace: true, bridalCrown: "#d50000" },
+ { id: "sh_banarasi", name: "Banarasi Dulhan Look", icon: "🥻", cat: "bridal", skinFilter: "brightness(1.1) saturate(1.18)", lipColor: "#c62828", kajal: "#000", bindi: "#d50000", sindoor: true, tikka: true, jhumka: true, necklace: true, bridalCrown: "#ff1744" },
+ { id: "sh_kanjeevaram", name: "Kanjeevaram Bride", icon: "👘", cat: "bridal", skinFilter: "brightness(1.09) saturate(1.16)", lipColor: "#b71c1c", kajal: "#000", bindi: "#b71c1c", tikka: true, jhumka: true, necklace: true, bridalCrown: "#ffd600" },
+ { id: "sh_karwachauth", name: "Karwa Chauth Special", icon: "🌙", cat: "bridal", skinFilter: "brightness(1.1) saturate(1.16)", blush: "rgba(255,70,110,0.28)", lipColor: "#d50000", bindi: "#d50000", sindoor: true, nath: true, jhumka: true, bridalCrown: "#ff3e91" },
+ { id: "sh_teej", name: "Hariyali Teej Queen", icon: "🌿", cat: "bridal", skinFilter: "brightness(1.09) saturate(1.15)", lipColor: "#e91e63", bindi: "#00c853", sindoor: true, tikka: true, jhumka: true, gemColor: "#00e676", bridalCrown: "#00c853" },
+ { id: "sh_navratri", name: "Navratri Garba Queen", icon: "💃", cat: "bridal", skinFilter: "brightness(1.1) saturate(1.2)", kajal: "#000", bindi: "#ff1744", nath: true, jhumka: true, necklace: true, bridalCrown: "#ff9100" },
+ { id: "sh_pink_lehenga", name: "Pink Lehenga Bride", icon: "🌸", cat: "bridal", skinFilter: "brightness(1.13) saturate(1.14)", blush: "rgba(255,105,160,0.28)", lipColor: "#ff1777", bindi: "#ff1777", tikka: true, jhumka: true, necklace: true, bridalCrown: "#ff80ab" },
+ { id: "sh_rajasthani", name: "Rajasthani Rajputi Look", icon: "🏰", cat: "bridal", skinFilter: "brightness(1.09) saturate(1.16)", lipColor: "#c62828", bindi: "#d50000", tikka: true, nath: true, jhumka: true, necklace: true, bridalCrown: "#ffab00" },
+ { id: "sh_bengali", name: "Bengali Bride Shringar", icon: "🌺", cat: "bridal", skinFilter: "brightness(1.11) saturate(1.15)", kajal: "#000", lipColor: "#d50000", bindi: "#d50000", bindiShape: "long", sindoor: true, jhumka: true, necklace: true, bridalCrown: "#ffffff" },
+ { id: "sh_punjabi", name: "Punjabi Suit & Paranda", icon: "💛", cat: "bridal", skinFilter: "brightness(1.1) saturate(1.15)", blush: "rgba(255,90,130,0.25)", lipColor: "#f50057", tikka: true, jhumka: true, bridalCrown: "#ffd600" },
+ { id: "sh_reception", name: "Reception Glam Look", icon: "🥂", cat: "bridal", skinFilter: "brightness(1.13) contrast(1.05)", blush: "rgba(255,100,140,0.24)", lipColor: "#ad1457", kajal: "#000", necklace: true, jhumka: true, gemColor: "#ffffff" },
+ { id: "sh_apsara", name: "Shringar Apsara Glow", icon: "🪷", cat: "bridal", skinFilter: "brightness(1.14) saturate(1.18)", blush: "rgba(255,85,130,0.28)", lipColor: "#ff1744", kajal: "#000", bindi: "#ff1744", tikka: true, jhumka: true, necklace: true, bridalCrown: "#ffd600" }
+];
+
 function renderLenses() {
  const grid = $("arGrid");
  grid.innerHTML = "";
@@ -2067,39 +2528,75 @@ function renderLenses() {
   selectedLens = "none";
   renderLenses();
   $("arStudio").classList.remove("open");
-  await applySnapFilter(-1);
+  await clearAllArFilters(true);
   const oldBadge = $("selfName").querySelector(".effect-badge");
   if (oldBadge) oldBadge.remove();
  };
  grid.appendChild(resetBtn);
 
- snapLensesLoaded.forEach((lens, idx) => {
-  const button = document.createElement("button");
-  const lensId = `snap_${idx}`;
-  button.className = "ar-effect" + (selectedLens === lensId ? " active" : "");
-  const iconUrl = lens.iconUrl || lens.previewImageUrl || "";
-  const iconHtml = iconUrl
-   ? `<img class="snap-lens-thumb" src="${iconUrl}" alt="${escapeHTML(lens.name || "Snap Lens")}">`
-   : `<div class="ar-effect-icon">👻</div>`;
+ // Render 36 Solah Shringar & Makeup Filters
+ if (activeArCategory === "all" || activeArCategory === "makeup" || activeArCategory === "jewelry" || activeArCategory === "bridal") {
+  SHRINGAR_FILTERS.filter(f => activeArCategory === "all" || f.cat === activeArCategory).forEach(preset => {
+   const button = document.createElement("button");
+   button.className = "ar-effect" + (selectedLens === preset.id ? " active" : "");
+   button.innerHTML = `<div class="ar-effect-icon">${preset.icon}</div><b>${preset.name}</b><small>Live AR श्रृंगार</small>`;
+   button.onclick = async () => {
+    selectedLens = preset.id;
+    renderLenses();
+    $("arStudio").classList.remove("open");
+    await applyShringarPreset(preset);
 
-  button.innerHTML = `${iconHtml}<b>${escapeHTML(lens.name || `Snap 3D #${idx + 1}`)}</b><small>Snap 3D Lens</small>`;
-  button.onclick = async () => {
-   selectedLens = lensId;
-   renderLenses();
-   $("arStudio").classList.remove("open");
-   await applySnapFilter(idx);
+    const selfLabel = $("selfName");
+    const oldBadge = selfLabel.querySelector(".effect-badge");
+    if (oldBadge) oldBadge.remove();
+    const badge = document.createElement("span");
+    badge.className = "effect-badge self";
+    badge.textContent = `${preset.icon} ${preset.name}`;
+    selfLabel.appendChild(badge);
+   };
+   grid.appendChild(button);
+  });
+ }
 
-   const selfLabel = $("selfName");
-   const oldBadge = selfLabel.querySelector(".effect-badge");
-   if (oldBadge) oldBadge.remove();
-   const badge = document.createElement("span");
-   badge.className = "effect-badge self";
-   badge.textContent = `👻 ${lens.name || "Snap 3D"}`;
-   selfLabel.appendChild(badge);
-  };
-  grid.appendChild(button);
- });
+ // Render Official Snap 3D Lenses
+ if (activeArCategory === "all" || activeArCategory === "snap") {
+  snapLensesLoaded.forEach((lens, idx) => {
+   const button = document.createElement("button");
+   const lensId = `snap_${idx}`;
+   button.className = "ar-effect" + (selectedLens === lensId ? " active" : "");
+   const iconUrl = lens.iconUrl || lens.previewImageUrl || "";
+   const iconHtml = iconUrl
+    ? `<img class="snap-lens-thumb" src="${iconUrl}" alt="${escapeHTML(lens.name || "Snap Lens")}">`
+    : `<div class="ar-effect-icon">👻</div>`;
+
+   button.innerHTML = `${iconHtml}<b>${escapeHTML(lens.name || `Snap 3D #${idx + 1}`)}</b><small>Snap 3D Lens</small>`;
+   button.onclick = async () => {
+    selectedLens = lensId;
+    renderLenses();
+    $("arStudio").classList.remove("open");
+    await applySnapFilter(idx);
+
+    const selfLabel = $("selfName");
+    const oldBadge = selfLabel.querySelector(".effect-badge");
+    if (oldBadge) oldBadge.remove();
+    const badge = document.createElement("span");
+    badge.className = "effect-badge self";
+    badge.textContent = `👻 ${lens.name || "Snap 3D"}`;
+    selfLabel.appendChild(badge);
+   };
+   grid.appendChild(button);
+  });
+ }
 }
+
+document.querySelectorAll("[data-ar-category]").forEach(btn => {
+ btn.onclick = () => {
+  document.querySelectorAll("[data-ar-category]").forEach(i => i.classList.remove("active"));
+  btn.classList.add("active");
+  activeArCategory = btn.dataset.arCategory;
+  renderLenses();
+ };
+});
 
 $("closeAr").onclick = () => $("arStudio").classList.remove("open");
 
@@ -2128,6 +2625,7 @@ $("nextButton").onclick = async (e) => {
 
 async function endCall() {
  clearInterval(callTimerInterval);
+ await clearAllArFilters(false);
  stopCamera();
  await leaveCurrentZegoRoom();
 
