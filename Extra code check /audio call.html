@@ -332,7 +332,7 @@ p{line-height:1.55}
     <button class="round-back" id="outBack" aria-label="Back">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
     </button>
-    <span class="label">OUTGOING CALL</span>
+    <span class="label">CONNECTING</span>
     <span style="width:42px"></span>
   </div>
 
@@ -344,8 +344,8 @@ p{line-height:1.55}
     </div>
     <div class="call-name" id="outName">Aanya</div>
     <div class="call-meta" id="outMeta">26 · Ranchi</div>
-    <div class="call-status">Calling...</div>
-    <div class="call-timer">Connecting audio...</div>
+    <div class="call-status" id="outStatusText">Establishing voice...</div>
+    <div class="call-timer">Please wait...</div>
   </div>
 
   <div class="call-bottom">
@@ -379,7 +379,7 @@ p{line-height:1.55}
     </div>
     <div class="call-name" id="connectedName">Aanya</div>
     <div class="call-meta" id="connectedMeta">26 · Ranchi</div>
-    <div class="call-status connected" id="connectedStatusLabel">Connected</div>
+    <div class="call-status connected" id="connectedStatusLabel">Live Audio Connected</div>
     <div class="call-timer" id="callTimer">00:00</div>
   </div>
 
@@ -480,14 +480,29 @@ if (!firebase.apps.length) {
 const db = firebase.database();
 
 /* =========================================
-   2. NATIVE WEBRTC ICE SERVERS (STUN)
+   2. STUN + TURN SERVERS FOR 4G/5G MOBILE
 ========================================= */
 const RTC_CONFIG = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:stun2.l.google.com:19302" }
-  ]
+    {
+      urls: "turn:openrelay.metered.ca:80",
+      username: "openrelayproject",
+      credential: "openrelayproject"
+    },
+    {
+      urls: "turn:openrelay.metered.ca:443",
+      username: "openrelayproject",
+      credential: "openrelayproject"
+    },
+    {
+      urls: "turn:openrelay.metered.ca:443?transport=tcp",
+      username: "openrelayproject",
+      credential: "openrelayproject"
+    }
+  ],
+  iceCandidatePoolSize: 10
 };
 
 const $ = id => document.getElementById(id);
@@ -504,10 +519,9 @@ const AVATAR_PALETTES = [
 let pc = null;
 let localMicStream = null;
 let currentRoomId = null;
-let myRole = null; // "caller" or "callee"
 
 let queueRef = null;
-let queueListener = null;
+let allQueueListener = null;
 let roomRef = null;
 let roomListener = null;
 let iceRef = null;
@@ -515,6 +529,7 @@ let iceRef = null;
 let currentUser = null;
 let preselectedTarget = null;
 let callInterval = null;
+let matchLock = false;
 let seconds = 0;
 
 let muted = false;
@@ -527,10 +542,11 @@ let toastTimer = null;
    3. PROFILE & TARGET DETECTION
 ========================================= */
 function getMyProfile() {
-  let uid = localStorage.getItem("rc_uid");
+  // Use sessionStorage + random suffix so even 2 tabs/browsers get unique IDs
+  let uid = sessionStorage.getItem("rc_session_uid");
   if (!uid) {
-    uid = "rc_audio_" + Math.random().toString(36).substring(2, 9) + "_" + Date.now().toString(36);
-    localStorage.setItem("rc_uid", uid);
+    uid = "rc_u_" + Math.random().toString(36).substring(2, 10) + "_" + Date.now().toString(36);
+    sessionStorage.setItem("rc_session_uid", uid);
   }
 
   const name =
@@ -645,7 +661,11 @@ async function ensureMicrophone() {
   }
 
   const audioEl = $("remoteAudioPlayer");
-  if (audioEl) audioEl.play().catch(() => {});
+  if (audioEl) {
+    audioEl.muted = false;
+    audioEl.volume = 1.0;
+    audioEl.play().catch(() => {});
+  }
 
   if (!localMicStream) {
     localMicStream = await navigator.mediaDevices.getUserMedia({
@@ -677,32 +697,32 @@ function closePeerConnection() {
 async function startWebRTCSession(roomId, role) {
   closePeerConnection();
   currentRoomId = roomId;
-  myRole = role;
+
+  showScreen("outgoingScreen");
+  $("outStatusText").textContent = "Connecting audio stream...";
 
   pc = new RTCPeerConnection(RTC_CONFIG);
 
-  // Add local mic tracks
   localMicStream.getTracks().forEach(track => {
     pc.addTrack(track, localMicStream);
   });
 
-  // Play remote audio stream when received
   pc.ontrack = event => {
     const audioEl = $("remoteAudioPlayer");
     if (event.streams && event.streams[0]) {
       audioEl.srcObject = event.streams[0];
       audioEl.volume = speaker ? 1.0 : 0.45;
       audioEl.play().catch(() => {});
-      $("connectedStatusLabel").textContent = "Live Audio Connected";
+      connectCall();
     }
   };
 
-  // Monitor connection state
-  pc.onconnectionstatechange = () => {
+  pc.oniceconnectionstatechange = () => {
     if (!pc) return;
-    if (pc.connectionState === "connected") {
-      $("connectedStatusLabel").textContent = "Live Audio Connected";
-    } else if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
+    const state = pc.iceConnectionState;
+    if (state === "connected" || state === "completed") {
+      connectCall();
+    } else if (state === "disconnected" || state === "failed") {
       if (isConnected) handleRemoteHangup();
     }
   };
@@ -711,46 +731,38 @@ async function startWebRTCSession(roomId, role) {
   const myIcePath = role === "caller" ? "callerCandidates" : "calleeCandidates";
   const peerIcePath = role === "caller" ? "calleeCandidates" : "callerCandidates";
 
-  // Send local ICE candidates to Firebase
   pc.onicecandidate = event => {
     if (event.candidate && roomRef) {
       roomRef.child(myIcePath).push(event.candidate.toJSON());
     }
   };
 
-  // Listen for remote ICE candidates
+  const pendingCandidates = [];
   iceRef = roomRef.child(peerIcePath);
   iceRef.on("child_added", async snap => {
     const cand = snap.val();
-    if (cand && pc && pc.remoteDescription) {
-      try {
-        await pc.addIceCandidate(new RTCIceCandidate(cand));
-      } catch (e) {}
-    }
-  });
-
-  // Listen for hangup or SDP answer/offer
-  const pendingCandidates = [];
-  iceRef.on("child_added", snap => {
-    const cand = snap.val();
-    if (cand && pc && !pc.remoteDescription) {
+    if (!cand || !pc) return;
+    if (pc.remoteDescription && pc.remoteDescription.type) {
+      await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+    } else {
       pendingCandidates.push(cand);
     }
   });
 
+  roomRef.onDisconnect().update({ active: false, endedBy: MY_PROFILE.userId });
+
   if (role === "caller") {
-    const offer = await pc.createOffer();
+    const offer = await pc.createOffer({ offerToReceiveAudio: true });
     await pc.setLocalDescription(offer);
     await roomRef.update({
       active: true,
       offer: { type: offer.type, sdp: offer.sdp }
     });
-    roomRef.onDisconnect().update({ active: false, endedBy: MY_PROFILE.userId });
 
     roomListener = roomRef.on("value", async snap => {
       const val = snap.val();
       if (!val) return;
-      if (val.endedBy && val.endedBy !== MY_PROFILE.userId && isConnected) {
+      if (val.endedBy && val.endedBy !== MY_PROFILE.userId && (isConnected || !matchLock)) {
         handleRemoteHangup();
         return;
       }
@@ -763,13 +775,10 @@ async function startWebRTCSession(roomId, role) {
       }
     });
   } else {
-    // Callee waits for offer, then sends answer
-    roomRef.onDisconnect().update({ active: false, endedBy: MY_PROFILE.userId });
-
     roomListener = roomRef.on("value", async snap => {
       const val = snap.val();
       if (!val) return;
-      if (val.endedBy && val.endedBy !== MY_PROFILE.userId && isConnected) {
+      if (val.endedBy && val.endedBy !== MY_PROFILE.userId && (isConnected || !matchLock)) {
         handleRemoteHangup();
         return;
       }
@@ -790,12 +799,13 @@ async function startWebRTCSession(roomId, role) {
 }
 
 /* =========================================
-   6. FIREBASE MATCHMAKING QUEUE
+   6. REALTIME MATCHMAKING (NO DEADLOCK)
 ========================================= */
 function cleanupFirebaseListeners() {
-  if (queueRef && queueListener) {
-    queueRef.off("value", queueListener);
-    queueListener = null;
+  const allQueueRef = db.ref("audio_match_queue");
+  if (allQueueListener) {
+    allQueueRef.off("value", allQueueListener);
+    allQueueListener = null;
   }
   if (queueRef) {
     queueRef.remove().catch(() => {});
@@ -818,6 +828,7 @@ async function startSearch() {
 
   isConnected = false;
   isSearching = true;
+  matchLock = false;
 
   if (preselectedTarget) {
     $("searchTitle").textContent = `Calling ${preselectedTarget.name}...`;
@@ -841,80 +852,77 @@ async function startSearch() {
   }
 
   const allQueueRef = db.ref("audio_match_queue");
+  queueRef = db.ref(`audio_match_queue/${MY_PROFILE.userId}`);
 
   try {
-    const snap = await allQueueRef.once("value");
-    const waitingUsers = snap.val() || {};
-    let matchedKey = null;
-    let matchedPeer = null;
-
-    for (const [key, entry] of Object.entries(waitingUsers)) {
-      if (
-        entry &&
-        entry.status === "waiting" &&
-        entry.userId !== MY_PROFILE.userId &&
-        Date.now() - (entry.timestamp || 0) < 45000
-      ) {
-        matchedKey = key;
-        matchedPeer = entry;
-        break;
-      }
-    }
-
-    if (matchedKey && matchedPeer) {
-      const newRoomId = `rc_audio_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      const targetRef = db.ref(`audio_match_queue/${matchedKey}`);
-
-      const txResult = await targetRef.transaction(current => {
-        if (current && current.status === "waiting") {
-          return {
-            ...current,
-            status: "matched",
-            roomId: newRoomId,
-            caller: MY_PROFILE
-          };
-        }
-        return;
-      });
-
-      if (txResult.committed) {
-        isSearching = false;
-        assignUser(matchedPeer);
-        showScreen("outgoingScreen");
-        await startWebRTCSession(newRoomId, "caller");
-        return;
-      }
-    }
-
-    // Enter waiting queue
-    const myQueueId = MY_PROFILE.userId;
-    queueRef = db.ref(`audio_match_queue/${myQueueId}`);
-
+    // Register self in queue first
     await queueRef.set({
       ...MY_PROFILE,
       status: "waiting",
-      timestamp: firebase.database.ServerValue.TIMESTAMP
+      timestamp: Date.now()
     });
     queueRef.onDisconnect().remove();
 
-    queueListener = queueRef.on("value", async snapshot => {
-      const data = snapshot.val();
-      if (!data || !isSearching) return;
+    // Watch entire queue live so simultaneous joins immediately pair
+    allQueueListener = allQueueRef.on("value", async snapshot => {
+      if (!isSearching || matchLock) return;
+      const allUsers = snapshot.val() || {};
+      const myEntry = allUsers[MY_PROFILE.userId];
 
-      if (data.status === "matched" && data.roomId && data.caller) {
+      // 1. Check if someone already matched with ME
+      if (myEntry && myEntry.status === "matched" && myEntry.roomId && myEntry.caller) {
+        matchLock = true;
         isSearching = false;
-        const matchedRoomId = data.roomId;
-        const callerProfile = data.caller;
-
-        if (queueRef && queueListener) {
-          queueRef.off("value", queueListener);
-          queueListener = null;
-        }
+        allQueueRef.off("value", allQueueListener);
+        allQueueListener = null;
         queueRef.remove().catch(() => {});
         queueRef = null;
 
-        assignUser(callerProfile);
-        await startWebRTCSession(matchedRoomId, "callee");
+        assignUser(myEntry.caller);
+        await startWebRTCSession(myEntry.roomId, "callee");
+        return;
+      }
+
+      // 2. Look for any other waiting user
+      for (const [peerId, peer] of Object.entries(allUsers)) {
+        if (
+          peer &&
+          peerId !== MY_PROFILE.userId &&
+          peer.status === "waiting"
+        ) {
+          // Tie-breaker: higher userId initiates the call so both don't collide
+          if (MY_PROFILE.userId > peerId) {
+            matchLock = true;
+            const newRoomId = `rc_audio_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+            const targetRef = db.ref(`audio_match_queue/${peerId}`);
+
+            const tx = await targetRef.transaction(curr => {
+              if (curr && curr.status === "waiting") {
+                return {
+                  ...curr,
+                  status: "matched",
+                  roomId: newRoomId,
+                  caller: MY_PROFILE
+                };
+              }
+              return;
+            });
+
+            if (tx.committed) {
+              isSearching = false;
+              allQueueRef.off("value", allQueueListener);
+              allQueueListener = null;
+              queueRef.remove().catch(() => {});
+              queueRef = null;
+
+              assignUser(peer);
+              await startWebRTCSession(newRoomId, "caller");
+              return;
+            } else {
+              matchLock = false;
+            }
+          }
+        }
       }
     });
 
@@ -941,6 +949,11 @@ function connectCall() {
   updateControls();
   showScreen("connectedScreen");
   updateTimer();
+
+  const audioEl = $("remoteAudioPlayer");
+  if (audioEl && audioEl.srcObject) {
+    audioEl.play().catch(() => {});
+  }
 
   callInterval = setInterval(() => {
     seconds++;
@@ -991,6 +1004,7 @@ async function endCurrentCall(message = "Your audio conversation has ended.") {
   clearCallTimers();
   isConnected = false;
   isSearching = false;
+  matchLock = false;
 
   if (roomRef) {
     await roomRef.update({
@@ -1010,6 +1024,7 @@ async function handleRemoteHangup() {
   clearCallTimers();
   isConnected = false;
   isSearching = false;
+  matchLock = false;
   cleanupFirebaseListeners();
   closePeerConnection();
 
@@ -1034,6 +1049,7 @@ $("startBtn").addEventListener("click", startSearch);
 
 $("searchBack").addEventListener("click", () => {
   isSearching = false;
+  matchLock = false;
   preselectedTarget = null;
   cleanupFirebaseListeners();
   clearCallTimers();
@@ -1042,6 +1058,7 @@ $("searchBack").addEventListener("click", () => {
 
 $("cancelSearch").addEventListener("click", () => {
   isSearching = false;
+  matchLock = false;
   preselectedTarget = null;
   cleanupFirebaseListeners();
   clearCallTimers();
