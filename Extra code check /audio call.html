@@ -325,7 +325,7 @@ p{line-height:1.55}
   </div>
 </section>
 
-<!-- OUTGOING CALL -->
+<!-- OUTGOING / CONNECTING CALL -->
 <section class="screen call-screen" id="outgoingScreen" hidden>
   <div class="call-top">
     <button class="round-back" id="outBack" aria-label="Back">
@@ -461,7 +461,7 @@ p{line-height:1.55}
 
 <script>
 /* =========================================
-   1. FIREBASE CONFIG (WITH DATABASE URL)
+   1. FIREBASE CONFIG
 ========================================= */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
@@ -531,6 +531,11 @@ let preselectedTarget = null;
 let callInterval = null;
 let matchLock = false;
 let seconds = 0;
+
+// Anti-re-match cooldown tracking (8 seconds)
+let lastSkippedPeerId = null;
+let skipCooldownUntil = 0;
+let cooldownTimer = null;
 
 let muted = false;
 let speaker = true;
@@ -614,7 +619,7 @@ function notify(message) {
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
 }
 
 function setAvatar(id, user) {
@@ -684,7 +689,7 @@ function closePeerConnection() {
     try {
       pc.ontrack = null;
       pc.onicecandidate = null;
-      pc.onconnectionstatechange = null;
+      pc.oniceconnectionstatechange = null;
       pc.close();
     } catch (e) {}
     pc = null;
@@ -761,10 +766,19 @@ async function startWebRTCSession(roomId, role) {
     roomListener = roomRef.on("value", async snap => {
       const val = snap.val();
       if (!val) return;
+
+      // Partner pressed NEXT -> auto search for someone new
+      if (val.skippedBy && val.skippedBy !== MY_PROFILE.userId) {
+        handleRemoteSkip();
+        return;
+      }
+
+      // Partner pressed END CALL -> show ended screen
       if (val.endedBy && val.endedBy !== MY_PROFILE.userId && (isConnected || !matchLock)) {
         handleRemoteHangup();
         return;
       }
+
       if (val.answer && pc && !pc.currentRemoteDescription) {
         await pc.setRemoteDescription(new RTCSessionDescription(val.answer));
         while (pendingCandidates.length) {
@@ -777,10 +791,19 @@ async function startWebRTCSession(roomId, role) {
     roomListener = roomRef.on("value", async snap => {
       const val = snap.val();
       if (!val) return;
+
+      // Partner pressed NEXT -> auto search for someone new
+      if (val.skippedBy && val.skippedBy !== MY_PROFILE.userId) {
+        handleRemoteSkip();
+        return;
+      }
+
+      // Partner pressed END CALL -> show ended screen
       if (val.endedBy && val.endedBy !== MY_PROFILE.userId && (isConnected || !matchLock)) {
         handleRemoteHangup();
         return;
       }
+
       if (val.offer && pc && !pc.currentRemoteDescription) {
         await pc.setRemoteDescription(new RTCSessionDescription(val.offer));
         while (pendingCandidates.length) {
@@ -798,7 +821,7 @@ async function startWebRTCSession(roomId, role) {
 }
 
 /* =========================================
-   6. REALTIME MATCHMAKING WITH LIVE STATUS
+   6. REALTIME MATCHMAKING + ANTI-RE-MATCH
 ========================================= */
 function cleanupFirebaseListeners() {
   const allQueueRef = db.ref("audio_match_queue");
@@ -820,7 +843,86 @@ function cleanupFirebaseListeners() {
   }
 }
 
-async function startSearch() {
+function isPeerOnCooldown(peerId) {
+  return lastSkippedPeerId === peerId && Date.now() < skipCooldownUntil;
+}
+
+async function tryMatchFromSnapshot(snapshot) {
+  if (!isSearching || matchLock) return;
+  const allQueueRef = db.ref("audio_match_queue");
+  const allUsers = snapshot.val() || {};
+  const totalOnline = Object.keys(allUsers).length;
+  const myEntry = allUsers[MY_PROFILE.userId];
+
+  $("searchStatusText").textContent = `Live in queue: ${totalOnline} user(s)`;
+
+  // 1. Check if someone already matched with ME
+  if (myEntry && myEntry.status === "matched" && myEntry.roomId && myEntry.caller) {
+    matchLock = true;
+    isSearching = false;
+    if (allQueueListener) {
+      allQueueRef.off("value", allQueueListener);
+      allQueueListener = null;
+    }
+    if (queueRef) {
+      queueRef.remove().catch(() => {});
+      queueRef = null;
+    }
+
+    assignUser(myEntry.caller);
+    await startWebRTCSession(myEntry.roomId, "callee");
+    return;
+  }
+
+  // 2. Look for any other waiting user (respecting 8s anti-re-match cooldown)
+  for (const [peerId, peer] of Object.entries(allUsers)) {
+    if (
+      peer &&
+      peerId !== MY_PROFILE.userId &&
+      peer.status === "waiting" &&
+      !isPeerOnCooldown(peerId)
+    ) {
+      if (MY_PROFILE.userId > peerId) {
+        matchLock = true;
+        $("searchStatusText").textContent = `Matched with ${peer.name}! Calling...`;
+        const newRoomId = `rc_audio_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const targetRef = db.ref(`audio_match_queue/${peerId}`);
+
+        const tx = await targetRef.transaction(curr => {
+          if (curr && curr.status === "waiting") {
+            return {
+              ...curr,
+              status: "matched",
+              roomId: newRoomId,
+              caller: MY_PROFILE
+            };
+          }
+          return;
+        });
+
+        if (tx.committed) {
+          isSearching = false;
+          if (allQueueListener) {
+            allQueueRef.off("value", allQueueListener);
+            allQueueListener = null;
+          }
+          if (queueRef) {
+            queueRef.remove().catch(() => {});
+            queueRef = null;
+          }
+
+          assignUser(peer);
+          await startWebRTCSession(newRoomId, "caller");
+          return;
+        } else {
+          matchLock = false;
+        }
+      }
+    }
+  }
+}
+
+async function startSearch(customSubtitle = null) {
   clearCallTimers();
   cleanupFirebaseListeners();
   closePeerConnection();
@@ -830,7 +932,7 @@ async function startSearch() {
   matchLock = false;
 
   $("searchTitle").textContent = "Finding someone...";
-  $("searchSubtitle").textContent = "Looking for your next voice connection";
+  $("searchSubtitle").textContent = customSubtitle || "Looking for your next voice connection";
   $("searchStatusText").textContent = "Checking microphone...";
   showScreen("searchScreen");
 
@@ -843,18 +945,10 @@ async function startSearch() {
     return;
   }
 
-  $("searchStatusText").textContent = "Connecting to Firebase...";
+  $("searchStatusText").textContent = "Connecting to live queue...";
 
   const allQueueRef = db.ref("audio_match_queue");
   queueRef = db.ref(`audio_match_queue/${MY_PROFILE.userId}`);
-
-  // Timeout check if Firebase Rules block write
-  const dbTimeout = setTimeout(() => {
-    if (isSearching && $("searchStatusText").textContent === "Connecting to Firebase...") {
-      notify("Firebase blocked or offline! Check Realtime Database Rules.");
-      $("searchStatusText").textContent = "Database connection slow/blocked";
-    }
-  }, 5000);
 
   try {
     await queueRef.set({
@@ -862,77 +956,25 @@ async function startSearch() {
       status: "waiting",
       timestamp: Date.now()
     });
-    clearTimeout(dbTimeout);
     queueRef.onDisconnect().remove();
-    $("searchStatusText").textContent = "Online! Waiting for 2nd user...";
+    $("searchStatusText").textContent = "Searching live profiles...";
 
     allQueueListener = allQueueRef.on("value", async snapshot => {
-      if (!isSearching || matchLock) return;
-      const allUsers = snapshot.val() || {};
-      const totalOnline = Object.keys(allUsers).length;
-      const myEntry = allUsers[MY_PROFILE.userId];
-
-      $("searchStatusText").textContent = `Live in queue: ${totalOnline} user(s)`;
-
-      // 1. Check if someone already matched with ME
-      if (myEntry && myEntry.status === "matched" && myEntry.roomId && myEntry.caller) {
-        matchLock = true;
-        isSearching = false;
-        allQueueRef.off("value", allQueueListener);
-        allQueueListener = null;
-        queueRef.remove().catch(() => {});
-        queueRef = null;
-
-        assignUser(myEntry.caller);
-        await startWebRTCSession(myEntry.roomId, "callee");
-        return;
-      }
-
-      // 2. Look for any other waiting user
-      for (const [peerId, peer] of Object.entries(allUsers)) {
-        if (
-          peer &&
-          peerId !== MY_PROFILE.userId &&
-          peer.status === "waiting"
-        ) {
-          if (MY_PROFILE.userId > peerId) {
-            matchLock = true;
-            $("searchStatusText").textContent = `Matched with ${peer.name}! Calling...`;
-            const newRoomId = `rc_audio_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-            const targetRef = db.ref(`audio_match_queue/${peerId}`);
-
-            const tx = await targetRef.transaction(curr => {
-              if (curr && curr.status === "waiting") {
-                return {
-                  ...curr,
-                  status: "matched",
-                  roomId: newRoomId,
-                  caller: MY_PROFILE
-                };
-              }
-              return;
-            });
-
-            if (tx.committed) {
-              isSearching = false;
-              allQueueRef.off("value", allQueueListener);
-              allQueueListener = null;
-              queueRef.remove().catch(() => {});
-              queueRef = null;
-
-              assignUser(peer);
-              await startWebRTCSession(newRoomId, "caller");
-              return;
-            } else {
-              matchLock = false;
-            }
-          }
-        }
-      }
+      await tryMatchFromSnapshot(snapshot);
     });
 
+    // Re-evaluate queue right after 8-second cooldown finishes
+    if (skipCooldownUntil > Date.now()) {
+      clearTimeout(cooldownTimer);
+      cooldownTimer = setTimeout(async () => {
+        if (isSearching && !matchLock) {
+          const freshSnap = await allQueueRef.once("value");
+          await tryMatchFromSnapshot(freshSnap);
+        }
+      }, (skipCooldownUntil - Date.now()) + 150);
+    }
+
   } catch (err) {
-    clearTimeout(dbTimeout);
     console.error("Matchmaking error:", err);
     isSearching = false;
     notify("Database Error: " + (err.message || "Permission denied"));
@@ -1038,20 +1080,33 @@ async function handleRemoteHangup() {
   showScreen("endedScreen");
 }
 
+async function handleRemoteSkip() {
+  if (currentUser && currentUser.userId) {
+    lastSkippedPeerId = currentUser.userId;
+    skipCooldownUntil = Date.now() + 8000;
+  }
+  notify("Partner skipped. Finding someone new...");
+  startSearch("Partner moved on · Finding someone new...");
+}
+
 async function nextConnection() {
+  if (currentUser && currentUser.userId) {
+    lastSkippedPeerId = currentUser.userId;
+    skipCooldownUntil = Date.now() + 8000;
+  }
   if (roomRef) {
     await roomRef.update({
       active: false,
-      endedBy: MY_PROFILE.userId
+      skippedBy: MY_PROFILE.userId
     }).catch(() => {});
   }
-  startSearch();
+  startSearch("Finding your next voice match...");
 }
 
 /* =========================================
    8. BUTTON EVENTS
 ========================================= */
-$("startBtn").addEventListener("click", startSearch);
+$("startBtn").addEventListener("click", () => startSearch());
 
 $("searchBack").addEventListener("click", () => {
   isSearching = false;
@@ -1078,7 +1133,7 @@ $("speakerBtn").addEventListener("click", toggleSpeaker);
 $("nextBtn").addEventListener("click", nextConnection);
 $("endBtn").addEventListener("click", () => endCurrentCall("Call ended."));
 $("connectedBack").addEventListener("click", () => endCurrentCall("You left the call."));
-$("findAgain").addEventListener("click", startSearch);
+$("findAgain").addEventListener("click", () => startSearch());
 
 $("goHome").addEventListener("click", () => {
   clearCallTimers();
