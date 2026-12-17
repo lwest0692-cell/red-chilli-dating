@@ -648,17 +648,20 @@ const publicPages = {
     safety: {
         title: "Safety Tips",
         content: `
-            <h2>Your Safety Matters</h2>
-            <p>RED CHILLI is committed to creating a safe and respectful dating community.</p>
+                       <h2>Your Safety Matters</h2>
+            <p>RED CHILLI is committed to creating a safe and respectful social communication community.</p>
 
             <h2>Protect Your Personal Information</h2>
-            <p>Never share your passwords, banking details, OTPs or sensitive personal information with strangers.</p>
+            <p>Never share your passwords, banking details, UPI PIN, OTPs or sensitive personal information with strangers.</p>
+
+            <h2>Stay on the Platform</h2>
+            <p>Keep your conversations, audio calls and video calls inside RED CHILLI for your privacy and security.</p>
 
             <h2>Meet Safely</h2>
             <p>For your first meeting, choose a public place and inform someone you trust about your plans.</p>
 
             <h2>Report Suspicious Activity</h2>
-            <p>If someone makes you uncomfortable, block or report that profile.</p>
+            <p>If someone makes you uncomfortable, asks for money or behaves abusively, immediately block or report that profile.</p>
         `
     },
     guidelines: {
@@ -671,17 +674,20 @@ const publicPages = {
             <p>Use your real identity and do not impersonate another person.</p>
 
             <h2>No Harassment</h2>
-            <p>Harassment, threats, hate speech and abusive behaviour are not allowed.</p>
+            <p>Harassment, threats, hate speech, nudity and abusive behaviour are strictly prohibited.</p>
 
             <h2>Appropriate Content</h2>
-            <p>Do not share illegal, threatening or abusive content.</p>
+            <p>Do not share illegal, threatening, fraudulent or abusive content.</p>
         `
     },
     help: {
         title: "Help & FAQ",
         content: `
             <h2>How do I create an account?</h2>
-            <p>Use the Login option and follow the registration process.</p>
+            <p>Use the Login option and follow the registration process using your phone number or Google account.</p>
+
+            <h2>How do coins work on RED CHILLI?</h2>
+            <p>Coins are virtual credits used on the platform to initiate instant chats, audio calls and video calls with verified members.</p>
 
             <h2>How do I reset my password?</h2>
             <p>Open the Login window and select the password recovery option.</p>
@@ -690,29 +696,29 @@ const publicPages = {
             <p>Use the available reporting option for the profile that concerns you.</p>
 
             <h2>Need more help?</h2>
-            <p>Contact our support team through the Contact Support page.</p>
+            <p>Contact our support team anytime at <a href="mailto:toonnova.official@gmail.com" style="color:#e11d48; font-weight:bold;">toonnova.official@gmail.com</a>.</p>
         `
     },
     privacy: {
         title: "Privacy Policy",
         content: `
             <h2>1. Introduction</h2>
-            <p>This Privacy Policy explains how RED CHILLI collects, uses and protects information when you use our platform.</p>
+            <p>This Privacy Policy explains how RED CHILLI collects, uses and protects information when you use our platform. <strong>Effective Date:</strong> December 2026.</p>
 
             <h2>2. Information We Collect</h2>
-            <p>Information may include account details, profile information, photos and information you choose to provide.</p>
+            <p>Information may include account details (name, email, phone number), profile information, photos and information you choose to provide.</p>
 
             <h2>3. How We Use Information</h2>
-            <p>We use information to operate the platform, provide features, improve user experience and maintain safety.</p>
+            <p>We use information to operate the platform, provide chat and audio/video calling features, process payments securely, improve user experience and maintain safety.</p>
 
             <h2>4. Information Protection</h2>
-            <p>We take reasonable measures to protect information against unauthorized access.</p>
+            <p>We use industry-standard cloud security (Firebase Authentication and HTTPS encryption) to protect information against unauthorized access. We never sell your personal data to third parties.</p>
 
             <h2>5. Your Choices</h2>
             <p>You should review your profile information and use available account settings to manage your information.</p>
 
             <h2>6. Contact</h2>
-            <p>For privacy-related questions, contact RED CHILLI Support.</p>
+            <p>For privacy-related questions, contact RED CHILLI Support at <a href="mailto:toonnova.official@gmail.com" style="color:#e11d48; font-weight:bold;">toonnova.official@gmail.com</a>.</p>
         `
     },
     terms: {
@@ -725,15 +731,18 @@ const publicPages = {
             <p>Users must be at least 18 years old to use this platform.</p>
 
             <h2>3. User Responsibilities</h2>
-            <p>You are responsible for the information and content you share through your account.</p>
+            <p>You are responsible for the information and content you share through your account and agree to use the platform strictly for lawful social communication.</p>
 
-            <h2>4. Prohibited Activities</h2>
+            <h2>4. Virtual Credits &amp; Payments</h2>
+            <p>Purchases made for coins or memberships are processed through authorized payment gateways. Misuse or fraudulent chargebacks may result in account termination.</p>
+
+            <h2>5. Prohibited Activities</h2>
             <p>Fraud, impersonation, harassment and misuse of the platform are prohibited.</p>
 
-            <h2>5. Account Suspension</h2>
+            <h2>6. Account Suspension</h2>
             <p>Accounts that violate platform rules may be restricted or suspended.</p>
 
-            <h2>6. Changes to Terms</h2>
+            <h2>7. Changes to Terms</h2>
             <p>These terms may be updated when necessary. Updated terms will be published on this page.</p>
         `
     },
@@ -741,26 +750,32 @@ const publicPages = {
         title: "Cookie Policy",
         content: `
             <h2>What Are Cookies?</h2>
-            <p>Cookies are small files that websites may store in your browser.</p>
+            <p>Cookies are small text files that websites store in your browser to improve your experience.</p>
 
             <h2>Why We Use Cookies</h2>
-            <p>Cookies may help maintain sessions, remember preferences and improve website functionality.</p>
+            <p>We use essential cookies to maintain secure login sessions, remember language preferences and improve website functionality.</p>
+
+            <h2>Third-Party Services</h2>
+            <p>Trusted services used by our platform (such as Firebase Authentication and authorized payment gateways) may also use cookies to keep logins and transactions secure.</p>
 
             <h2>Managing Cookies</h2>
-            <p>You can manage or delete cookies through your browser settings. Some website features may not work properly if cookies are disabled.</p>
+            <p>You can manage or delete cookies through your browser settings. Some website features may not work properly if essential cookies are disabled.</p>
         `
     },
     contact: {
         title: "Contact Support",
         content: `
             <h2>We're Here to Help</h2>
-            <p>For account, safety, privacy or technical questions, please contact the RED CHILLI support team.</p>
+            <p>For account, billing, safety, privacy or technical questions, please contact the RED CHILLI support team.</p>
 
             <h2>Support Information</h2>
-            <p>Please use the official support email address configured for RED CHILLI.</p>
+            <p>Official Support Email: <a href="mailto:toonnova.official@gmail.com" style="color:#e11d48; font-weight:bold;">toonnova.official@gmail.com</a></p>
+            <p>Response Time: Within 24–48 business hours.</p>
+            <p>Support Hours: Monday to Friday, 10:00 AM – 7:00 PM IST.</p>
         `
     }
 };
+
 
 
 /*-- open buplic page--*/

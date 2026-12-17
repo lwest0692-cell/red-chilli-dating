@@ -1085,7 +1085,10 @@ th {
   }
   .profile-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+      max-height: 440px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
   .discover-wrap {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1187,6 +1190,9 @@ th {
   .profile-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    max-height: 440px;
+  overflow-y: auto;
+  padding-right: 6px;
   }
   .person-art {
     height: 145px;
@@ -3814,6 +3820,7 @@ audio & vidio btn svg ---*/
   flex: 0 0 190px;
   width: 190px;
   min-width: 190px;
+
   overflow: hidden;
   background: #fff;
   border: 1px solid #eee5df;
@@ -4351,9 +4358,10 @@ audio & vidio btn svg ---*/
   border-color: #ffffff;
 }
 
+
 </style>
 
-
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 </head>
 <body>
@@ -4831,13 +4839,13 @@ audio & vidio btn svg ---*/
     <div class="package featured"><div class="eyebrow" style="letter-spacing:1px;margin-bottom:7px">POPULAR</div><h3>🔥 Hot Pack</h3><div class="coins">250 coins</div><p>₹59 · sample price</p><button class="btn-red buy-coins" data-coins="250">Preview pack</button></div>
     <div class="package"><h3>👑 Big Spark</h3><div class="coins">500 coins</div><p>₹99 · sample price</p><button class="btn-outline buy-coins" data-coins="500">Preview pack</button></div>
   </div></div>
-  <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Spend coins on extras</h2><span class="subtle">Sample feature prices</span></div><div class="feature-list">
-    <div class="feature-row"><div class="feature-icon">⭐</div><div><strong>Super Like</strong><small>Let someone know they caught your eye.</small></div><button class="btn-light spend" data-cost="25" data-label="Super Like">25 🪙</button></div>
-    <div class="feature-row"><div class="feature-icon">🚀</div><div><strong>Profile Boost</strong><small>Demo boost badge for your profile.</small></div><button class="btn-light spend" data-cost="25" data-label="Profile Boost">25 🪙</button></div>
-    <div class="feature-row"><div class="feature-icon">🎁</div><div><strong>Virtual Gift</strong><small>Send a friendly digital gift in the demo.</small></div><button class="btn-light spend" data-cost="15" data-label="Virtual Gift">15 🪙</button></div>
-    <div class="feature-row"><div class="feature-icon">✨</div><div><strong>Spotlight</strong><small>Preview a featured profile effect.</small></div><button class="btn-light spend" data-cost="20" data-label="Spotlight">20 🪙</button></div>
+  <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Use Coins for Boosts & Voluntary Provider Gifts</h2><span class="subtle">100% Optional · Instant Perks</span></div><div class="feature-list">
+    <div class="feature-row"><div class="feature-icon">⭐</div><div><strong>Super Like (25 Coins)</strong><small>Stand out & send a priority spark to someone special .</small></div><button class="btn-light spend" data-cost="25" data-label="Super Like">25 🪙</button></div>
+    <div class="feature-row"><div class="feature-icon">🚀</div><div><strong>Profile Boost(25 Coins)</strong><small>Push your profile to the top for 30 minutes.</small></div><button class="btn-light spend" data-cost="25" data-label="Profile Boost">25 🪙</button></div>
+    <div class="feature-row"><div class="feature-icon">🎁</div><div><strong>Virtual Gift to Provider (15 Coins)</strong><small>Send a voluntary appreciation gift to a provider with love .</small></div><button class="btn-light spend" data-cost="15" data-label="Virtual Gift">15 🪙</button></div>
+    <div class="feature-row"><div class="feature-icon">✨</div><div><strong>Spotlight (20 Coins)</strong><small>Highlight your card with a featured spotlight glow .</small></div><button class="btn-light spend" data-cost="20" data-label="Spotlight">20 🪙</button></div>
   </div></div>
-  <div class="panel" id="transactionsPanel" style="margin-top:18px;display:none"><div class="panel-head"><h2>Transaction history</h2></div><div class="table-wrap"><table><thead><tr><th>Activity</th><th>Change</th><th>Balance</th><th>Type</th></tr></thead><tbody id="transactions"></tbody></table></div></div>
+ <div class="panel" id="transactionsPanel" style="margin-top:18px;display:none"><div class="panel-head"><h2>Transaction history</h2></div><div class="table-wrap" style="max-height:960px;overflow-y:auto;overscroll-behavior:contain"><table><thead><tr><th>Activity</th><th>Change</th><th>Balance</th><th>Type</th></tr></thead><tbody id="transactions"></tbody></table></div></div>
 </section>
 
 <section class="view" id="view-premium">
@@ -5968,38 +5976,45 @@ renderDashboard();renderDiscover();renderConnections();updateCoins();
 
 //--- pages js--->
 const legalPages = {
-  "legal-about": { 
-    title: "About", 
-    content: "<h3>About RED CHILLI</h3><p>यहाँ About Us का अपना टेक्स्ट लिख ले भाई।</p>" 
+  "legal-about": {
+    title: "About",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>About RED CHILLI — Meet Your Spark</h3><p>Welcome to <strong>RED CHILLI</strong>, a modern dating and social discovery platform designed for meaningful conversations, genuine chemistry, and safe real-time connections. We believe meeting someone new should feel exciting, respectful, and effortless—whether you are looking for a great conversation, a lasting friendship, or a romantic spark.</p><h4>What Makes Us Different</h4><ul><li><strong>Real-Time Connections:</strong> Go beyond endless swiping with integrated text chat, crystal-clear audio calls, and interactive video calls.</li><li><strong>Verified & Safe Environment:</strong> Our moderation guidelines and community safety tools keep the focus on authentic people and respectful interactions.</li><li><strong>Transparent Platform Economy:</strong> With Chilli Coins and Premium Club memberships, users stay in complete control of their experience, connecting with matches and approved service providers on their own terms.</li></ul><h4>Our Mission</h4><p>To create a welcoming 18+ space where adults can express themselves freely, respect each other's boundaries, and build genuine connections with confidence.</p></div>"
   },
-  "legal-safety": { 
-    title: "Safety Tips", 
-    content: "<h3>Safety Tips</h3><p>यहाँ सेफ्टी टिप्स से जुड़ा टेक्स्ट लिख ले।</p>" 
+  "legal-safety": {
+    title: "Safety Tips",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>Dating Safety Tips</h3><p>Your safety and comfort come first at <strong>RED CHILLI</strong>. While most members are here to genuinely connect, it is always smart to stay aware and protect your privacy both online and offline.</p><ul><li><strong>Keep Conversations on the Platform Initially:</strong> Take your time getting to know someone using RED CHILLI built-in chat, audio, and video features before sharing personal phone numbers, WhatsApp, or social media handles.</li><li><strong>Never Send Money or Financial Information:</strong> Never share bank details, UPI PINs, OTPs, credit card numbers, or send money/gifts to someone you have just met online—no matter how convincing their story sounds.</li><li><strong>Use Video Calls Before Meeting:</strong> A quick in-app video call is a great way to verify that the person matches their profile photos.</li><li><strong>Meet in Public Places:</strong> If you decide to meet in person, always choose a busy, well-lit public place (like a cafe or mall) for your first few meetings and arrange your own transportation.</li><li><strong>Tell a Trusted Friend:</strong> Share your meeting plans, location, and the profile details with a friend or family member before heading out.</li><li><strong>Trust Your Instincts:</strong> If someone makes you uncomfortable, pressures you, or ignores your boundaries, stop engaging immediately and use our Report a Profile tool.</li></ul></div>"
   },
-  "legal-guidelines": { 
-    title: "Community Guidelines", 
-    content: "<h3>Community Guidelines</h3><p>यहाँ कम्युनिटी गाइडलाइन्स का टेक्स्ट लिख ले।</p>" 
+  "legal-guidelines": {
+    title: "Community Guidelines",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>Community Guidelines</h3><p>RED CHILLI is built on mutual respect, authenticity, and consent. By using our platform, you agree to follow these guidelines across all profiles, chats, audio calls, and video calls.</p><ul><li><strong>18+ Adults Only:</strong> You must be at least 18 years old to create an account or use any feature on RED CHILLI. Underage accounts are permanently banned immediately upon detection.</li><li><strong>Be Authentic:</strong> Use real, recent photos of yourself and accurate profile information. Impersonation, catfishing, and stolen photos are strictly prohibited.</li><li><strong>Respect Boundaries & Consent:</strong> Flirting and fun are welcome, but no always means no. Do not pressure anyone for private photos, personal details, or calls if they decline.</li><li><strong>Zero Tolerance for Harassment or Hate:</strong> Abusive language, threats, bullying, blackmail, hate speech, or discriminatory remarks will result in immediate account suspension.</li><li><strong>No Scams or Spam:</strong> Soliciting money, promoting external websites, sending suspicious links, or advertising unauthorized services is not allowed.</li><li><strong>Strict Nudity & Explicit Content Policy:</strong> While RED CHILLI is an adult (18+) dating platform, unsolicited explicit imagery, illegal content, or non-consensual sharing of private media is strictly forbidden.</li></ul></div>"
   },
-  "legal-privacy": { 
-    title: "Privacy Policy", 
-    content: "<h3>Privacy Policy</h3><p>यहाँ प्राइवेसी पॉलिसी का टेक्स्ट लिख ले।</p>" 
+  "legal-privacy": {
+    title: "Privacy Policy",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>Privacy Policy</h3><p><strong>Last Updated:</strong> December 2026</p><p>At <strong>RED CHILLI</strong>, we respect your privacy and are committed to protecting your personal data. This policy explains what information we collect, how we use it, and the rights you have over your account.</p><h4>1. Information We Collect</h4><ul><li><strong>Account Information:</strong> Name, email address, age/date of birth, gender, profile photos, bio, and preferences you provide during sign-up.</li><li><strong>Usage & Activity Data:</strong> Matches, likes, chat metadata, call session durations, coin balances, and transaction histories.</li><li><strong>Device & Technical Data:</strong> Basic browser, device type, and log information used to keep the platform fast, secure, and fraud-free.</li></ul><h4>2. How We Use Your Information</h4><ul><li>To operate your profile, show relevant matches, and enable chat, audio, and video calling features.</li><li>To process Chilli Coins, Premium Club subscriptions, and provider payout requests securely.</li><li>To detect spam, prevent fraud, enforce our Community Guidelines, and respond to support or safety reports.</li></ul><h4>3. Data Sharing & Security</h4><p>We do not sell your personal information to third-party advertisers. Data is shared only with trusted infrastructure providers (such as cloud hosting, authentication, and payment processors) strictly required to run RED CHILLI, or when legally mandated. We use industry-standard encryption and secure authentication to safeguard your account.</p><h4>4. Your Rights</h4><p>You may update your profile details, manage notification preferences, or request account deletion anytime through Settings or by contacting our support team.</p></div>"
   },
-  "legal-terms": { 
-    title: "Terms of Service", 
-    content: "<h3>Terms of Service</h3><p>यहाँ टर्म्स ऑफ सर्विस का टेक्स्ट लिख ले।</p>" 
+  "legal-terms": {
+    title: "Terms of Service",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>Terms of Service</h3><p><strong>Last Updated:</strong> December 2026</p><p>By accessing or using <strong>RED CHILLI</strong>, you agree to be bound by these Terms of Service. If you do not agree, please discontinue use of the platform.</p><ul><li><strong>Eligibility:</strong> You represent that you are at least 18 years of age and legally capable of entering into this agreement.</li><li><strong>Account Responsibility:</strong> You are responsible for maintaining the confidentiality of your login credentials and for all activity conducted under your account.</li><li><strong>Virtual Items (Chilli Coins & Premium Plans):</strong> Chilli Coins are digital virtual credits used exclusively within RED CHILLI for eligible interactive features (such as chat, audio calls, and video calls). Coins hold no cash value outside the platform and are non-transferable between users.</li><li><strong>Approved Service Providers:</strong> Users approved under the Become a Provider program may offer paid interactive sessions (audio, video, and paid chat). Platform commissions, payout thresholds, and verification checks apply to all provider withdrawals.</li><li><strong>Acceptable Use:</strong> You agree not to misuse the platform, attempt unauthorized access, scrape user data, or violate our Community Guidelines.</li><li><strong>Termination:</strong> RED CHILLI reserves the right to suspend or terminate accounts that violate these Terms, engage in fraudulent payment activity, or compromise user safety.</li></ul></div>"
   },
-  "legal-help": { 
-    title: "Help & FAQ", 
-    content: "<h3>Help & FAQ</h3><p>यहाँ हेल्प और एफएक्यू का टेक्स्ट लिख ले।</p>" 
+  "legal-help": {
+    title: "Help & FAQ",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>Help & Frequently Asked Questions</h3><p><strong>1. How do I get started on RED CHILLI?</strong><br>Create your free account, upload clear photos of yourself, complete your profile interests, and start exploring profiles in Discover.</p><p><strong>2. What are Chilli Coins and how do I use them?</strong><br>Chilli Coins are in-app credits that unlock premium interactions such as Audio Calls, Video Calls, and Paid Chats with matches or approved service providers.</p><p><strong>3. What benefits come with Premium Club?</strong><br>Premium Club members get enhanced visibility, exclusive badge perks, priority matching, and special bonuses compared to standard free accounts.</p><p><strong>4. How does Become a Provider work?</strong><br>Any eligible 18+ member can apply through the Become a Provider section. Once reviewed and approved, you can set your availability (Go Online/Offline) and earn from audio sessions, video sessions, and paid chats.</p><p><strong>5. How do Provider Withdrawals work?</strong><br>Providers can request a payout from their Provider Wallet using their verified UPI ID or supported payout method. After a quick admin verification for security, payouts are marked Paid and tracked in your Transaction History.</p><p><strong>6. What should I do if someone behaves inappropriately?</strong><br>Use the Report a Profile page immediately and check Block this profile so they can no longer message or call you.</p></div>"
   },
-  "legal-contact": { 
-    title: "Contact Support", 
-    content: "<h3>Contact Support</h3><p>यहाँ कांटेक्ट सपोर्ट का टेक्स्ट लिख ले।</p>" 
+    "legal-contact": {
+    title: "Contact Support",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>Contact Support</h3><p>Have a question about your account, Chilli Coins, Premium Club, or a safety concern? Our support team is here to help.</p><ul><li><strong>General & Technical Support:</strong> <a href='mailto:support@redchilli.app' style='color:#d61f3c;text-decoration:none;font-weight:600;'>support@redchilli.app</a></li><li><strong>Safety & Moderation Reports:</strong> <a href='mailto:safety@redchilli.app' style='color:#d61f3c;text-decoration:none;font-weight:600;'>safety@redchilli.app</a></li><li><strong>Billing & Provider Payout Queries:</strong> <a href='mailto:billing@redchilli.app' style='color:#d61f3c;text-decoration:none;font-weight:600;'>billing@redchilli.app</a></li><li><strong>Support Hours:</strong> Monday to Friday, 10:00 AM – 6:00 PM IST</li><li><strong>Typical Response Time:</strong> Within 24–48 business hours</li></ul><p><em>Tip: When writing about a payment or withdrawal issue, please include your registered email address and Transaction ID so our team can resolve it faster.</em></p></div>"
   },
-  "legal-refund": { 
-    title: "Refund Policy", 
-    content: "<h3>Refunds & Cancellations</h3><p>यहाँ रिफंड पॉलिसी का टेक्स्ट लिख ले।</p>" 
+
+  "legal-refund": {
+    title: "Refund Policy",
+    content: "<div style='line-height:1.7;color:#2b2b2b;font-size:15px;'><h3 style='color:#d61f3c;'>Refund & Cancellation Policy</h3><p><strong>Last Updated:</strong> December 2026</p><p>At <strong>RED CHILLI</strong>, we strive to keep all billing clear and transparent for our users.</p><ul><li><strong>Chilli Coins Purchases:</strong> Because Chilli Coins are digital virtual goods delivered instantly to your account, completed purchases are generally non-refundable once credited and used.</li><li><strong>Failed or Duplicate Transactions:</strong> If money was deducted from your bank/UPI account due to a technical error without coins being added, or if you were charged twice for the same order, contact Billing Support within 7 days with your Transaction ID. Verified failed/duplicate charges are refunded back to the original payment method within 5–7 business days.</li><li><strong>Premium Club Subscriptions:</strong> You may cancel your upcoming Premium Club renewal at any time from your account settings. Cancellation stops future billing, and your premium benefits remain active until the end of the current billing cycle.</li><li><strong>Account Violations:</strong> Accounts permanently banned due to violations of our Community Guidelines or Terms of Service are not eligible for refunds of remaining coins or active subscriptions.</li></ul></div>"
   },
+
+
+    
+    
+    
+  
   "legal-report": {
     title: "Report a Profile",
     content: `
@@ -7525,55 +7540,77 @@ window.addEventListener("storage", updateArchiveSystem);
 
 
     // ---------- UPDATE LIKES AND MATCHES ----------
+    function openLikesAndMatchesPage() {
+        const navBtn = document.querySelector(
+            "[data-view='likes'], [data-target='likes'], [onclick*='likes'], #nav-likes"
+        );
+        if (navBtn) {
+            navBtn.click();
+            return;
+        }
+        const sideLinks = document.querySelectorAll(".nav-item, .sidebar a, .sidebar button, li");
+        for (const item of sideLinks) {
+            if ((item.textContent || "").includes("Likes & Matches")) {
+                item.click();
+                break;
+            }
+        }
+    }
 
     function updateProviderSocialStats() {
-
-        const likeElement =
-            document.getElementById("providerLikeCount");
-
-        const matchElement =
-            document.getElementById("providerMatchCount");
-
-
-        // Read existing RED CHILLI arrays.
-        // Do not create or overwrite likes/matches data.
+        const likeElement = document.getElementById("providerLikeCount");
+        const matchElement = document.getElementById("providerMatchCount");
 
         let likeCount = 0;
         let matchCount = 0;
 
-        try {
-
-            if (
-                typeof likes !== "undefined" &&
-                Array.isArray(likes)
-            ) {
+                try {
+            if (typeof likes !== "undefined" && Array.isArray(likes)) {
                 likeCount = likes.length;
             }
-
-            if (
-                typeof matches !== "undefined" &&
-                Array.isArray(matches)
-            ) {
+            if (typeof matches !== "undefined" && Array.isArray(matches)) {
                 matchCount = matches.length;
             }
 
+            // खाली डिब्बे ("No likes yet" / "No matches yet") को छोड़कर सिर्फ़ असली कार्ड गिनें
+            const likesGrid = document.getElementById("likesGrid");
+            if (likesGrid) {
+                likeCount = likesGrid.querySelectorAll(".profile-card, .card, article").length;
+            }
+
+            const matchesGrid = document.getElementById("matchesGrid");
+            if (matchesGrid) {
+                matchCount = matchesGrid.querySelectorAll(".profile-card, .card, article").length;
+            }
         } catch (error) {
-
-            console.warn(
-                "Provider social stats could not be read:",
-                error
-            );
+            console.warn("Provider social stats could not be read:", error);
         }
-
 
         if (likeElement) {
             likeElement.textContent = likeCount;
+            const likeBox = likeElement.parentElement || likeElement;
+            likeBox.style.cursor = "pointer";
+            if (!likeBox.dataset.rcClickBound) {
+                likeBox.dataset.rcClickBound = "true";
+                likeBox.addEventListener("click", openLikesAndMatchesPage);
+            }
         }
 
         if (matchElement) {
             matchElement.textContent = matchCount;
+            const matchBox = matchElement.parentElement || matchElement;
+            matchBox.style.cursor = "pointer";
+            if (!matchBox.dataset.rcClickBound) {
+                matchBox.dataset.rcClickBound = "true";
+                matchBox.addEventListener("click", openLikesAndMatchesPage);
+            }
         }
     }
+
+
+
+
+
 
 
     // ---------- FULL PHOTO VIEW ----------
@@ -12579,8 +12616,6 @@ document.addEventListener("click", function (e) {
 })();
 </script>
 
-<script src="/Extra code check /Premium.js"></script>
-
 
 <!-- ==========================================
      RED CHILLI: ADMIN + DASHBOARD WELCOME BONUS SYNC
@@ -12757,6 +12792,89 @@ document.addEventListener("click", function (e) {
   }
 })();
 </script>
+
+
+
+
+<!-- ============================================================
+     RED CHILLI: FINAL ADMIN EMAIL, UID & AUTO-HOST SECURITY GATE
+============================================================ -->
+<script>
+(() => {
+  "use strict";
+
+  // 1. अधिकृत Admin की Gmail ID
+  const ADMIN_EMAILS = [
+    "www.pradipg1234@gmail.com"
+  ].map(e => e.toLowerCase().trim());
+
+  // 2. (वैकल्पिक) आगे Firebase UID जोड़ना हो तो यहाँ डाल सकते हो
+  const ADMIN_UIDS = [];
+
+  // 3. मुख्य सुरक्षा जाँच (Localhost पर टेस्टिंग की छूट + Live वेबसाइट पर 100% लॉक)
+  window.isAuthorizedRCAdmin = function () {
+    const host = (window.location.hostname || "").toLowerCase();
+    const isLocalHost = host === "localhost" || host === "127.0.0.1" || host === "";
+
+    // अगर Firebase लोड नहीं है, तो सिर्फ़ Localhost पर चलने दें
+    if (typeof firebase === "undefined" || !firebase.auth) {
+      return isLocalHost;
+    }
+
+    const currentUser = firebase.auth().currentUser;
+
+    // अगर यूज़र लॉगिन नहीं है: Localhost पर पासवर्ड से खुलने दें, लेकिन Live (Vercel) पर ब्लॉक रखें!
+    if (!currentUser) {
+      return isLocalHost;
+    }
+
+    // लॉगिन होने पर ईमेल या UID का मिलान करें
+    const email = (currentUser.email || "").toLowerCase().trim();
+    const uid = (currentUser.uid || "").trim();
+
+    return ADMIN_EMAILS.includes(email) || ADMIN_UIDS.includes(uid);
+  };
+
+  // 4. अनधिकृत यूज़र के लिए Admin Panel बंद करने वाला फ़ंक्शन
+  function enforceAdminLock() {
+    const adminView = document.querySelector("#view-admin");
+    if (!adminView) return;
+
+    const isVisible = adminView.offsetParent !== null || adminView.classList.contains("active");
+    if (isVisible && !window.isAuthorizedRCAdmin()) {
+      adminView.style.display = "none";
+      adminView.classList.remove("active");
+      if (typeof toast === "function") {
+        toast("⛔ Access Denied: केवल अधिकृत Admin ही इसे खोल सकते हैं।");
+      }
+      const dashNav = document.querySelector("[data-view='dashboard'], #nav-dashboard");
+      if (dashNav) dashNav.click();
+    }
+  }
+
+  // 5. Admin Panel के अंदर किसी भी क्लिक पर सुरक्षा जाँच
+  document.addEventListener("click", function (e) {
+    const insideAdmin = e.target && e.target.closest("#view-admin");
+    if (insideAdmin && !window.isAuthorizedRCAdmin()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      enforceAdminLock();
+    }
+  }, true);
+
+  // 6. Firebase Auth स्टेट बदलते ही तुरंत जाँच करें
+  if (typeof firebase !== "undefined" && firebase.auth) {
+    firebase.auth().onAuthStateChanged(() => {
+      enforceAdminLock();
+    });
+  }
+})();
+</script>
+
+
+<script src="/Extra code check /billing razorpay.js"></script>
+
+<script src="/Extra code check /Premium.js"></script>
 
 </html>
 </body>
