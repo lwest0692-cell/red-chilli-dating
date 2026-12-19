@@ -13704,16 +13704,10 @@ updateNotifyStatusUI();
     }
 
     // Check status on load
-    if (Notification.permission === "granted") {
-      setBellActive();
-    } else if (
-      Notification.permission === "default" &&
-      localStorage.getItem("rc_dash_banner_later") !== "true"
-    ) {
-      setTimeout(() => {
-        banner.style.display = "flex";
-      }, 2500);
-    }
+    setTimeout(() => {
+  banner.style.display = "flex";
+}, 1000);
+
 
     // Click handlers
     allowBtn.addEventListener("click", enableAlerts);
