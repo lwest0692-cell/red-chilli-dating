@@ -13445,7 +13445,8 @@ function triggerLiveNotification(providerName = "Pradip Gupta", serviceText = "A
   const showMobileNotification = async () => {
     try {
       if ("serviceWorker" in navigator) {
-        const reg = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.register("./sw.js");
+        const reg = await navigator.serviceWorker.ready;
         reg.showNotification("RED CHILLI Live", {
           body: `${providerName} is now ONLINE for ${serviceText}! Tap to connect.`,
           vibrate: [200, 100, 200]
@@ -13472,12 +13473,6 @@ function triggerLiveNotification(providerName = "Pradip Gupta", serviceText = "A
     });
   } else {
     alert("Notifications are blocked in your browser settings.");
-  }
-}
-
-  
-  else {
-    alert(`RED CHILLI Live: ${providerName} is now ONLINE for ${serviceText}!`);
   }
 }
 
