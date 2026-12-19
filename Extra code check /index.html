@@ -13437,25 +13437,46 @@ function triggerLiveNotification(providerName = "Pradip Gupta", serviceText = "A
     return;
   }
 
-  if ("Notification" in window) {
-    if (Notification.permission === "granted") {
-      new Notification("RED CHILLI Live", {
-        body: `${providerName} is now ONLINE for ${serviceText}! Tap to connect.`
-      });
-    } else if (Notification.permission !== "denied") {
-      Notification.requestPermission().then((permission) => {
-        if (permission === "granted") {
-          new Notification("RED CHILLI Live", {
-            body: `${providerName} is now ONLINE for ${serviceText}! Tap to connect.`
-          });
-        } else {
-          alert("Notification permission was not granted by the browser.");
-        }
-      });
-    } else {
-      alert("Notifications are blocked in your browser settings.");
+  if (!("Notification" in window)) {
+    alert(`RED CHILLI Live: ${providerName} is now ONLINE for ${serviceText}!`);
+    return;
+  }
+
+  const showMobileNotification = async () => {
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        reg.showNotification("RED CHILLI Live", {
+          body: `${providerName} is now ONLINE for ${serviceText}! Tap to connect.`,
+          vibrate: [200, 100, 200]
+        });
+      } else {
+        new Notification("RED CHILLI Live", {
+          body: `${providerName} is now ONLINE for ${serviceText}! Tap to connect.`
+        });
+      }
+    } catch (err) {
+      alert(`RED CHILLI Live: ${providerName} is now ONLINE for ${serviceText}!`);
     }
+  };
+
+  if (Notification.permission === "granted") {
+    showMobileNotification();
+  } else if (Notification.permission !== "denied") {
+    Notification.requestPermission().then((permission) => {
+      if (permission === "granted") {
+        showMobileNotification();
+      } else {
+        alert("Notification permission was not granted by the browser.");
+      }
+    });
   } else {
+    alert("Notifications are blocked in your browser settings.");
+  }
+}
+
+  
+  else {
     alert(`RED CHILLI Live: ${providerName} is now ONLINE for ${serviceText}!`);
   }
 }
