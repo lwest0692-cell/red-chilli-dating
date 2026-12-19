@@ -4818,6 +4818,84 @@ audio & vidio btn svg ---*/
   cursor: pointer;
 }
 
+
+/* ===== MOBILE RESPONSIVE FIX (Desktop OFF / Phone View) ===== */
+@media (max-width: 768px) {
+
+  /* 1. Top Bar: Clean spacing, no overlapping, horizontal scroll if needed */
+  .topbar, header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    scrollbar-width: none !important;
+  }
+  .topbar::-webkit-scrollbar,
+  header::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  /* Search box hidden on small mobile so main buttons stay clear */
+  .topbar input[type="search"],
+  .topbar input[placeholder*="Search"],
+  .search-box,
+  .search {
+    display: none !important;
+  }
+
+  /* Keep buttons crisp and prevent shrinking/squishing */
+  .topbar a,
+  .topbar button,
+  header a,
+  header button {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+  }
+
+  /* 2. Main Content: Add space on left so red sidebar arrow doesn't cover 'Hey, Chilli' */
+  main,
+  .main,
+  .content,
+  .dashboard-content {
+    padding: 12px 12px 85px 38px !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  /* 3. Stat Cards (Your matches, Profile views, New likes, Chilli Coins): Clean 2x2 grid */
+  .stats,
+  .stats-grid,
+  .kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  /* 4. Profile & Audio Connection Cards: Clean 2-column grid on mobile */
+  .cards-grid,
+  .profiles-grid,
+  .audio-grid,
+  .vibe-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  /* 5. Ensure notification popup fits cleanly on mobile screen */
+  #rcNotifyPopup,
+  .rc-notify-popup {
+    right: 10px !important;
+    left: auto !important;
+    width: min(300px, calc(100vw - 20px)) !important;
+  }
+}
+
 </style>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
