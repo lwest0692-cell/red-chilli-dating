@@ -14,6 +14,97 @@
     opacity: 0 !important;
     visibility: hidden !important;
   }
+  
+  
+  /* Sparkling Live Alerts Toggle Button (Between MATCHES and Language) --*/
+.rc-sparkle-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 2px solid #fde047;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #dc2626, #b91c1c, #ea580c);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.75);
+  animation: rcGlowPulse 2.2s infinite ease-in-out;
+  transition: transform 0.2s ease, background 0.3s ease;
+  white-space: nowrap;
+}
+
+/* Smooth shining light sweep across the button */
+.rc-sparkle-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent,
+    rgba(255, 255, 255, 0.65),
+    transparent
+  );
+  transform: skewX(-25deg);
+  animation: rcShimmer 2.8s infinite ease-in-out;
+}
+
+.rc-sparkle-btn:hover {
+  transform: scale(1.06);
+}
+
+.rc-sparkle-btn.rc-active {
+  background: linear-gradient(135deg, #059669, #047857);
+  border-color: #86efac;
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.85);
+}
+
+.rc-star {
+  display: inline-block;
+  filter: drop-shadow(0 0 6px #fef08a);
+  animation: rcStarTwinkle 1.6s infinite ease-in-out alternate;
+}
+
+.rc-bell {
+  display: inline-block;
+  transform-origin: top center;
+  animation: rcBellRing 3s infinite ease-in-out;
+}
+
+@keyframes rcShimmer {
+  0% { left: -100%; }
+  40% { left: 140%; }
+  100% { left: 140%; }
+}
+
+@keyframes rcGlowPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.6), 0 0 14px rgba(220, 38, 38, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(250, 204, 21, 1), 0 0 26px rgba(234, 88, 12, 0.75);
+  }
+}
+
+@keyframes rcStarTwinkle {
+  0% { transform: scale(0.85) rotate(-12deg); opacity: 0.65; }
+  50% { transform: scale(1.25) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1.05) rotate(0deg); opacity: 0.9; }
+}
+
+@keyframes rcBellRing {
+  0%, 80%, 100% { transform: rotate(0deg); }
+  85% { transform: rotate(15deg); }
+  90% { transform: rotate(-12deg); }
+  95% { transform: rotate(8deg); }
+}
+
 </style>
 
 
@@ -65,6 +156,14 @@
           <a href="#">VIP MEMBERSHIP</a>
           <a href="#">MATCHES</a>
       </div>
+      
+      <!-- Sparkling Live Alerts Toggle Button (Between MATCHES and Language) -->
+<button id="rcHeaderNotifyBtn" class="rc-sparkle-btn" title="Get Live Alerts">
+  <span class="rc-star">✨</span>
+  <span id="rcHeaderNotifyText">Live Alerts</span>
+  <span class="rc-bell">🔔</span>
+</button>
+
       <div class="nav-right-tinder">
           <div class="tinder-lang-wrapper">
               <button class="tinder-lang-btn">
@@ -535,6 +634,46 @@
 
   <!-- 3. MAIN SCRIPT (सब कुछ लोड होने के बाद आख़िर में) -->
   <script src="script.js"></script>
+
+
+<script>
+  (function () {
+    const btn = document.getElementById("rcHeaderNotifyBtn");
+    const txt = document.getElementById("rcHeaderNotifyText");
+    if (!btn || !("Notification" in window)) return;
+
+    function setActiveUI() {
+      btn.classList.add("rc-active");
+      txt.textContent = "Alerts ON";
+    }
+
+    if (Notification.permission === "granted") {
+      setActiveUI();
+    }
+
+    btn.addEventListener("click", async () => {
+      if (Notification.permission === "granted") {
+        alert("🔔 Live Alerts Already ON! You will receive a notification whenever someone comes online.");
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        if ("serviceWorker" in navigator) {
+          try {
+            await navigator.serviceWorker.register("./sw.js");
+            await navigator.serviceWorker.ready;
+          } catch (e) {}
+        }
+        setActiveUI();
+        alert("✅ Live Alerts They have been turned on.!");
+      } else {
+        alert("Please select Allow in your browser to enable notifications।");
+      }
+    });
+  })();
+</script>
+
 
 </body>
 </html>
