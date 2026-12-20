@@ -13692,59 +13692,53 @@ updateNotifyStatusUI();
 
 
 <script>
-  (function () {
-    const bellBtn = document.getElementById("rcDashBellBtn");
-    const banner = document.getElementById("rcGoogleBanner");
-    const allowBtn = document.getElementById("rcPushAllow");
-    const laterBtn = document.getElementById("rcPushLater");
+ (function () {
+  const bellBtn = document.getElementById("rcDashBellBtn");
+  const banner = document.getElementById("rcGoogleBanner");
+  const allowBtn = document.getElementById("rcPushAllow");
+  const laterBtn = document.getElementById("rcPushLater");
 
-    if (!("Notification" in window) || !bellBtn || !banner) return;
+  if (!("Notification" in window) || !bellBtn || !banner) return;
 
-    function setBellActive() {
-      bellBtn.classList.add("rc-bell-on");
-      bellBtn.title = "Live Alerts ON";
-      banner.style.display = "none";
-    }
+  function setBellActive() {
+    bellBtn.classList.add("rc-bell-on");
+    bellBtn.title = "Live Alerts ON";
+    banner.style.display = "none";
+  }
 
-    async function enableAlerts() {
-      const permission = await Notification.requestPermission();
-      if (permission === "granted") {
-        if ("serviceWorker" in navigator) {
-          try {
-            await navigator.serviceWorker.register("./sw.js");
-            await navigator.serviceWorker.ready;
-          } catch (e) {}
-        }
-        setBellActive();
-        alert("✅ Live Alerts are now ON! You will be notified when someone comes online.");
-      } else {
-        banner.style.display = "none";
+  async function enableAlerts() {
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      if ("serviceWorker" in navigator) {
+        try {
+          await navigator.serviceWorker.register("./sw.js");
+          await navigator.serviceWorker.ready;
+        } catch (e) {}
       }
-    }
-
-    if (Notification.permission === "granted") {
       setBellActive();
-    } else if (
-      Notification.permission === "default" &&
-      localStorage.getItem("rc_dash_banner_later") !== "true"
-    ) {
-      setTimeout(() => {
-        banner.style.display = "flex";
-      }, 2000);
-    }
-
-    allowBtn.addEventListener("click", enableAlerts);
-    laterBtn.addEventListener("click", () => {
-      localStorage.setItem("rc_dash_banner_later", "true");
+    } else {
       banner.style.display = "none";
-    });
-    bellBtn.addEventListener("click", () => {
-  banner.style.display = banner.style.display === "none" ? "flex" : "none";
-});
-if (Notification.permission !== "granted" && localStorage.getItem("rc_dash_banner_later") !== "true") {
-  banner.style.display = "flex";
-}
-  })();
+    }
+  }
+
+  // अगर पहले से ON है तो घंटी हरी दिखेगी और पॉपअप अपने-आप नहीं खुलेगा
+  if (Notification.permission === "granted") {
+    setBellActive();
+  } else {
+    // अगर ON नहीं है (नया यूज़र या दूसरा ब्राउज़र), तो खुलते ही अपने-आप पॉपअप दिखेगा
+    banner.style.display = "flex";
+  }
+
+  allowBtn.addEventListener("click", enableAlerts);
+
+  laterBtn.addEventListener("click", () => {
+    banner.style.display = "none";
+  });
+
+  bellBtn.addEventListener("click", () => {
+    banner.style.display = banner.style.display === "none" ? "flex" : "none";
+  });
+})();
 </script>
 
 <script src="/Extra code check /billing razorpay.js"></script>
