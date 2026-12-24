@@ -146,6 +146,53 @@ body.login-open .custom-couple-footer .solid-card.active-card {
     border-radius: 9999px !important;
 }
 
+/* ===== MOBILE RESPONSIVE FIX (सिर्फ़ मोबाइल स्क्रीन के लिए) ===== */
+@media (max-width: 768px) {
+
+    /* 1. पूरी वेबसाइट को दाएँ-बाएँ हिलने और कटने से रोकना */
+    html, body, #landingApp {
+        overflow-x: hidden !important;
+        max-width: 100vw !important;
+    }
+
+    /* 2. फुटर (Footer) के चारों कॉलम को मोबाइल पर 1 या 2 कॉलम में साफ़ सजाना */
+    .site-footer .footer-container {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 24px !important;
+        padding: 24px 16px !important;
+    }
+
+    .site-footer .brand-col {
+        grid-column: 1 / -1 !important; /* Redchilli वाला हिस्सा ऊपर पूरा चौड़ा रहे */
+    }
+
+    .site-footer h4,
+    .site-footer li,
+    .site-footer a,
+    .site-footer p {
+        word-break: break-word !important;
+        white-space: normal !important;
+        font-size: 13px !important;
+    }
+
+    /* 3. नीचे वाले तीनों कार्ड्स (पीला/हरा/नीला) को स्क्रीन के अंदर संतुलित रखना */
+    .custom-couple-footer .cards-layout-wrapper,
+    .custom-couple-footer .couple-grid-wrapper {
+        max-width: 100% !important;
+        overflow: hidden !important;
+        padding: 12px !important;
+    }
+
+    /* 4. कोलाज वाली फ़ोटो कार्ड्स को दाएँ कटने से रोकना */
+    .collage-section,
+    .collage-container {
+        max-width: 100% !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
+}
+
 </style>
 
 
