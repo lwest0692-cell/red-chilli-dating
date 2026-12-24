@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pro AI Body Breaker & Auto-Morph Wallpaper</title>
+  <title>Pro AI Body Breaker & Real Morph Studio</title>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
   <style>
     * {
@@ -20,27 +20,29 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 8px;
+      padding: 10px;
     }
 
     h1 {
-      font-size: 1.05rem;
-      margin-bottom: 8px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 12px;
       text-align: center;
       color: #ff9d42;
+      letter-spacing: 0.4px;
     }
 
     .controls {
       background: #14141c;
-      padding: 10px;
-      border-radius: 12px;
+      padding: 14px;
+      border-radius: 14px;
       width: 100%;
-      max-width: 500px;
+      max-width: 1050px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 10px;
-      border: 1px solid #262636;
+      gap: 12px;
+      margin-bottom: 12px;
+      border: 1.5px solid #2a2a3d;
     }
 
     .full-width {
@@ -48,65 +50,67 @@
     }
 
     label {
-      font-size: 0.72rem;
-      color: #a8a8c0;
+      font-size: 0.90rem;
+      font-weight: 700;
+      color: #e0e0f0;
       display: block;
-      margin-bottom: 3px;
+      margin-bottom: 5px;
     }
 
     select, input[type="range"], input[type="file"], button {
       width: 100%;
-      padding: 7px;
-      border-radius: 8px;
-      border: 1px solid #2e2e42;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #33334a;
       background: #1e1e2b;
       color: #fff;
-      font-size: 0.80rem;
+      font-size: 0.94rem;
+      font-weight: 600;
       outline: none;
     }
 
     button {
       background: linear-gradient(135deg, #ff6b35, #ff9d42);
       border: none;
-      font-weight: 700;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 13px;
       cursor: pointer;
+      letter-spacing: 0.3px;
     }
 
     button.secondary {
       background: #2b2b3d;
+      border: 1.5px solid #41415c;
     }
 
-    /* ऑटो-चेंज टॉगल स्टाइल */
     .toggle-row {
       grid-column: span 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
       background: #1e1e2b;
-      border: 1px solid #2e2e42;
-      padding: 8px 10px;
-      border-radius: 8px;
+      border: 1.5px solid #33334a;
+      padding: 10px 14px;
+      border-radius: 10px;
     }
 
     .toggle-label {
-      font-size: 0.78rem;
-      color: #e2e2f0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #ffffff;
       margin: 0;
     }
 
     .switch {
       position: relative;
       display: inline-block;
-      width: 44px;
-      height: 24px;
+      width: 50px;
+      height: 26px;
       flex-shrink: 0;
     }
 
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+    .switch input { opacity: 0; width: 0; height: 0; }
 
     .slider {
       position: absolute;
@@ -114,14 +118,14 @@
       top: 0; left: 0; right: 0; bottom: 0;
       background-color: #3a3a4f;
       transition: 0.3s;
-      border-radius: 24px;
+      border-radius: 26px;
     }
 
     .slider:before {
       position: absolute;
       content: "";
-      height: 18px;
-      width: 18px;
+      height: 20px;
+      width: 20px;
       left: 3px;
       bottom: 3px;
       background-color: white;
@@ -129,24 +133,18 @@
       border-radius: 50%;
     }
 
-    input:checked + .slider {
-      background: linear-gradient(135deg, #ff6b35, #ff9d42);
-    }
-
-    input:checked + .slider:before {
-      transform: translateX(20px);
-    }
+    input:checked + .slider { background: linear-gradient(135deg, #ff6b35, #ff9d42); }
+    input:checked + .slider:before { transform: translateX(24px); }
 
     .canvas-wrap {
       position: relative;
       width: 100%;
-      max-width: 500px;
-      min-height: 70vh;
-      aspect-ratio: 9 / 17;
+      max-width: 1050px;
+      height: 82vh;
       background: #000000;
       border-radius: 14px;
       overflow: hidden;
-      border: 1.5px solid #262636;
+      border: 1.5px solid #2a2a3d;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -162,23 +160,25 @@
 
     .status {
       position: absolute;
-      bottom: 14px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(20,20,30,0.92);
-      padding: 6px 14px;
+      background: rgba(20,20,30,0.94);
+      padding: 8px 18px;
       border-radius: 20px;
-      font-size: 0.74rem;
+      font-size: 0.88rem;
+      font-weight: 700;
       color: #ffbe76;
-      border: 1px solid #ff9d42;
+      border: 1.5px solid #ff9d42;
       pointer-events: none;
       display: none;
     }
 
     .hint {
       position: absolute;
-      color: #77778c;
-      font-size: 0.88rem;
+      color: #8888a0;
+      font-size: 1.05rem;
+      font-weight: 600;
       text-align: center;
       padding: 20px;
       pointer-events: none;
@@ -186,85 +186,125 @@
 
     .fullscreen-btn {
       position: absolute;
-      top: 10px;
-      right: 10px;
+      top: 12px;
+      right: 12px;
       width: auto;
-      padding: 6px 10px;
-      font-size: 0.72rem;
-      background: rgba(0,0,0,0.75);
-      border: 1px solid rgba(255,255,255,0.25);
-      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: rgba(0,0,0,0.8);
+      border: 1.5px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
     }
   </style>
 </head>
 <body>
 
-  <h1>🖤 AI बॉडी ब्रेकर + ऑटो-रिपीट मॉर्फ</h1>
+  <h1>🖤 AI BODY BREAKER & REAL MORPH STUDIO</h1>
 
   <div class="controls">
     <div class="full-width">
-      <label>1. अपनी फोटो अपलोड करें (100% HD + प्योर ब्लैक)</label>
+      <label>1. Upload Photo (Full HD + Auto Fit Inside Frame)</label>
       <input type="file" id="imageInput" accept="image/*" />
     </div>
 
     <div>
-      <label>2. मटेरियल / VFX स्टाइल</label>
+      <label>2. Material / VFX Style (All 14 Distinct Shapes)</label>
       <select id="materialSelect">
-        <option value="bricks">ईंटें (Bricks)</option>
-        <option value="white_dots">सफ़ेद चमकते डॉट्स (White Dots)</option>
-        <option value="dust">धूल / फव्वारा (Color Dust)</option>
-        <option value="stone">पत्थर (Stones)</option>
-        <option value="glass">शीशा (Glass Shards)</option>
-        <option value="flowers">फूल / पंखुड़ियाँ (Flowers)</option>
-        <option value="crystals">हीरे / क्रिस्टल (Crystals)</option>
-        <option value="snow">बर्फ के कण (Snowflakes)</option>
-        <option value="sparks">चिंगारी / ग्लो (Sparks)</option>
-        <option value="feathers">तितली / पंख (Butterflies)</option>
-        <option value="stars">चमकते तारे (Stars)</option>
-        <option value="bubbles">रंगीन बुलबुले (Bubbles)</option>
-        <option value="gold">सोने के कण (Gold Flakes)</option>
-        <option value="rings">चमकते रिंग्स (Neon Rings)</option>
+        <option value="bricks">Bricks (ईंटें)</option>
+        <option value="white_dots">White Dots (सफ़ेद डॉट्स)</option>
+        <option value="dust">Color Dust (रंगीन धूल)</option>
+        <option value="stone">Stones (पत्थर)</option>
+        <option value="glass">Glass Shards (शीशा)</option>
+        <option value="flowers">Flowers (फूल पंखुड़ी)</option>
+        <option value="crystals">Crystals (हीरे / क्रिस्टल)</option>
+        <option value="snow">Snowflakes (बर्फ कण)</option>
+        <option value="sparks">Sparks (चिंगारी)</option>
+        <option value="feathers">Butterflies (तितली / पंख)</option>
+        <option value="stars">Stars (चमकते तारे)</option>
+        <option value="bubbles">Bubbles (बुलबुले)</option>
+        <option value="gold">Gold Flakes (सोने के कण)</option>
+        <option value="rings">Neon Rings (रिंग्स)</option>
       </select>
     </div>
 
     <div>
-      <label>3. टूटने की दिशा</label>
+      <label>3. Break Direction</label>
       <select id="directionSelect">
-        <option value="bl">नीचे-बाएँ कोना</option>
-        <option value="br">नीचे-दाएँ कोना</option>
-        <option value="tl">ऊपर-बाएँ कोना</option>
-        <option value="tr">ऊपर-दाएँ कोना</option>
-        <option value="top">ऊपर से नीचे</option>
-        <option value="bottom">नीचे से ऊपर</option>
-        <option value="left">बाएँ से दाएँ</option>
-        <option value="right">दाएँ से बाएँ</option>
+        <option value="bl">Bottom-Left Corner</option>
+        <option value="br">Bottom-Right Corner</option>
+        <option value="tl">Top-Left Corner</option>
+        <option value="tr">Top-Right Corner</option>
+        <option value="top">Top to Bottom</option>
+        <option value="bottom">Bottom to Top</option>
+        <option value="left">Left to Right</option>
+        <option value="right">Right to Left</option>
       </select>
     </div>
 
     <div class="full-width">
-      <label>4. टूटने के बाद क्या बनेगा? (16 Morph Designs)</label>
+      <label>4. Select Morph Design (हिंदी + English)</label>
       <select id="morphSelect">
-        <option value="lotus">🌸 कमल का फूल (Lotus)</option>
-        <option value="rose">🌹 गुलाब का फूल (Rose)</option>
-        <option value="daisy">🌼 8-पंखुड़ी फूल (Star Flower)</option>
-        <option value="sunflower">🌻 सूरजमुखी (Sunflower Spiral)</option>
-        <option value="heart">❤️ दिल का आकार (Heart)</option>
-        <option value="double_heart">💖 डबल दिल (Double Heart)</option>
-        <option value="mandala">💠 मंडला रंगोली (Mandala)</option>
-        <option value="royal_mandala">🏵️ रॉयल मंडला (Royal Mandala)</option>
-        <option value="galaxy">🌌 गैलेक्सी भंवर (Galaxy Swirl)</option>
-        <option value="infinity">♾️ इन्फिनिटी लूप (Infinity)</option>
-        <option value="butterfly">🦋 तितली (Butterfly)</option>
-        <option value="spiral_star">⭐ 5-कोना सितारा (Star)</option>
-        <option value="crown">👑 ताज (Crown)</option>
-        <option value="atom">⚛️ एटम रिंग्स (Atomic Rings)</option>
-        <option value="dna">🧬 डीएनए लहर (DNA Helix)</option>
-        <option value="none">💨 धीरे-धीरे हवा में गायब (Fade Out)</option>
+        <optgroup label="🦋 Designer Butterflies (11 उड़ने वाली तितलियाँ)">
+          <option value="butterfly">🦋 क्लासिक तितली (Classic Butterfly)</option>
+          <option value="butterfly_monarch">🧡 मोनार्क तितली (Monarch Pattern)</option>
+          <option value="butterfly_swallowtail">✨ स्वालोटेल तितली (Swallowtail Wings)</option>
+          <option value="butterfly_twin">💕 जुड़वा तितलियाँ (Twin Butterflies)</option>
+          <option value="butterfly_heart">💖 हार्ट-विंग तितली (Heart-Wing Butterfly)</option>
+          <option value="butterfly_lotus">🌸 लोटस-विंग तितली (Lotus-Wing Butterfly)</option>
+          <option value="butterfly_triple">🦋🦋🦋 तीन तितलियाँ (Triple Flock)</option>
+          <option value="butterfly_royal">👑 रॉयल तितली (Royal Crown Butterfly)</option>
+          <option value="butterfly_star">⭐ स्टार-विंग तितली (Star-Wing Butterfly)</option>
+          <option value="butterfly_ring">🌀 रिंग तितली (Spiral Ring Butterfly)</option>
+          <option value="butterfly_peacock">🦚 मयूर तितली (Peacock-Eye Butterfly)</option>
+        </optgroup>
+
+        <optgroup label="❤️ Romantic Hearts (दिल के डिज़ाइन)">
+          <option value="heart_arrow">💘 तीर लगा दिल (Heart with Arrow)</option>
+          <option value="heart_big_small">💕 बड़ा दिल + छोटा दिल (Big & Small Heart)</option>
+          <option value="double_heart">💖 डबल दिल (Double Heart)</option>
+          <option value="heart_wings">🪽 पंखों वाला दिल (Winged Heart)</option>
+          <option value="heart_pulse">💓 धड़कन दिल (Heartbeat Pulse)</option>
+          <option value="heart">❤️ असली दिल (Classic Heart)</option>
+        </optgroup>
+
+        <optgroup label="🌸 Original Flowers + Stem & Leaves (असली फूल)">
+          <option value="rose">🌹 गुलाब का फूल (Rose + Stem & Leaves)</option>
+          <option value="lotus">🌸 कमल का फूल (Lotus + Stem & Leaves)</option>
+          <option value="sunflower">🌻 सूरजमुखी (Sunflower + Stem & Leaves)</option>
+          <option value="hibiscus">🌺 गुड़हल (Hibiscus + Stem & Leaves)</option>
+          <option value="daisy">🌼 स्टार डेज़ी (Daisy + Stem & Leaves)</option>
+          <option value="cherry_blossom">🌸 चेरी ब्लॉसम (Sakura + Stem)</option>
+        </optgroup>
+
+        <optgroup label="💠 Original Mandalas (6 अलग-अलग मंडला)">
+          <option value="royal_mandala">🏵️ रॉयल मंडला (Royal Mandala)</option>
+          <option value="lotus_mandala">🪷 लोटस मंडला (Lotus Mandala)</option>
+          <option value="sun_mandala">☀️ सूर्य मंडला (Sunburst Mandala)</option>
+          <option value="chakra_mandala">☸️ चक्र मंडला (Chakra Wheel)</option>
+          <option value="rangoli_8">✨ 8-कोना रंगोली (Rangoli Star)</option>
+          <option value="peacock_mandala">🦚 मयूर मंडला (Peacock Mandala)</option>
+        </optgroup>
+
+        <optgroup label="✨ Other Shapes (अन्य आकार)">
+          <option value="infinity">♾️ असली इन्फिनिटी (Smooth Infinity ∞)</option>
+          <option value="spiral_star">⭐ 5-कोना सितारा (Star)</option>
+          <option value="crown">👑 ताज (Royal Crown)</option>
+          <option value="none">💨 हवा में गायब (Fade Out)</option>
+        </optgroup>
       </select>
     </div>
 
     <div class="toggle-row">
-      <span class="toggle-label">🔄 ऑटो-नेक्स्ट डिज़ाइन (सभी एक-एक करके चलें)</span>
+      <span class="toggle-label">🧼 AI Background Cutout (OFF = No Black Patches)</span>
+      <label class="switch">
+        <input type="checkbox" id="aiBgToggle" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <span class="toggle-label">🔄 Auto-Next Design (Continuous Cycle)</span>
       <label class="switch">
         <input type="checkbox" id="autoCycleToggle" />
         <span class="slider"></span>
@@ -272,24 +312,24 @@
     </div>
 
     <div>
-      <label>5. स्पार्क घनत्व / बारीकी: <span id="densityVal">उच्च</span></label>
+      <label>5. Particle Density: <span id="densityVal">High</span></label>
       <input type="range" id="densityRange" min="1" max="4" step="1" value="3" />
     </div>
 
     <div>
-      <label>6. स्लो-मोशन स्पीड: <span id="speedVal">0.5</span>x</label>
+      <label>6. Slow-Motion Speed: <span id="speedVal">0.5</span>x</label>
       <input type="range" id="speedRange" min="0.2" max="1.8" step="0.1" value="0.5" />
     </div>
 
-    <button id="startBtn">▶ फिर से चलाएँ</button>
-    <button id="pauseBtn" class="secondary">⏸ रोकें / चलाएँ</button>
+    <button id="startBtn">▶ PLAY AGAIN</button>
+    <button id="pauseBtn" class="secondary">⏸ PAUSE / RESUME</button>
   </div>
 
   <div class="canvas-wrap" id="canvasWrap">
-    <div class="hint" id="hintText">फोटो अपलोड करें<br/>अब सभी 16 डिज़ाइन लगातार रिपीट होंगे!</div>
+    <div class="hint" id="hintText">Upload a Photo to Start<br/>All 14 VFX Shapes • 11 Flying Butterflies • 6 Mandalas • Smooth Infinity</div>
     <canvas id="canvas"></canvas>
-    <div class="status" id="statusBadge">AI बॉडी अलग कर रहा है...</div>
-    <button class="fullscreen-btn" id="fsBtn">⛶ फुलस्क्रीन</button>
+    <div class="status" id="statusBadge">Processing Photo...</div>
+    <button class="fullscreen-btn" id="fsBtn">⛶ FULLSCREEN</button>
   </div>
 
   <script>
@@ -299,6 +339,7 @@
     const materialSelect = document.getElementById('materialSelect');
     const directionSelect = document.getElementById('directionSelect');
     const morphSelect = document.getElementById('morphSelect');
+    const aiBgToggle = document.getElementById('aiBgToggle');
     const autoCycleToggle = document.getElementById('autoCycleToggle');
     const densityRange = document.getElementById('densityRange');
     const densityVal = document.getElementById('densityVal');
@@ -311,8 +352,8 @@
     const fsBtn = document.getElementById('fsBtn');
     const canvasWrap = document.getElementById('canvasWrap');
 
-    canvas.width = 540;
-    canvas.height = 960;
+    canvas.width = 900;
+    canvas.height = 1200;
 
     const rawCanvas = document.createElement('canvas');
     rawCanvas.width = canvas.width;
@@ -329,19 +370,27 @@
     liveBodyCanvas.height = canvas.height;
     const liveBodyCtx = liveBodyCanvas.getContext('2d');
 
+    const stencilCanvas = document.createElement('canvas');
+    stencilCanvas.width = canvas.width;
+    stencilCanvas.height = canvas.height;
+    const stencilCtx = stencilCanvas.getContext('2d', { willReadFrequently: true });
+
     let img = null;
     let cutoutDataCache = null;
     let cells = [];
     let activeParticles = [];
+    let stencilPoints = [];
     let wave = 0;
-    let maxWave = 1400;
+    let maxWave = 1600;
     let origin = { x: canvas.width / 2, y: 0 };
     let isPaused = false;
     let animationId = null;
     let morphHoldFrames = 0;
+    let flyAwayFrames = 0;
+    let isFlyingAway = false;
     let isRestarting = false;
 
-    const densityLabels = { 1: 'कम', 2: 'मध्यम', 3: 'उच्च', 4: 'बहुत बारीक' };
+    const densityLabels = { 1: 'Low', 2: 'Medium', 3: 'High', 4: 'Ultra Fine' };
 
     let segmenter = null;
     if (window.SelfieSegmentation) {
@@ -351,7 +400,10 @@
       segmenter.setOptions({ modelSelection: 1 });
       segmenter.onResults((results) => {
         hdCutoutCtx.clearRect(0, 0, canvas.width, canvas.height);
+        hdCutoutCtx.save();
+        hdCutoutCtx.filter = 'blur(2px)';
         hdCutoutCtx.drawImage(results.segmentationMask, 0, 0, canvas.width, canvas.height);
+        hdCutoutCtx.restore();
         hdCutoutCtx.globalCompositeOperation = 'source-in';
         hdCutoutCtx.drawImage(rawCanvas, 0, 0, canvas.width, canvas.height);
         hdCutoutCtx.globalCompositeOperation = 'source-over';
@@ -362,41 +414,32 @@
       });
     }
 
-    speedRange.addEventListener('input', () => speedVal.textContent = speedRange.value);
+    speedRange.addEventListener('input', () => {
+      speedVal.textContent = speedRange.value;
+    });
     densityRange.addEventListener('input', () => {
       densityVal.textContent = densityLabels[densityRange.value];
       if (img && cutoutDataCache) resetAnimation();
     });
 
-    imageInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const newImg = new Image();
-        newImg.onload = async () => {
-          img = newImg;
-          hintText.style.display = 'none';
-          prepareRawImage();
+    async function processCurrentImage() {
+      if (!img) return;
+      prepareRawImage();
 
-          if (segmenter) {
-            statusBadge.textContent = 'AI HD बॉडी अलग कर रहा है...';
-            statusBadge.style.display = 'block';
-            try {
-              await segmenter.send({ image: rawCanvas });
-            } catch (err) {
-              fallbackCutout();
-            }
-          } else {
-            fallbackCutout();
-          }
-        };
-        newImg.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
+      if (aiBgToggle.checked && segmenter) {
+        statusBadge.textContent = 'AI Separating Body...';
+        statusBadge.style.display = 'block';
+        try {
+          await segmenter.send({ image: rawCanvas });
+        } catch (err) {
+          useCleanPhoto();
+        }
+      } else {
+        useCleanPhoto();
+      }
+    }
 
-    function fallbackCutout() {
+    function useCleanPhoto() {
       statusBadge.style.display = 'none';
       hdCutoutCtx.clearRect(0, 0, canvas.width, canvas.height);
       hdCutoutCtx.drawImage(rawCanvas, 0, 0);
@@ -404,6 +447,23 @@
       resetAnimation();
     }
 
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const newImg = new Image();
+        newImg.onload = () => {
+          img = newImg;
+          hintText.style.display = 'none';
+          processCurrentImage();
+        };
+        newImg.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    aiBgToggle.addEventListener('change', () => processCurrentImage());
     materialSelect.addEventListener('change', () => img && cutoutDataCache && resetAnimation());
     directionSelect.addEventListener('change', () => img && cutoutDataCache && resetAnimation());
     morphSelect.addEventListener('change', () => img && cutoutDataCache && resetAnimation());
@@ -417,7 +477,10 @@
 
     function prepareRawImage() {
       rawCtx.clearRect(0, 0, canvas.width, canvas.height);
-      const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+      const pad = 12;
+      const maxW = canvas.width - pad * 2;
+      const maxH = canvas.height - pad * 2;
+      const scale = Math.min(maxW / img.width, maxH / img.height);
       const w = img.width * scale;
       const h = img.height * scale;
       const x = (canvas.width - w) / 2;
@@ -440,99 +503,522 @@
       }
     }
 
-    function getMorphTarget(index, total, type) {
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const t = (index / Math.max(1, total)) * Math.PI * 2;
-      const layer = (index % 5) / 5;
+    function drawStemAndLeaves(c, R) {
+      c.save();
+      c.lineWidth = 8;
+      c.beginPath();
+      c.moveTo(0, R * 0.15);
+      c.bezierCurveTo(-20, R * 0.75, 24, R * 1.15, -8, R * 1.72);
+      c.stroke();
 
-      if (type === 'lotus') {
-        const k = 6;
-        const r = 175 * Math.abs(Math.cos(k * t / 2)) * (0.45 + 0.55 * layer) + 25;
-        return { x: cx + r * Math.cos(t), y: cy + r * Math.sin(t) };
-      } else if (type === 'rose') {
-        const r = 165 * Math.cos(5 * t) * (0.5 + 0.5 * layer) + 30 * Math.sin(t * 10);
-        return { x: cx + r * Math.cos(t), y: cy + r * Math.sin(t) };
-      } else if (type === 'daisy') {
-        const k = 8;
-        const r = (130 + 65 * Math.sin(k * t)) * (0.4 + 0.6 * layer);
-        return { x: cx + r * Math.cos(t), y: cy + r * Math.sin(t) };
-      } else if (type === 'sunflower') {
-        const goldenAngle = index * 2.3999632;
-        const r = 10 * Math.sqrt(index * (2800 / Math.max(1, total)));
-        return { x: cx + Math.min(220, r) * Math.cos(goldenAngle), y: cy + Math.min(220, r) * Math.sin(goldenAngle) };
-      } else if (type === 'heart') {
-        const s = 11 * (0.65 + 0.35 * layer);
-        const hx = 16 * Math.pow(Math.sin(t), 3);
-        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-        return { x: cx + hx * s, y: cy + hy * s };
-      } else if (type === 'double_heart') {
-        const isInner = index % 2 === 0;
-        const s = isInner ? 6.5 : 12.2;
-        const offsetY = isInner ? 18 : -10;
-        const hx = 16 * Math.pow(Math.sin(t), 3);
-        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-        return { x: cx + hx * s, y: cy + hy * s + offsetY };
-      } else if (type === 'mandala') {
-        const ring = index % 4;
-        const r = 55 + ring * 52 + 16 * Math.sin(t * (ring + 3) * 2);
-        return { x: cx + r * Math.cos(t * 3), y: cy + r * Math.sin(t * 3) };
-      } else if (type === 'royal_mandala') {
-        const ring = index % 6;
-        const r = 35 + ring * 34 + 22 * Math.cos(t * (ring * 2 + 4));
-        return { x: cx + r * Math.cos(t), y: cy + r * Math.sin(t) };
-      } else if (type === 'galaxy') {
-        const arm = index % 3;
-        const p = index / Math.max(1, total);
-        const r = 20 + p * 210;
-        const a = p * Math.PI * 6 + (arm * Math.PI * 2) / 3;
-        return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
-      } else if (type === 'infinity') {
-        const scale = 195 * (0.75 + 0.25 * layer);
-        const denom = 1 + Math.sin(t) * Math.sin(t);
-        const ix = (scale * Math.cos(t)) / denom;
-        const iy = (scale * Math.sin(t) * Math.cos(t)) / denom;
-        return { x: cx + ix, y: cy + iy };
-      } else if (type === 'butterfly') {
-        const bt = t * 6;
-        const br = Math.exp(Math.cos(bt)) - 2 * Math.cos(4 * bt) - Math.pow(Math.sin(bt / 12), 5);
-        const scale = 60 * (0.7 + 0.3 * layer);
-        return { x: cx + Math.sin(bt) * br * scale, y: cy - Math.cos(bt) * br * scale };
-      } else if (type === 'spiral_star') {
-        const r = (120 + 75 * Math.cos(5 * t)) * (0.45 + 0.55 * layer);
-        return { x: cx + r * Math.cos(t - Math.PI / 2), y: cy + r * Math.sin(t - Math.PI / 2) };
-      } else if (type === 'crown') {
-        const p = (index / Math.max(1, total));
-        const xOff = (p - 0.5) * 340;
-        let yOff = 75;
-        if (index % 3 === 0) {
-          yOff = 75 - Math.abs(Math.cos(p * Math.PI * 5)) * 165;
-        } else if (index % 3 === 1) {
-          yOff = 75 - (layer * 60);
+      c.save();
+      c.translate(4, R * 0.92);
+      c.rotate(0.68);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(R * 0.42, -R * 0.18, R * 0.78, 0);
+      c.quadraticCurveTo(R * 0.42, R * 0.18, 0, 0);
+      c.lineWidth = 6;
+      c.stroke();
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(R * 0.68, 0);
+      c.lineWidth = 3;
+      c.stroke();
+      c.restore();
+
+      c.save();
+      c.translate(-6, R * 1.24);
+      c.rotate(-0.74);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(-R * 0.38, -R * 0.16, -R * 0.7, 0);
+      c.quadraticCurveTo(-R * 0.38, R * 0.16, 0, 0);
+      c.lineWidth = 6;
+      c.stroke();
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(-R * 0.6, 0);
+      c.lineWidth = 3;
+      c.stroke();
+      c.restore();
+      c.restore();
+    }
+
+    function drawHeartShape(c, x, y, size, lineWidth = 10) {
+      c.save();
+      c.translate(x, y);
+      c.beginPath();
+      c.moveTo(0, size * 0.55);
+      c.bezierCurveTo(-size * 0.95, size * 0.1, -size * 0.95, -size * 0.85, 0, -size * 0.35);
+      c.bezierCurveTo(size * 0.95, -size * 0.85, size * 0.95, size * 0.1, 0, size * 0.55);
+      c.lineWidth = lineWidth;
+      c.stroke();
+      c.restore();
+    }
+
+    function drawButterflyBase(c, R, variant = 'classic', xOff = 0, yOff = 0, scale = 1, rot = 0) {
+      c.save();
+      c.translate(xOff, yOff);
+      c.rotate(rot);
+      c.scale(scale, scale);
+
+      for (let side of [-1, 1]) {
+        c.save();
+        c.scale(side, 1);
+        c.lineWidth = 7;
+
+        if (variant === 'swallowtail') {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.bezierCurveTo(R * 0.85, -R * 0.95, R * 1.25, -R * 0.2, 0, R * 0.12);
+          c.bezierCurveTo(R * 0.9, R * 0.2, R * 0.72, R * 0.75, R * 0.42, R * 1.05);
+          c.quadraticCurveTo(R * 0.28, R * 0.65, 0, R * 0.38);
+          c.stroke();
+        } else if (variant === 'monarch') {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.bezierCurveTo(R * 0.95, -R * 0.9, R * 1.15, -R * 0.1, 0, R * 0.1);
+          c.bezierCurveTo(R * 0.85, R * 0.18, R * 0.65, R * 0.85, 0, R * 0.35);
+          c.stroke();
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(0, -R * 0.05); c.lineTo(R * 0.72, -R * 0.35);
+          c.moveTo(0, 0); c.lineTo(R * 0.8, -R * 0.08);
+          c.moveTo(0, R * 0.1); c.lineTo(R * 0.5, R * 0.42);
+          c.stroke();
+        } else if (variant === 'heart') {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.bezierCurveTo(R * 0.55, -R * 0.95, R * 1.2, -R * 0.25, R * 0.2, R * 0.1);
+          c.bezierCurveTo(R * 0.85, R * 0.15, R * 0.6, R * 0.85, 0, R * 0.35);
+          c.stroke();
+        } else if (variant === 'lotus') {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(R * 0.9, -R * 0.95, R * 1.05, -R * 0.2);
+          c.quadraticCurveTo(R * 0.65, R * 0.15, 0, R * 0.12);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(0, R * 0.1);
+          c.quadraticCurveTo(R * 0.75, R * 0.2, R * 0.55, R * 0.72);
+          c.quadraticCurveTo(R * 0.2, R * 0.6, 0, R * 0.35);
+          c.stroke();
+        } else if (variant === 'royal') {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.bezierCurveTo(R * 1.05, -R * 1.05, R * 1.25, -R * 0.05, 0, R * 0.14);
+          c.bezierCurveTo(R * 0.95, R * 0.2, R * 0.72, R * 0.9, 0, R * 0.38);
+          c.stroke();
+          c.lineWidth = 4;
+          c.beginPath();
+          c.arc(R * 0.55, -R * 0.3, R * 0.14, 0, Math.PI * 2);
+          c.stroke();
+        } else if (variant === 'peacock') {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.bezierCurveTo(R * 0.95, -R * 0.95, R * 1.2, -R * 0.1, 0, R * 0.12);
+          c.bezierCurveTo(R * 0.85, R * 0.2, R * 0.68, R * 0.85, 0, R * 0.35);
+          c.stroke();
+          c.beginPath();
+          c.arc(R * 0.56, -R * 0.28, R * 0.16, 0, Math.PI * 2);
+          c.stroke();
+          c.beginPath();
+          c.arc(R * 0.56, -R * 0.28, R * 0.07, 0, Math.PI * 2);
+          c.fill();
+          c.beginPath();
+          c.arc(R * 0.4, R * 0.38, R * 0.1, 0, Math.PI * 2);
+          c.stroke();
+        } else {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.bezierCurveTo(R * 0.9, -R * 0.9, R * 1.1, -R * 0.1, 0, R * 0.1);
+          c.bezierCurveTo(R * 0.85, R * 0.15, R * 0.65, R * 0.9, 0, R * 0.35);
+          c.stroke();
         }
-        return { x: cx + xOff, y: cy + yOff };
-      } else if (type === 'atom') {
-        const orbit = index % 3;
-        const ang = (orbit * Math.PI) / 3;
-        const rx = 190 * Math.cos(t);
-        const ry = 65 * Math.sin(t);
-        const xRot = rx * Math.cos(ang) - ry * Math.sin(ang);
-        const yRot = rx * Math.sin(ang) + ry * Math.cos(ang);
-        return { x: cx + xRot, y: cy + yRot };
-      } else if (type === 'dna') {
-        const strand = index % 2 === 0 ? 1 : -1;
-        const p = (index / Math.max(1, total)) - 0.5;
-        const yOff = p * 540;
-        const xOff = Math.sin(p * Math.PI * 6) * 115 * strand;
-        return { x: cx + xOff, y: cy + yOff };
+
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(0, -R * 0.38);
+        c.quadraticCurveTo(R * 0.16, -R * 0.62, R * 0.28, -R * 0.68);
+        c.stroke();
+        c.restore();
       }
-      return null;
+      c.beginPath();
+      c.ellipse(0, 0, R * 0.06, R * 0.44, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    function buildVectorStencilPoints(type) {
+      stencilCtx.clearRect(0, 0, canvas.width, canvas.height);
+      if (type === 'none') return [];
+
+      const cx = canvas.width / 2;
+      const isFlowerWithStem = ['lotus', 'rose', 'sunflower', 'hibiscus', 'daisy', 'cherry_blossom'].includes(type);
+      const cy = isFlowerWithStem ? canvas.height * 0.36 : canvas.height / 2;
+      const R = isFlowerWithStem ? Math.min(canvas.width, canvas.height) * 0.24 : Math.min(canvas.width, canvas.height) * 0.36;
+
+      stencilCtx.save();
+      stencilCtx.translate(cx, cy);
+      stencilCtx.strokeStyle = '#ffffff';
+      stencilCtx.fillStyle = '#ffffff';
+      stencilCtx.lineCap = 'round';
+      stencilCtx.lineJoin = 'round';
+
+      if (type === 'butterfly') {
+        drawButterflyBase(stencilCtx, R, 'classic');
+      } else if (type === 'butterfly_monarch') {
+        drawButterflyBase(stencilCtx, R, 'monarch');
+      } else if (type === 'butterfly_swallowtail') {
+        drawButterflyBase(stencilCtx, R, 'swallowtail');
+      } else if (type === 'butterfly_heart') {
+        drawButterflyBase(stencilCtx, R, 'heart');
+      } else if (type === 'butterfly_lotus') {
+        drawButterflyBase(stencilCtx, R, 'lotus');
+      } else if (type === 'butterfly_twin') {
+        drawButterflyBase(stencilCtx, R, 'monarch', -R * 0.28, -R * 0.1, 0.78, -0.25);
+        drawButterflyBase(stencilCtx, R, 'classic', R * 0.48, R * 0.32, 0.52, 0.3);
+      } else if (type === 'butterfly_triple') {
+        drawButterflyBase(stencilCtx, R, 'monarch', 0, -R * 0.2, 0.78, 0);
+        drawButterflyBase(stencilCtx, R, 'classic', -R * 0.52, R * 0.36, 0.48, -0.35);
+        drawButterflyBase(stencilCtx, R, 'lotus', R * 0.52, R * 0.36, 0.48, 0.35);
+      } else if (type === 'butterfly_royal') {
+        drawButterflyBase(stencilCtx, R, 'royal', 0, R * 0.1, 0.94, 0);
+        // छोटा ताज ऊपर
+        stencilCtx.lineWidth = 7;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.24, -R * 0.58);
+        stencilCtx.lineTo(-R * 0.32, -R * 0.85);
+        stencilCtx.lineTo(-R * 0.1, -R * 0.7);
+        stencilCtx.lineTo(0, -R * 0.92);
+        stencilCtx.lineTo(R * 0.1, -R * 0.7);
+        stencilCtx.lineTo(R * 0.32, -R * 0.85);
+        stencilCtx.lineTo(R * 0.24, -R * 0.58);
+        stencilCtx.closePath();
+        stencilCtx.stroke();
+      } else if (type === 'butterfly_star') {
+        drawButterflyBase(stencilCtx, R, 'classic', 0, 0, 0.96, 0);
+        stencilCtx.lineWidth = 5;
+        for (let sx of [-R * 0.55, R * 0.55]) {
+          stencilCtx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? R * 0.18 : R * 0.08;
+            const a = (i * Math.PI) / 5 - Math.PI / 2;
+            const px = sx + Math.cos(a) * rad;
+            const py = -R * 0.26 + Math.sin(a) * rad;
+            if (i === 0) stencilCtx.moveTo(px, py);
+            else stencilCtx.lineTo(px, py);
+          }
+          stencilCtx.closePath();
+          stencilCtx.stroke();
+        }
+      } else if (type === 'butterfly_ring') {
+        drawButterflyBase(stencilCtx, R, 'swallowtail', 0, 0, 0.75, 0);
+        stencilCtx.lineWidth = 6;
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, 0, R * 0.98, 0, Math.PI * 2);
+        stencilCtx.stroke();
+      } else if (type === 'butterfly_peacock') {
+        drawButterflyBase(stencilCtx, R, 'peacock', 0, 0, 1.0, 0);
+      } else if (type === 'heart') {
+        drawHeartShape(stencilCtx, 0, 0, R, 12);
+      } else if (type === 'double_heart') {
+        drawHeartShape(stencilCtx, 0, 0, R, 10);
+        drawHeartShape(stencilCtx, 0, 22, R * 0.56, 8);
+      } else if (type === 'heart_arrow') {
+        drawHeartShape(stencilCtx, 0, 0, R * 0.92, 11);
+        stencilCtx.lineWidth = 10;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 1.15, R * 0.55);
+        stencilCtx.lineTo(R * 1.15, -R * 0.55);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(R * 1.15, -R * 0.55);
+        stencilCtx.lineTo(R * 0.85, -R * 0.58);
+        stencilCtx.lineTo(R * 1.0, -R * 0.3);
+        stencilCtx.closePath();
+        stencilCtx.fill();
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 1.0, R * 0.48);
+        stencilCtx.lineTo(-R * 1.25, R * 0.32);
+        stencilCtx.moveTo(-R * 1.0, R * 0.48);
+        stencilCtx.lineTo(-R * 1.02, R * 0.72);
+        stencilCtx.stroke();
+      } else if (type === 'heart_big_small') {
+        drawHeartShape(stencilCtx, -R * 0.25, 0, R * 0.85, 11);
+        drawHeartShape(stencilCtx, R * 0.62, -R * 0.35, R * 0.42, 9);
+      } else if (type === 'heart_pulse') {
+        drawHeartShape(stencilCtx, 0, 0, R * 0.95, 10);
+        stencilCtx.lineWidth = 8;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 1.05, 0);
+        stencilCtx.lineTo(-R * 0.45, 0);
+        stencilCtx.lineTo(-R * 0.25, -R * 0.4);
+        stencilCtx.lineTo(-R * 0.05, R * 0.38);
+        stencilCtx.lineTo(R * 0.18, -R * 0.2);
+        stencilCtx.lineTo(R * 0.35, 0);
+        stencilCtx.lineTo(R * 1.05, 0);
+        stencilCtx.stroke();
+      } else if (type === 'heart_wings') {
+        drawHeartShape(stencilCtx, 0, 0, R * 0.72, 10);
+        for (let side of [-1, 1]) {
+          stencilCtx.save();
+          stencilCtx.scale(side, 1);
+          stencilCtx.lineWidth = 8;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(R * 0.45, -R * 0.1);
+          stencilCtx.bezierCurveTo(R * 1.15, -R * 0.65, R * 1.35, -R * 0.05, R * 0.9, R * 0.15);
+          stencilCtx.bezierCurveTo(R * 1.1, R * 0.35, R * 0.75, R * 0.55, R * 0.42, R * 0.25);
+          stencilCtx.stroke();
+          stencilCtx.restore();
+        }
+      } else if (type === 'lotus') {
+        drawStemAndLeaves(stencilCtx, R);
+        const drawLayer = (petals, len, wid, offsetAngle) => {
+          for (let i = 0; i < petals; i++) {
+            stencilCtx.save();
+            stencilCtx.rotate((i * Math.PI * 2) / petals + offsetAngle);
+            stencilCtx.beginPath();
+            stencilCtx.moveTo(0, 0);
+            stencilCtx.quadraticCurveTo(wid, -len * 0.5, 0, -len);
+            stencilCtx.quadraticCurveTo(-wid, -len * 0.5, 0, 0);
+            stencilCtx.lineWidth = 6;
+            stencilCtx.stroke();
+            stencilCtx.restore();
+          }
+        };
+        drawLayer(8, R, R * 0.34, 0);
+        drawLayer(8, R * 0.72, R * 0.25, Math.PI / 8);
+        drawLayer(6, R * 0.42, R * 0.16, 0);
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, 0, R * 0.12, 0, Math.PI * 2);
+        stencilCtx.fill();
+      } else if (type === 'rose') {
+        drawStemAndLeaves(stencilCtx, R);
+        for (let r = 1; r <= 6; r++) {
+          const rad = R * (r / 6);
+          const count = 4 + r;
+          for (let i = 0; i < count; i++) {
+            const a = (i * Math.PI * 2) / count + r * 0.45;
+            stencilCtx.beginPath();
+            stencilCtx.arc(Math.cos(a) * rad * 0.2, Math.sin(a) * rad * 0.2, rad * 0.7, a - 0.85, a + 0.85);
+            stencilCtx.lineWidth = 6;
+            stencilCtx.stroke();
+          }
+        }
+      } else if (type === 'sunflower') {
+        drawStemAndLeaves(stencilCtx, R);
+        for (let i = 0; i < 16; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 16);
+          stencilCtx.beginPath();
+          stencilCtx.ellipse(0, -R * 0.65, R * 0.11, R * 0.34, 0, 0, Math.PI * 2);
+          stencilCtx.lineWidth = 6;
+          stencilCtx.stroke();
+          stencilCtx.restore();
+        }
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, 0, R * 0.34, 0, Math.PI * 2);
+        stencilCtx.lineWidth = 10;
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, 0, R * 0.2, 0, Math.PI * 2);
+        stencilCtx.fill();
+      } else if (type === 'hibiscus' || type === 'cherry_blossom') {
+        drawStemAndLeaves(stencilCtx, R);
+        for (let i = 0; i < 5; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 5);
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(0, -R * 0.1);
+          stencilCtx.bezierCurveTo(R * 0.55, -R * 0.35, R * 0.45, -R * 1.0, 0, -R * 0.92);
+          stencilCtx.bezierCurveTo(-R * 0.45, -R * 1.0, -R * 0.55, -R * 0.35, 0, -R * 0.1);
+          stencilCtx.lineWidth = 7;
+          stencilCtx.stroke();
+          stencilCtx.restore();
+        }
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, 0, R * 0.14, 0, Math.PI * 2);
+        stencilCtx.fill();
+      } else if (type === 'daisy') {
+        drawStemAndLeaves(stencilCtx, R);
+        for (let i = 0; i < 8; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 8);
+          stencilCtx.beginPath();
+          stencilCtx.ellipse(0, -R * 0.58, R * 0.18, R * 0.42, 0, 0, Math.PI * 2);
+          stencilCtx.lineWidth = 6;
+          stencilCtx.stroke();
+          stencilCtx.restore();
+        }
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, 0, R * 0.22, 0, Math.PI * 2);
+        stencilCtx.fill();
+      } else if (type === 'royal_mandala') {
+        for (let i = 0; i < 12; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 12);
+          stencilCtx.lineWidth = 5;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(0, -R * 0.25);
+          stencilCtx.lineTo(R * 0.15, -R * 0.65);
+          stencilCtx.lineTo(0, -R);
+          stencilCtx.lineTo(-R * 0.15, -R * 0.65);
+          stencilCtx.closePath();
+          stencilCtx.stroke();
+          stencilCtx.beginPath();
+          stencilCtx.arc(0, -R * 0.85, R * 0.05, 0, Math.PI * 2);
+          stencilCtx.fill();
+          stencilCtx.restore();
+        }
+        stencilCtx.lineWidth = 6;
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.35, 0, Math.PI * 2); stencilCtx.stroke();
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.15, 0, Math.PI * 2); stencilCtx.fill();
+      } else if (type === 'lotus_mandala') {
+        const layers = [
+          { n: 16, r: R, w: R * 0.15 },
+          { n: 12, r: R * 0.72, w: R * 0.18 },
+          { n: 8, r: R * 0.45, w: R * 0.15 }
+        ];
+        layers.forEach((L, idx) => {
+          for (let i = 0; i < L.n; i++) {
+            stencilCtx.save();
+            stencilCtx.rotate((i * Math.PI * 2) / L.n + idx * 0.25);
+            stencilCtx.lineWidth = 5;
+            stencilCtx.beginPath();
+            stencilCtx.moveTo(0, 0);
+            stencilCtx.quadraticCurveTo(L.w, -L.r * 0.55, 0, -L.r);
+            stencilCtx.quadraticCurveTo(-L.w, -L.r * 0.55, 0, 0);
+            stencilCtx.stroke();
+            stencilCtx.restore();
+          }
+        });
+      } else if (type === 'sun_mandala') {
+        stencilCtx.lineWidth = 6;
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.42, 0, Math.PI * 2); stencilCtx.stroke();
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.24, 0, Math.PI * 2); stencilCtx.fill();
+        for (let i = 0; i < 24; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 24);
+          stencilCtx.lineWidth = i % 2 === 0 ? 7 : 4;
+          const len = i % 2 === 0 ? R : R * 0.78;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(0, -R * 0.46);
+          stencilCtx.lineTo(0, -len);
+          stencilCtx.stroke();
+          stencilCtx.restore();
+        }
+      } else if (type === 'chakra_mandala') {
+        stencilCtx.lineWidth = 8;
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R, 0, Math.PI * 2); stencilCtx.stroke();
+        stencilCtx.lineWidth = 5;
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.85, 0, Math.PI * 2); stencilCtx.stroke();
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.22, 0, Math.PI * 2); stencilCtx.fill();
+        for (let i = 0; i < 12; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 12);
+          stencilCtx.lineWidth = 6;
+          stencilCtx.beginPath(); stencilCtx.moveTo(0, -R * 0.22); stencilCtx.lineTo(0, -R * 0.85); stencilCtx.stroke();
+          stencilCtx.beginPath(); stencilCtx.arc(0, -R * 0.92, R * 0.045, 0, Math.PI * 2); stencilCtx.fill();
+          stencilCtx.restore();
+        }
+      } else if (type === 'rangoli_8') {
+        for (let s = 0; s < 2; s++) {
+          stencilCtx.save();
+          stencilCtx.rotate(s * (Math.PI / 4));
+          stencilCtx.lineWidth = 8;
+          const side = R * 1.32;
+          stencilCtx.strokeRect(-side / 2, -side / 2, side, side);
+          stencilCtx.restore();
+        }
+        for (let s = 0; s < 2; s++) {
+          stencilCtx.save();
+          stencilCtx.rotate(s * (Math.PI / 4));
+          stencilCtx.lineWidth = 5;
+          const side = R * 0.78;
+          stencilCtx.strokeRect(-side / 2, -side / 2, side, side);
+          stencilCtx.restore();
+        }
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.16, 0, Math.PI * 2); stencilCtx.fill();
+      } else if (type === 'peacock_mandala') {
+        for (let i = 0; i < 10; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 10);
+          stencilCtx.lineWidth = 5;
+          stencilCtx.beginPath();
+          stencilCtx.ellipse(0, -R * 0.62, R * 0.2, R * 0.38, 0, 0, Math.PI * 2);
+          stencilCtx.stroke();
+          stencilCtx.beginPath();
+          stencilCtx.arc(0, -R * 0.72, R * 0.09, 0, Math.PI * 2);
+          stencilCtx.stroke();
+          stencilCtx.beginPath();
+          stencilCtx.arc(0, -R * 0.72, R * 0.04, 0, Math.PI * 2);
+          stencilCtx.fill();
+          stencilCtx.restore();
+        }
+        stencilCtx.beginPath(); stencilCtx.arc(0, 0, R * 0.2, 0, Math.PI * 2); stencilCtx.fill();
+      } else if (type === 'infinity') {
+        stencilCtx.lineWidth = 14;
+        stencilCtx.beginPath();
+        const scale = R * 1.15;
+        for (let i = 0; i <= 200; i++) {
+          const t = (i / 200) * Math.PI * 2;
+          const denom = 1 + Math.sin(t) * Math.sin(t);
+          const x = (scale * Math.cos(t)) / denom;
+          const y = (scale * Math.sin(t) * Math.cos(t)) / denom;
+          if (i === 0) stencilCtx.moveTo(x, y);
+          else stencilCtx.lineTo(x, y);
+        }
+        stencilCtx.closePath();
+        stencilCtx.stroke();
+      } else if (type === 'spiral_star') {
+        stencilCtx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? R : R * 0.42;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) stencilCtx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else stencilCtx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        stencilCtx.closePath();
+        stencilCtx.lineWidth = 10;
+        stencilCtx.stroke();
+      } else if (type === 'crown') {
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.8, R * 0.35);
+        stencilCtx.lineTo(-R * 0.95, -R * 0.45);
+        stencilCtx.lineTo(-R * 0.4, 0);
+        stencilCtx.lineTo(0, -R * 0.7);
+        stencilCtx.lineTo(R * 0.4, 0);
+        stencilCtx.lineTo(R * 0.95, -R * 0.45);
+        stencilCtx.lineTo(R * 0.8, R * 0.35);
+        stencilCtx.closePath();
+        stencilCtx.lineWidth = 10;
+        stencilCtx.stroke();
+      }
+
+      stencilCtx.restore();
+
+      const data = stencilCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const pts = [];
+      const scanStep = 4;
+      for (let y = 0; y < canvas.height; y += scanStep) {
+        for (let x = 0; x < canvas.width; x += scanStep) {
+          if (data[(y * canvas.width + x) * 4 + 3] > 128) {
+            pts.push({ x, y });
+          }
+        }
+      }
+      for (let i = pts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pts[i], pts[j]] = [pts[j], pts[i]];
+      }
+      return pts;
     }
 
     function advanceToNextMorph() {
       const options = Array.from(morphSelect.options);
-      const nextIndex = (morphSelect.selectedIndex + 1) % options.length;
-      morphSelect.selectedIndex = nextIndex;
+      morphSelect.selectedIndex = (morphSelect.selectedIndex + 1) % options.length;
     }
 
     function resetAnimation() {
@@ -540,23 +1026,26 @@
       activeParticles = [];
       wave = 0;
       morphHoldFrames = 0;
+      flyAwayFrames = 0;
+      isFlyingAway = false;
       isRestarting = false;
       isPaused = false;
-      const dir = directionSelect.value;
-      const densityLevel = parseInt(densityRange.value, 10);
-      origin = getOriginPoint(dir);
+      origin = getOriginPoint(directionSelect.value);
 
       liveBodyCtx.clearRect(0, 0, canvas.width, canvas.height);
       liveBodyCtx.drawImage(hdCutoutCanvas, 0, 0);
 
-      const stepMap = { 1: 14, 2: 10, 3: 7, 4: 5 };
-      const step = stepMap[densityLevel] || 7;
+      stencilPoints = buildVectorStencilPoints(morphSelect.value);
+
+      const densityLevel = parseInt(densityRange.value, 10);
+      const stepMap = { 1: 16, 2: 12, 3: 8, 4: 6 };
+      const step = stepMap[densityLevel] || 8;
 
       for (let y = 0; y < canvas.height; y += step) {
         for (let x = 0; x < canvas.width; x += step) {
           const idx = (y * canvas.width + x) * 4;
           const a = cutoutDataCache[idx + 3];
-          if (a < 20) continue;
+          if (a < 30) continue;
 
           const r = cutoutDataCache[idx];
           const g = cutoutDataCache[idx + 1];
@@ -582,26 +1071,21 @@
       animate();
     }
 
-    function spawnParticle(c, index, total, material, morphType) {
-      let vx = (Math.random() - 0.5) * 0.25;
-      let vy = -0.08 - Math.random() * 0.2;
-      let gravity = -0.0005;
-
-      if (material === 'crystals' || material === 'glass') {
-        vy = 0.08 + Math.random() * 0.2;
-        gravity = 0.002;
-      }
-
+    function spawnParticle(c, index, material) {
       let color = `rgb(${c.r},${c.g},${c.b})`;
       if (material === 'white_dots') color = '#ffffff';
       else if (material === 'gold') color = '#ffd166';
+      else if (material === 'snow') color = '#e8f6ff';
 
-      const target = morphType !== 'none' ? getMorphTarget(index, total, morphType) : null;
+      const target = stencilPoints.length > 0 ? stencilPoints[index % stencilPoints.length] : null;
 
       activeParticles.push({
         x: c.x,
         y: c.y,
-        vx, vy, gravity,
+        // बिल्कुल धीमी चाल ताकि कण शरीर के आकार में ही बारीकी से टूटें
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: -0.08 - Math.random() * 0.2,
+        gravity: material === 'crystals' || material === 'glass' ? 0.002 : -0.0005,
         targetX: target ? target.x : null,
         targetY: target ? target.y : null,
         size: material === 'white_dots' ? Math.max(1.3, c.size * 0.34) : c.size * 0.72,
@@ -614,15 +1098,14 @@
       });
     }
 
-    function drawParticle(p, isMorph) {
+    function drawParticle(p, isMorph, extraAlpha = 1) {
       ctx.save();
-      const alpha = isMorph
-        ? 0.92
-        : Math.max(0, 1 - p.life / p.maxLife);
-      ctx.globalAlpha = alpha;
+      const baseAlpha = isMorph ? 0.96 : Math.max(0, 1 - p.life / p.maxLife);
+      ctx.globalAlpha = Math.max(0, baseAlpha * extraAlpha);
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       ctx.fillStyle = p.color;
+      ctx.strokeStyle = p.color;
 
       const s = p.size;
 
@@ -632,80 +1115,85 @@
         ctx.beginPath();
         ctx.arc(0, 0, s, 0, Math.PI * 2);
         ctx.fill();
-      } else if (p.material === 'sparks' || p.material === 'gold') {
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 8;
-        ctx.fillRect(-s * 1.2, -s * 0.25, s * 2.4, s * 0.5);
-      } else if (p.material === 'bubbles') {
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (p.material === 'rings') {
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(0, 0, s * 0.65, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (p.material === 'stars') {
-        ctx.beginPath();
-        for (let i = 0; i < 5; i++) {
-          ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * s * 0.7, -Math.sin((18 + i * 72) * Math.PI / 180) * s * 0.7);
-          ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * s * 0.3, -Math.sin((54 + i * 72) * Math.PI / 180) * s * 0.3);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } else if (p.material === 'crystals') {
-        ctx.beginPath();
-        ctx.moveTo(0, -s);
-        ctx.lineTo(s * 0.65, 0);
-        ctx.lineTo(0, s);
-        ctx.lineTo(-s * 0.65, 0);
-        ctx.closePath();
-        ctx.fill();
-      } else if (p.material === 'snow') {
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.4;
-        for (let i = 0; i < 3; i++) {
-          ctx.rotate(Math.PI / 3);
-          ctx.beginPath();
-          ctx.moveTo(-s * 0.7, 0);
-          ctx.lineTo(s * 0.7, 0);
-          ctx.stroke();
-        }
-      } else if (p.material === 'feathers') {
-        ctx.beginPath();
-        ctx.ellipse(-s * 0.35, 0, s * 0.45, s * 0.25, -0.4, 0, Math.PI * 2);
-        ctx.ellipse(s * 0.35, 0, s * 0.45, s * 0.25, 0.4, 0, Math.PI * 2);
-        ctx.fill();
       } else if (p.material === 'bricks') {
-        ctx.fillRect(-s * 0.7, -s * 0.45, s * 1.4, s * 0.9);
+        ctx.fillRect(-s * 0.75, -s * 0.42, s * 1.5, s * 0.84);
       } else if (p.material === 'stone') {
         ctx.beginPath();
-        ctx.moveTo(-s/2, -s/3);
-        ctx.lineTo(s/3, -s/2);
-        ctx.lineTo(s/2, s/4);
-        ctx.lineTo(-s/4, s/2);
+        ctx.moveTo(-s * 0.65, -s * 0.35);
+        ctx.lineTo(s * 0.35, -s * 0.65);
+        ctx.lineTo(s * 0.7, s * 0.2);
+        ctx.lineTo(-s * 0.2, s * 0.65);
         ctx.closePath();
         ctx.fill();
       } else if (p.material === 'glass') {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 4;
         ctx.beginPath();
-        ctx.moveTo(0, -s * 0.75);
-        ctx.lineTo(s * 0.55, s * 0.55);
-        ctx.lineTo(-s * 0.55, s * 0.3);
+        ctx.moveTo(0, -s * 0.9);
+        ctx.lineTo(s * 0.6, s * 0.65);
+        ctx.lineTo(-s * 0.55, s * 0.25);
         ctx.closePath();
         ctx.fill();
       } else if (p.material === 'flowers') {
         for (let i = 0; i < 5; i++) {
           ctx.rotate((Math.PI * 2) / 5);
           ctx.beginPath();
-          ctx.ellipse(s * 0.35, 0, s * 0.35, s * 0.17, 0, 0, Math.PI * 2);
+          ctx.ellipse(s * 0.42, 0, s * 0.4, s * 0.18, 0, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (p.material === 'crystals') {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.95);
+        ctx.lineTo(s * 0.6, 0);
+        ctx.lineTo(0, s * 0.95);
+        ctx.lineTo(-s * 0.6, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.material === 'snow') {
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 3; i++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.85, 0);
+          ctx.lineTo(s * 0.85, 0);
+          ctx.stroke();
+        }
+      } else if (p.material === 'sparks' || p.material === 'gold') {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(-s * 1.25, -s * 0.22, s * 2.5, s * 0.44);
+      } else if (p.material === 'feathers') {
+        ctx.beginPath();
+        ctx.ellipse(-s * 0.45, 0, s * 0.52, s * 0.28, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(s * 0.45, 0, s * 0.52, s * 0.28, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.material === 'stars') {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 5;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * s * 0.85, -Math.sin((18 + i * 72) * Math.PI / 180) * s * 0.85);
+          ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * s * 0.36, -Math.sin((54 + i * 72) * Math.PI / 180) * s * 0.36);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.material === 'bubbles') {
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.65, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.material === 'rings') {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
       } else {
         ctx.beginPath();
-        ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2);
+        ctx.arc(0, 0, s * 0.58, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -719,9 +1207,11 @@
       const material = materialSelect.value;
       const morphType = morphSelect.value;
       const isMorph = morphType !== 'none';
+      const isButterfly = morphType.startsWith('butterfly');
       const timeScale = parseFloat(speedRange.value);
       const waveSpeed = timeScale * 1.3;
 
+      // 100% प्योर ब्लैक बैकग्राउंड (कोई ब्लर इमेज नहीं)
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -738,11 +1228,12 @@
             liveBodyCtx.fill();
             liveBodyCtx.restore();
 
-            spawnParticle(c, i, cells.length, material, morphType);
+            spawnParticle(c, i, material);
           }
         }
       }
 
+      // बारीक टूटने वाला क्लिप (evenodd)
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, canvas.width, canvas.height);
@@ -751,10 +1242,22 @@
       ctx.drawImage(liveBodyCanvas, 0, 0);
       ctx.restore();
 
+      const flyAlpha = isFlyingAway ? Math.max(0, 1 - flyAwayFrames / 130) : 1;
+
       for (let i = activeParticles.length - 1; i >= 0; i--) {
         const p = activeParticles[i];
         if (!isPaused) {
-          if (isMorph && p.targetX !== null) {
+          if (isFlyingAway && isButterfly) {
+            // पंख फड़फड़ाते हुए ऊपर की ओर उड़कर निकलना
+            const cx = canvas.width / 2;
+            const side = p.targetX >= cx ? 1 : -1;
+            const distFromCenter = Math.abs((p.targetX || p.x) - cx);
+            const flap = Math.sin(flyAwayFrames * 0.38) * (distFromCenter * 0.042) * side;
+
+            p.x += flap * timeScale + Math.sin(flyAwayFrames * 0.07) * 1.2 * timeScale;
+            p.y -= (3.2 + Math.random() * 1.4) * timeScale;
+            p.rot += p.vRot * timeScale;
+          } else if (isMorph && p.targetX !== null) {
             p.x += (p.targetX - p.x) * (0.012 * timeScale);
             p.y += (p.targetY - p.y) * (0.012 * timeScale);
             p.rot += p.vRot * timeScale;
@@ -766,29 +1269,35 @@
             p.life += timeScale;
           }
         }
-        drawParticle(p, isMorph);
-        if (!isMorph && p.life >= p.maxLife) {
-          activeParticles.splice(i, 1);
-        }
+        drawParticle(p, isMorph, flyAlpha);
+        if (!isMorph && p.life >= p.maxLife) activeParticles.splice(i, 1);
       }
 
-      // रिपीट सिस्टम (Morph और Fade Out दोनों के लिए)
       if (!isPaused && !isRestarting) {
         if (isMorph && wave >= maxWave) {
-          morphHoldFrames++;
-          // लगभग 4-5 सेकंड स्क्रीन पर रुकने के बाद अगला राउंड रिपीट हो
-          if (morphHoldFrames > 260) {
-            isRestarting = true;
-            if (autoCycleToggle.checked) {
-              advanceToNextMorph();
+          if (isButterfly) {
+            if (!isFlyingAway) {
+              morphHoldFrames++;
+              if (morphHoldFrames > 140) isFlyingAway = true;
+            } else {
+              flyAwayFrames += timeScale;
+              if (flyAwayFrames > 135) {
+                isRestarting = true;
+                if (autoCycleToggle.checked) advanceToNextMorph();
+                setTimeout(() => resetAnimation(), 400);
+              }
             }
-            setTimeout(() => resetAnimation(), 400);
+          } else {
+            morphHoldFrames++;
+            if (morphHoldFrames > 260) {
+              isRestarting = true;
+              if (autoCycleToggle.checked) advanceToNextMorph();
+              setTimeout(() => resetAnimation(), 400);
+            }
           }
         } else if (!isMorph && wave >= maxWave && activeParticles.length === 0) {
           isRestarting = true;
-          if (autoCycleToggle.checked) {
-            advanceToNextMorph();
-          }
+          if (autoCycleToggle.checked) advanceToNextMorph();
           setTimeout(() => resetAnimation(), 800);
         }
       }

@@ -419,9 +419,6 @@ button {
 }
 
 
-
-
-
 .person {
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -4819,6 +4816,146 @@ audio & vidio btn svg ---*/
 }
 
 
+/* ऊपर और नीचे  लाइनें एक जैसी बड़ी और सुंदर दाएँ-बाएँ स्क्रॉल होंगी conect chat wali card ke niche extra card lagaya gya */
+.vibe-slider {
+  display: flex !important;
+  gap: 13px !important;
+  overflow-x: auto !important;
+  padding-bottom: 10px !important;
+  scroll-snap-type: x mandatory;
+}
+
+.vibe-slider > .person {
+  flex: 0 0 calc(33.333% - 9px) !important;
+  min-width: 210px !important;
+  scroll-snap-align: start;
+}
+
+.vibe-slider::-webkit-scrollbar {
+  height: 6px;
+}
+.vibe-slider::-webkit-scrollbar-thumb {
+  background: #f21d4655;
+  border-radius: 10px;
+}
+
+/* नीचे वाली कार्ड लाइन को दाईं तरफ़ के खाली गैप तक पूरा फैलाने के लिए */
+.layout {
+  position: relative;
+}
+
+#dashboardPeopleRow2 {
+  width: calc(120% + 200px) !important; /* सिर्फ ~1 कार्ड जितना आगे बढ़ाया (180px की जगह 150px या 220px भी कर सकते हो) */
+  max-width: 100vw !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  z-index: 5 !important;
+  background: #ffffff !important;
+  padding: 16px !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--line) !important;
+  display: flex !important;
+  gap: 12px !important;
+  overflow-x: auto !important;
+}
+
+#dashboardPeopleRow2 > .person {
+  flex: 0 0 185px !important; /* हर कार्ड का फिक्स साफ साइज */
+  min-width: 185px !important;
+}
+
+
+/* ===== ✂️ Connect Chat (.person) कार्ड में शहर + जेंडर + बायो साफ़ दिखे ===== */
+article.person p,
+.person p,
+.person .bio {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 5 !important;   /* 4 लाइन: शहर, जेंडर और बायो सब दिखेगा */
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+
+/* ===== ☰ Clean Slide-In Sidebar Drawer  ===== */
+#rcMenuBtn {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 9999;
+  width: 48px;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: #141416;
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#rcMenuBtn:active {
+  transform: scale(0.95);
+}
+
+.app {
+  display: block !important;
+}
+
+aside.sidebar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: 260px !important;
+  max-width: 82vw !important;
+  z-index: 10000 !important;
+  transform: translateX(-105%) !important;
+  transition: transform 0.25s ease !important;
+  overflow-y: auto !important;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+body.rc-sidebar-open aside.sidebar {
+  transform: translateX(0) !important;
+}
+
+/* पुराना किनारे वाला तीर छिपाने के लिए */
+#rcSidebarToggle {
+  display: none !important;
+}
+
+/* पीछे का हल्का धुंधला हिस्सा */
+#rcSidebarBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 9998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+body.rc-sidebar-open #rcSidebarBackdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* सर्च बार और ☰ बटन के बीच एकदम सही और बराबर गैप */
+.topbar, header, .main-header {
+  padding-left: 68px !important;
+  min-height: 64px !important;
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
 </style>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -5112,6 +5249,14 @@ audio & vidio btn svg ---*/
  📞  Audio Call
 </button>
 
+<!-- 📹 Direct Video Call SVG Button (with Chilli Coins Check) -->
+<button type="button" data-view="video" onclick="openVideoWithCoinCheck()" title="Video Call" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:none;border-radius:50%;background:#e11d48;color:#fff;cursor:pointer;padding:0;flex-shrink:0;">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="23 7 16 12 23 17 23 7"></polygon>
+    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+  </svg>
+</button>
+
   <button class="chat-top" data-go="messages">💬 Chats</button>
   <button class="coin-pill" data-go="coins">🪙 <span id="coinTop">100</span> coins</button>
   <button class="btn-red" data-go="premium">Get Premium ✦</button>
@@ -5155,7 +5300,12 @@ audio & vidio btn svg ---*/
   <div class="layout">
     <div class="panel"><div class="panel-head">
       <h2>people you might vibe with (connect chat)</h2>
-      <button class="btn-light" data-go="discover">Discover all →</button></div><div class="profile-grid" id="dashboardPeople"></div></div>
+      <button class="btn-light" data-go="discover">Discover all →</button>
+      </div>
+  <div class="profile-grid" id="dashboardPeople"></div>
+  
+  <div class="vibe-slider" id="dashboardPeopleRow2" style="margin-top: 16px;"></div></div>
+
     <div style="display:grid;gap:18px;align-content:start">
       <div class="panel"><div class="panel-head"><h2>Recent activity</h2><span class="subtle">This week</span></div><div class="activity-list">
         <div class="activity"><div class="mini-avatar">A</div><div><strong>Someone liked your profile</strong><small>Recently · Demo activity</small></div><span class="right">♥</span></div>
@@ -5379,32 +5529,32 @@ audio & vidio btn svg ---*/
 
   <div class="photo-slot profile-photo-main" id="photoSlot1">
     <label for="photo1" aria-label="Main photo"></label>
-    <input id="photo1" type="file" accept="image/*" data-photo-index="1">
+    <input id="photo1" type="file" accept="image/*" multiple data-photo-index="1">
   </div>
   
   <div class="photo-slot" id="photoSlot2">
     <label for="photo2" aria-label="Upload photo"></label>
-    <input id="photo2" type="file" accept="image/*" data-photo-index="2">
+    <input id="photo2" type="file" accept="image/*" multiple data-photo-index="2">
   </div>
   <div class="photo-slot" id="photoSlot3">
     <label for="photo3" aria-label="Upload photo"></label>
-    <input id="photo3" type="file" accept="image/*" data-photo-index="3">
-  </div>
+    <input id="photo3" type="file" accept="image/*" multiple data-photo-index="3">
   </div>
 
   <div class="photo-slot" id="photoSlot4">
     <label for="photo4" aria-label="Upload photo"></label>
-    <input id="photo4" type="file" accept="image/*" data-photo-index="4">
+    <input id="photo4" type="file" accept="image/*" multiple data-photo-index="4">
   </div>
   <div class="photo-slot" id="photoSlot5">
     <label for="photo5" aria-label="Upload photo"></label>
-    <input id="photo5" type="file" accept="image/*" data-photo-index="5">
+    <input id="photo5" type="file" accept="image/*" multiple data-photo-index="5">
   </div>
   <div class="photo-slot" id="photoSlot6">
     <label for="photo6" aria-label="Upload photo"></label>
-    <input id="photo6" type="file" accept="image/*" data-photo-index="6">
+    <input id="photo6" type="file" accept="image/*" multiple data-photo-index="6">
   </div>
 </div>
+
 
 
     
@@ -6193,6 +6343,12 @@ function renderDashboard() {
   if (!root) return;
   root.innerHTML = profiles.map(p => personCard(p)).join("");
   bindCards(root);
+  
+  const r2 = document.getElementById("dashboardPeopleRow2");
+  if (r2 && typeof profiles !== "undefined") {
+    r2.innerHTML = [...profiles].reverse().map(p => personCard(p)).join("");
+    if (typeof bindCards === "function") bindCards(r2);
+  }
 }
 
 function renderDiscover(){const p=profiles[currentIndex%profiles.length];$("#discoverCard").innerHTML=`<div class="hero-art" style="background:${p.color}"><div class="silhouette"></div>${p.verified?'<span class="verified">✓</span>':''}<div class="hero-info"><h2>${p.name}, ${p.age} ${p.verified?"✓":""}</h2><p>📍 ${p.city} · ${p.tags[0]} lover</p></div></div><div class="hero-bio"><p>${p.bio}</p><div class="tags">${p.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div></div><div class="swipe-actions"><button class="pass" id="passCurrent" aria-label="Pass">×</button><button class="star" id="superCurrent" aria-label="Super like">★</button><button class="like" id="likeCurrent" aria-label="Like">♥</button></div>`;$("#passCurrent").onclick=()=>{currentIndex++;renderDiscover();toast("Next profile (demo)")};$("#likeCurrent").onclick=()=>likeCurrent(false);$("#superCurrent").onclick=()=>{if(spendCoins(25,"Super Like"))likeCurrent(true)}}
@@ -6442,12 +6598,8 @@ $$(".safety-demo").forEach(b=>b.onclick=()=>{const action=b.dataset.safety;if(ac
 
 
 
-
-
-
-
 $$(".admin-action").forEach(b=>b.onclick=()=>toast("Demo case opened. Live moderation tools are not connected."));
-$("#globalSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();if(!q)return;const found=profiles.find(p=>(p.name+" "+p.city+" "+p.tags.join(" ")).toLowerCase().includes(q));if(found){currentIndex=profiles.indexOf(found);setView("discover");renderDiscover()}});
+
 
 
 
@@ -6455,7 +6607,7 @@ $("#globalSearch").addEventListener("input",e=>{const q=e.target.value.trim().to
 
 // Profile detail popups: all fields are saved locally in this browser preview.
 const profileOptions={
- "Interests":["Travel","Music","Foodie","Fitness","Books","Movies","Art","Gaming","Nature","Photography","Dancing","Cooking"],
+// "Interests":["Travel","Music","Foodie","Fitness","Books","Movies","Art","Gaming","Nature","Photography","Dancing","Cooking"],
  "Looking for":["Long-term relationship","Life partner","Something casual","New friends","Still figuring it out"],
  "Open to...":["Dating","Friendship","Serious relationship","New experiences","Activity partner"],
  "Add languages":["Hindi","English","Bengali","Urdu","Tamil","Telugu","Marathi","Punjabi","Gujarati","Kannada","Malayalam","Spanish","French"],
@@ -6482,28 +6634,33 @@ $("#profileModal").addEventListener("click",e=>{if(e.target.id==="profileModal")
 
 // Six local photo previews; first slot is the main photo.
 $$("[data-photo-index]").forEach(input => input.addEventListener("change", () => {
-  const file = input.files && input.files[0];
-  if (!file) return;
-  if (!file.type.startsWith("image/")) {
-    toast("Please choose an image file.");
+  const files = Array.from(input.files || []).filter(f => f.type.startsWith("image/"));
+  if (!files.length) {
+    if (input.files && input.files.length) toast("Please choose an image file.");
     return;
   }
-  const idx = input.dataset.photoIndex;
-  const slot = $("#photoSlot" + idx);
-  if (!slot) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    slot.querySelectorAll("img").forEach(el => el.remove());
-    const img = document.createElement("img");
-    img.src = reader.result;
-    img.alt = idx === "1" ? "Main profile photo" : "Profile photo";
-    img.style.cssText = "width:100%;height:100%;object-fit:cover;object-position:center;display:block;";
-    slot.insertBefore(img, slot.firstChild);
-    slot.classList.toggle("profile-photo-main", idx === "1");
-    const label = slot.querySelector("label");
-    if (label) label.textContent = "";
-  };
-  reader.readAsDataURL(file);
+
+  const startIdx = Number(input.dataset.photoIndex) || 1;
+  // अधिकतम 6 फोटो लें (चाहे यूज़र ने 10 ही क्यों न चुनी हों)
+  files.slice(0, 6).forEach((file, i) => {
+    const targetIdx = String(((startIdx - 1 + i) % 6) + 1);
+    const slot = $("#photoSlot" + targetIdx);
+    if (!slot) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      slot.querySelectorAll("img").forEach(el => el.remove());
+      const img = document.createElement("img");
+      img.src = reader.result;
+      img.alt = targetIdx === "1" ? "Main profile photo" : "Profile photo";
+      img.style.cssText = "width:100%;height:100%;object-fit:cover;object-position:center;display:block;";
+      slot.insertBefore(img, slot.firstChild);
+      slot.classList.toggle("profile-photo-main", targetIdx === "1");
+      const label = slot.querySelector("label");
+      if (label) label.textContent = "";
+    };
+    reader.readAsDataURL(file);
+  });
 }));
 
 
@@ -10386,6 +10543,17 @@ function openAudioCall() {
   }
 }
 
+function openVideoWithCoinCheck() {
+  // तुम्हारा पहले से बना हुआ कॉइन चेक और पॉपअप अलर्ट इस्तेमाल होगा
+  if (typeof checkCoinsBeforeCall === "function" && !checkCoinsBeforeCall(CALL_MIN_COINS)) {
+    return;
+  }
+
+  // सीधे वीडियो कॉल पेज खोलेगा
+  window.location.href = "vidio%20call.html?t=" + Date.now();
+}
+
+
 function closeAudioCall() {
   const modal = document.getElementById("audioCallModal");
   const frame = document.getElementById("audioCallFrame");
@@ -10737,9 +10905,10 @@ function createDatingCard(profile, type) {
         📍 ${datingSafe(profile.city)}
       </div>
 
-      <div class="dating-bio">
+     <div class="dating-bio">
         ${datingSafe(profile.bio)}
       </div>
+
 
       <div class="dating-tags">
         ${profile.tags.map(tag =>
@@ -10756,7 +10925,7 @@ function createDatingCard(profile, type) {
     </div>
   `;
 
-  card.querySelector("button").addEventListener("click", () => {
+    card.querySelector("button").addEventListener("click", () => {
 
     // Selected profile दूसरे app component को भेजें
     window.dispatchEvent(
@@ -10771,6 +10940,7 @@ function createDatingCard(profile, type) {
     console.log("Selected profile:", profile, type);
 
   });
+
 
   return card;
 }
@@ -12880,7 +13050,7 @@ document.addEventListener("click", function (e) {
     if (!threads.length) {
       listEl.innerHTML =
         `<div class="empty" style="margin:22px 14px;text-align:center;color:#667781;">` +
-        `अभी कोई बातचीत नहीं है। किसी भी प्रोफाइल पर <strong>Say hello</strong> दबाकर पहला मैसेज भेजें!` +
+        `There are no conversations yet. On any profile <strong>Say hello</strong> Send the first message` +
         `</div>`;
       return;
     }
@@ -13006,155 +13176,6 @@ document.addEventListener("click", function (e) {
 })();
 </script>
 
-
-
-<!-- RED CHILLI COLLAPSIBLE SIDEBAR TRIGGER -->
-<!-- RED CHILLI PRO FULL-WIDTH SIDEBAR & LAYOUT SYSTEM -->
-<style>
-  /* साइडबार बंद होने पर पूरा पेज और अंदर के कार्ड्स 100% चौड़ाई लें */
-  body.rc-sidebar-collapsed main,
-  body.rc-sidebar-collapsed .main,
-  body.rc-sidebar-collapsed .content,
-  body.rc-sidebar-collapsed .page,
-  body.rc-sidebar-collapsed .view,
-  body.rc-sidebar-collapsed .chat-shell,
-  body.rc-sidebar-collapsed .chat-card,
-  body.rc-sidebar-collapsed .messages-card,
-  body.rc-sidebar-collapsed [class*="container"],
-  body.rc-sidebar-collapsed [class*="panel"] {
-    max-width: 100% !important;
-    width: 100% !important;
-  }
-
-  /* टॉगल एरो बटन को साफ और टैप-फ्रेंडली बनाएं */
-  #rcSidebarToggle {
-    position: fixed;
-    top: 84px;
-    left: 244px;
-    z-index: 2147483640;
-    width: 28px;
-    height: 48px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-left: none;
-    border-radius: 0 12px 12px 0;
-    background: #18181b;
-    color: #ffffff;
-    font-size: 20px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 3px 3px 12px rgba(0, 0, 0, 0.28);
-    transition: left 0.28s ease, background 0.2s ease, width 0.2s ease;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  #rcSidebarToggle:hover,
-  #rcSidebarToggle:active {
-    background: #e11d48;
-  }
-
-  body.rc-sidebar-collapsed #rcSidebarToggle {
-    left: 0px !important;
-    width: 30px;
-    background: #e11d48;
-  }
-</style>
-
-<script>
-(function () {
-  const KEY = "rc_sidebar_collapsed_v1";
-
-  function findSidebar() {
-    return (
-      document.querySelector("aside.sidebar") ||
-      document.querySelector(".sidebar") ||
-      document.querySelector("aside")
-    );
-  }
-
-  function initSidebarToggle() {
-    const sidebar = findSidebar();
-    if (!sidebar) return;
-
-    const oldBtn = document.getElementById("rcSidebarToggle");
-    if (oldBtn) oldBtn.remove();
-
-    const layout = sidebar.parentElement;
-    const origSidebarCss = sidebar.getAttribute("style") || "";
-    const origLayoutCols = layout ? layout.style.gridTemplateColumns : "";
-
-    const btn = document.createElement("button");
-    btn.id = "rcSidebarToggle";
-    btn.type = "button";
-    btn.title = "Toggle Menu";
-    btn.setAttribute("aria-label", "Toggle Sidebar Menu");
-    document.body.appendChild(btn);
-
-    function syncButtonPosition() {
-      if (document.body.classList.contains("rc-sidebar-collapsed")) {
-        btn.style.left = "0px";
-      } else {
-        const rect = sidebar.getBoundingClientRect();
-        btn.style.left = Math.max(0, Math.round(rect.right) - 1) + "px";
-      }
-    }
-
-    function applyState(collapsed) {
-      document.body.classList.toggle("rc-sidebar-collapsed", collapsed);
-      btn.innerHTML = collapsed ? "&#8250;" : "&#8249;";
-
-      if (collapsed) {
-        sidebar.style.width = "0px";
-        sidebar.style.minWidth = "0px";
-        sidebar.style.maxWidth = "0px";
-        sidebar.style.paddingLeft = "0px";
-        sidebar.style.paddingRight = "0px";
-        sidebar.style.overflow = "hidden";
-        sidebar.style.opacity = "0";
-        sidebar.style.pointerEvents = "none";
-        if (layout) {
-          layout.style.gridTemplateColumns = "0px minmax(0, 1fr)";
-        }
-      } else {
-        sidebar.setAttribute("style", origSidebarCss);
-        sidebar.style.transition = "all 0.28s ease";
-        if (layout) {
-          layout.style.gridTemplateColumns = origLayoutCols;
-        }
-      }
-
-      requestAnimationFrame(syncButtonPosition);
-      setTimeout(syncButtonPosition, 300);
-      try {
-        localStorage.setItem(KEY, collapsed ? "1" : "0");
-      } catch (_) {}
-    }
-
-    btn.addEventListener("click", function () {
-      const isCollapsed = document.body.classList.contains("rc-sidebar-collapsed");
-      applyState(!isCollapsed);
-    });
-
-    window.addEventListener("resize", syncButtonPosition);
-
-    let saved = false;
-    try {
-      saved = localStorage.getItem(KEY) === "1";
-    } catch (_) {}
-
-    applyState(saved);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initSidebarToggle);
-  } else {
-    initSidebarToggle();
-  }
-})();
-</script>
 
 
 <!-- ==========================================
@@ -13741,9 +13762,505 @@ updateNotifyStatusUI();
 })();
 </script>
 
+
+
+
+<!-- Profile View Full-Screen Overlay (dating.com style, no redirect) -->
+
+<iframe
+  id="profileViewFrame"
+  src="/Extra code check /profileview.html"
+  style="display:none; position:fixed; inset:0; width:100vw; height:100vh; border:none; z-index:99999; background:#f8f5f6;"
+></iframe>
+
+<script>
+  /**
+   * 1. लाइव फॉर्म (My Profile) से इस वक्त की ताज़ा वैल्यू पढ़ने का फंक्शन
+   * पुरानी डिफ़ॉल्ट को छोड़कर हमेशा वही उठाएगा जो अभी स्क्रीन पर भरा/सेव किया गया है
+   */
+  function getFreshLiveMyProfileData() {
+    // A. 6 फोटो स्लॉट से ताज़ा फोटो
+    const photos = [];
+    for (let i = 1; i <= 6; i++) {
+      const img = document.querySelector(`#photoSlot${i} img`);
+      if (img && img.src && !img.src.startsWith("data:image/svg")) {
+        photos.push(img.src);
+      }
+    }
+
+    // B. कवर फोटो
+    const coverStage = document.getElementById("rcCoverStage123");
+    const coverBg = coverStage
+      ? getComputedStyle(coverStage).getPropertyValue("--rc-shared-cover").trim()
+      : "";
+
+    // C. Profile Details (Looking for, Zodiac, Education, Social आदि) की ताज़ा वैल्यू
+    const details = {};
+    if (typeof profileSelections !== "undefined" && profileSelections && typeof profileSelections === "object") {
+      Object.keys(profileSelections).forEach((k) => {
+        const v = profileSelections[k];
+        if (v !== undefined && v !== null && String(v).trim() !== "") {
+          details[k] = v;
+        }
+      });
+    }
+
+    // स्क्रीन की हर detail row से भी ताज़ा टेक्स्ट पढ़कर ओवरराइट करें
+    document
+      .querySelectorAll("#myProfileView .detail-row, .profile-detail-row, .profile-details-list > div, [data-detail-key]")
+      .forEach((row) => {
+        const key =
+          row.getAttribute("data-detail-key") ||
+          row.querySelector("span, label, .label, strong")?.textContent?.trim();
+        const val =
+          row.querySelector(".value, .selected-value, .detail-value, small, p")?.textContent?.trim() || "";
+
+        if (key && val && !["select", "not added", "—", "-", "add", "choose"].includes(val.toLowerCase())) {
+          details[key] = val;
+        }
+      });
+
+    // D. इनपुट फ़ील्ड्स की ताज़ा वैल्यू
+    const freshData = {
+      name: (document.getElementById("profileName")?.value || "").trim(),
+      age: (document.getElementById("profileAge")?.value || "").trim(),
+      city: (document.getElementById("profileCity")?.value || "").trim(),
+      gender: (document.getElementById("profileGender")?.value || "").trim(),
+      pronouns: (document.getElementById("profilePronouns")?.value || "").trim(),
+      intent: (document.getElementById("profileIntent")?.value || "").trim(),
+      bio: (document.getElementById("profileBio")?.value || "").trim(),
+      interests: (document.getElementById("profileInterests")?.value || "").trim(),
+      tags: (document.getElementById("profileInterests")?.value || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      photos: photos,
+      photo: photos[0] || "",
+      cover: coverBg || localStorage.getItem("rc_shared_cover_123_v1") || "",
+      details: details,
+      status: "online",
+      updatedAt: Date.now()
+    };
+
+    return freshData;
+  }
+
+  /**
+   * 2. जैसे ही यूज़र "Save profile" या किसी डिटेल का "Save & Next" दबाए,
+   * तुरंत ताज़ा डेटा को localStorage में ओवरराइट (overwrite) करके सेव कर दें
+   */
+  function syncSaveMyProfileToStorage() {
+    try {
+      const fresh = getFreshLiveMyProfileData();
+      localStorage.setItem("rc_saved_my_profile_latest", JSON.stringify(fresh));
+      // अगर iframe पहले से खुला हो तो उसे भी तुरंत अपडेट कर दें
+      const frame = document.getElementById("profileViewFrame");
+      if (frame && frame.style.display === "block" && frame.contentWindow) {
+        frame.contentWindow.postMessage(
+          { type: "OPEN_PROFILE_VIEW", mode: "chat", user: fresh, userData: fresh },
+          "*"
+        );
+      }
+    } catch (e) {}
+  }
+
+  // Save बटन क्लिक होते ही तुरंत ताज़ा डेटा सेव होगा
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.textContent || "").trim().toLowerCase();
+    if (txt.includes("save profile") || txt.includes("save & next") || txt === "save") {
+      setTimeout(syncSaveMyProfileToStorage, 120);
+    }
+  });
+
+  // फोटो अपलोड या कोई भी इनपुट बदलने पर भी बैकअप ताज़ा रखें
+  document.addEventListener("change", (e) => {
+    if (e.target.closest("#myProfileView, .profile-form, #profileName, #profileAge, #profileBio, #profileCity, #profileGender, #profilePronouns, #profileIntent, #profileInterests")) {
+      setTimeout(syncSaveMyProfileToStorage, 150);
+    }
+  });
+
+  /**
+   * 3. Iframe बंद करने का सिंगल फंक्शन
+   */
+  function closeUnifiedProfileView() {
+    const frame = document.getElementById("profileViewFrame");
+    if (frame) frame.style.display = "none";
+    document.body.style.overflow = "";
+  }
+
+  /**
+   * 4. एकलौता ओपन फंक्शन — हमेशा ताज़ा सेव्ड डेटा को प्राथमिकता देगा
+   */
+  window.openUnifiedProfileView = function (profile = {}, mode = "chat") {
+    const frame = document.getElementById("profileViewFrame");
+    if (!frame) return;
+
+    const liveData = getFreshLiveMyProfileData();
+    let savedLatest = {};
+    try {
+      savedLatest = JSON.parse(localStorage.getItem("rc_saved_my_profile_latest") || "{}");
+    } catch (e) {}
+
+    // लाइव और लेटेस्ट सेव्ड को मिलाकर हमेशा सबसे ताज़ा अपनी प्रोफ़ाइल तैयार रखें
+    const myLatest = Object.assign({}, savedLatest, liveData, {
+      photos: liveData.photos.length ? liveData.photos : (savedLatest.photos || []),
+      details: Object.assign({}, savedLatest.details || {}, liveData.details || {})
+    });
+
+    const myNameLower = (myLatest.name || "").trim().toLowerCase();
+    const clickedNameLower = (profile.name || "").trim().toLowerCase();
+    const isMyOwn =
+      profile.id === "my-profile" ||
+      (myNameLower && clickedNameLower && myNameLower === clickedNameLower);
+
+    // अगर अपनी प्रोफ़ाइल है तो हमेशा ताज़ा myLatest डेटा ओवरराइट होगा (पुरानी डिफ़ॉल्ट नहीं दिखेगी)
+    const mergedData = isMyOwn
+      ? Object.assign({}, profile, myLatest, {
+          photo: myLatest.photo || profile.photo || "",
+          photos: myLatest.photos.length ? myLatest.photos : (profile.photos || []),
+          cover: myLatest.cover || profile.cover || ""
+        })
+      : {
+          id: profile.id || "",
+          name: profile.name || "Member",
+          age: profile.age || "",
+          city: profile.city || "",
+          gender: profile.gender || "",
+          pronouns: profile.pronouns || "",
+          intent: profile.intent || "",
+          bio: profile.bio || "",
+          tags: Array.isArray(profile.tags) ? profile.tags : [],
+          verified: !!profile.verified,
+          online: true,
+          status: profile.status || "online",
+          photo: profile.photo || "",
+          photos: Array.isArray(profile.photos) && profile.photos.length
+            ? profile.photos
+            : (profile.photo ? [profile.photo] : []),
+          cover: profile.cover || myLatest.cover || "",
+          details: profile.details || {}
+        };
+
+    // पहले localStorage में ताज़ा डेटा सेव करें
+    try {
+      localStorage.setItem(
+        "rc_active_profile_view",
+        JSON.stringify({ mode, userData: mergedData })
+      );
+    } catch (e) {}
+
+    // Iframe दिखाएं
+    frame.style.display = "block";
+    document.body.style.overflow = "hidden";
+
+    if (!history.state || !history.state.profileModalOpen) {
+      history.pushState({ profileModalOpen: true }, "");
+    }
+
+    // Iframe में ताज़ा डेटा भेजें
+    const send = () => {
+      try {
+        frame.contentWindow.postMessage(
+          { type: "OPEN_PROFILE_VIEW", mode: mode, user: mergedData, userData: mergedData },
+          "*"
+        );
+      } catch (e) {
+        console.log("Profile frame message error:", e);
+      }
+    };
+
+    if (frame.contentDocument && frame.contentDocument.readyState === "complete") {
+      send();
+    } else {
+      frame.onload = send;
+    }
+  };
+
+  // Back बटन (मोबाइल ब्राउज़र)
+  window.addEventListener("popstate", () => {
+    const frame = document.getElementById("profileViewFrame");
+    if (frame && frame.style.display === "block") {
+      closeUnifiedProfileView();
+    }
+  });
+
+  // Back बटन (Iframe के अंदर वाला)
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "CLOSE_PROFILE_VIEW") {
+      closeUnifiedProfileView();
+      if (history.state && history.state.profileModalOpen) {
+        history.back();
+      }
+    }
+  });
+
+  // 1. Audio और Video Connections कार्ड्स
+  window.addEventListener("redchilli:open-profile", (event) => {
+    const { profile, connectionType } = event.detail || {};
+    if (!profile) return;
+    window.openUnifiedProfileView(
+      profile,
+      connectionType === "video" ? "video" : "audio"
+    );
+  });
+
+  // 2. सभी .person कार्ड्स पर क्लिक
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("button, a, .modal-overlay, [role='dialog']")) return;
+
+    const card = e.target.closest("#dashboardPeople .person, #dashboardPeopleRow2 .person, .person");
+    if (!card) return;
+
+    const nameEl = card.querySelector(".person-name, .person-body strong");
+    const rawName = nameEl ? nameEl.textContent.split(",")[0].trim() : "";
+
+    const list =
+      typeof getCombinedDashboardProfiles === "function"
+        ? getCombinedDashboardProfiles()
+        : typeof profiles !== "undefined" && Array.isArray(profiles)
+          ? profiles
+          : [];
+
+    const matched = list.find(
+      (p) => String(p.name || "").trim().toLowerCase() === rawName.toLowerCase()
+    );
+
+    const userData = matched || {
+      name: rawName || "User",
+      bio: card.querySelector(".person-body p")?.textContent?.trim() || "",
+      online: true,
+      verified: !!card.querySelector(".verified"),
+      status: "online"
+    };
+
+    const cardText = card.textContent.toLowerCase();
+    let mode = "chat";
+    if (cardText.includes("audio")) mode = "audio";
+    else if (cardText.includes("video")) mode = "video";
+
+    window.openUnifiedProfileView(userData, mode);
+  });
+</script>
+
+
+<script>
+    // ye Audio या Video का card profile me click karne par user ka data alg frame me khulti hai
+  document.addEventListener("click", function (e) {
+
+    const card = e.target.closest("#audioRail .dating-card, #videoRail .dating-card, .dating-card");
+    if (!card) return;
+
+    // 1. पता करें कि कार्ड Audio वाला है या Video वाला
+    const isVideo =
+      !!card.closest("#videoRail") ||
+      (card.textContent || "").toLowerCase().includes("video");
+    const mode = isVideo ? "video" : "audio";
+
+    // 2. कार्ड से नाम, उम्र, शहर, बायो, टैग्स और फोटो निकालें
+    const nameRaw = card.querySelector(".dating-name")?.textContent || "";
+    const ageText = card.querySelector(".dating-age")?.textContent?.trim() || "";
+    const cleanName = nameRaw.replace(ageText, "").replace("✓", "").trim();
+
+    const userData = {
+      name: cleanName || "Member",
+      age: ageText,
+      city: (card.querySelector(".dating-location")?.textContent || "").replace("📍", "").trim(),
+      bio: card.querySelector(".dating-bio")?.textContent?.trim() || "",
+      tags: Array.from(card.querySelectorAll(".dating-tag")).map(el => el.textContent.trim()).filter(Boolean),
+      verified: !!card.querySelector(".dating-verified"),
+      photo: card.querySelector(".dating-card-photo img")?.src || "",
+      online: true,
+      status: "online"
+    };
+
+    // 3. अगर previewProfiles में पूरा डेटा मौजूद है तो वहाँ से मिला लें
+    if (typeof previewProfiles !== "undefined" && Array.isArray(previewProfiles)) {
+      const found = previewProfiles.find(
+        p => String(p.name || "").trim().toLowerCase() === cleanName.toLowerCase()
+      );
+      if (found) {
+        Object.assign(userData, found, {
+          photo: userData.photo || found.photo || ""
+        });
+      }
+    }
+
+    // 4. सीधे iframe में Audio या Video मोड के साथ खोलें
+    if (typeof window.openUnifiedProfileView === "function") {
+      window.openUnifiedProfileView(userData, mode);
+    } else {
+      alert("openUnifiedProfileView Not found!");
+    }
+  });
+</script>
+
+<script>
+//-- ===== 🔥 ऑडियो-वीडियो कॉल, चिल्ली कॉइन पॉप-अप और फ्रेम बंद करने का जुगाड़ ===== -->
+  const AUDIO_CALL_URL = "/Extra code check /audio call.html";
+  const VIDEO_CALL_URL = "/Extra code check /vidio call.html";
+
+  function unlockPageScroll() {
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+    document.body.style.position = "";
+    document.body.classList.remove("modal-open", "no-scroll", "locked");
+    document.documentElement.classList.remove("modal-open", "no-scroll", "locked");
+  }
+
+    function closeAllProfileFrames() {
+    if (typeof closeProfileView === "function") closeProfileView();
+    if (typeof closeProfileModal === "function") closeProfileModal();
+
+    document.querySelectorAll("iframe").forEach((frame) => {
+      const src = frame.getAttribute("src") || "";
+      if (src.toLowerCase().includes("profile") || frame.closest(".modal, .overlay, [id*='profile'], [id*='Profile']")) {
+        const container = frame.closest(".modal, .overlay, [id*='profile'], [id*='Profile']");
+        if (container) {
+          container.classList.remove("open", "active", "show");
+          container.style.display = "none";
+        }
+        frame.style.display = "none";
+      }
+    });
+
+    unlockPageScroll();
+  }
+
+
+
+  function showCoinAlert(minCoins = 10) {
+    if (typeof checkCoinsBeforeCall === "function") {
+      checkCoinsBeforeCall(minCoins);
+    }
+    const coinModal = document.getElementById("coinAlertModal");
+    if (coinModal) {
+      coinModal.style.zIndex = "99999999";
+      coinModal.style.display = "flex";
+      coinModal.classList.add("open");
+    }
+  }
+
+  // ✅ 1. डैशबोर्ड के लाल "Audio Call" / "Video Call" बटन पर क्लिक हो,
+  // तो Profile View iframe बिल्कुल न खुले—सीधे कॉइन्स चेक हों!
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, a");
+    if (!btn) return;
+
+    const text = (btn.textContent || "").trim().toLowerCase();
+    const isAudio = text === "audio call";
+    const isVideo = text === "video call";
+    if (!isAudio && !isVideo) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    if (typeof checkCoinsBeforeCall === "function" && !checkCoinsBeforeCall(10)) {
+      showCoinAlert(10);
+      return;
+    }
+
+    const url = isAudio ? AUDIO_CALL_URL : VIDEO_CALL_URL;
+    window.location.href = `${url}?t=${Date.now()}`;
+  }, true);
+
+  // ✅ 2. जब Profile View iframe के अंदर से कोई बटन दबे
+  window.addEventListener("message", (event) => {
+    const data = event.data || {};
+
+    if (data.type === "CLOSE_PROFILE_VIEW") {
+      closeAllProfileFrames();
+      return;
+    }
+
+    if (data.type === "OPEN_COIN_ALERT_AND_CLOSE" || data.type === "OPEN_CHILLI_COINS") {
+      showCoinAlert(data.minCoins || 10);
+      return;
+    }
+
+    if (data.type === "START_AUDIO_CALL") {
+      if (typeof checkCoinsBeforeCall === "function" && !checkCoinsBeforeCall(10)) {
+        showCoinAlert(10);
+        return;
+      }
+      window.location.href = `${AUDIO_CALL_URL}?name=${encodeURIComponent(data.name || "")}&userId=${encodeURIComponent(data.userId || "")}&t=${Date.now()}`;
+      return;
+    }
+
+    if (data.type === "START_VIDEO_CALL") {
+      if (typeof checkCoinsBeforeCall === "function" && !checkCoinsBeforeCall(10)) {
+        showCoinAlert(10);
+        return;
+      }
+      if (typeof openVideoCall === "function") {
+        openVideoCall(data.name, data.userId);
+      } else {
+        window.location.href = `${VIDEO_CALL_URL}?name=${encodeURIComponent(data.name || "")}&userId=${encodeURIComponent(data.userId || "")}&t=${Date.now()}`;
+      }
+    }
+  });
+
+  // ✅ 3. Coin Alert के "Check out Chilli Coins →" बटन पर क्लिक होने पर
+  document.getElementById("goToCoinsFromAlertBtn")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const modal = document.getElementById("coinAlertModal");
+    if (modal) {
+      modal.classList.remove("open", "active", "show");
+      modal.style.display = "none";
+    }
+
+    closeAllProfileFrames();
+    unlockPageScroll();
+
+    if (typeof setView === "function") {
+      setView("coins");
+    }
+  }, true);
+</script>
+
+
 <script src="/Extra code check /billing razorpay.js"></script>
 
 <script src="/Extra code check /Premium.js"></script>
+
+
+<script>
+(function () {
+  if (document.getElementById("rcMenuBtn")) return;
+
+  // ☰ बटन बनाएँ
+  const btn = document.createElement("button");
+  btn.id = "rcMenuBtn";
+  btn.type = "button";
+  btn.setAttribute("aria-label", "Menu");
+  btn.innerHTML = "&#9776;";
+  document.body.appendChild(btn);
+
+  // पीछे का धुंधला backdrop बनाएँ
+  const backdrop = document.createElement("div");
+  backdrop.id = "rcSidebarBackdrop";
+  document.body.appendChild(backdrop);
+
+  // खोलने / बंद करने का काम
+  const toggleMenu = (force) => {
+    const open = typeof force === "boolean"
+      ? force
+      : !document.body.classList.contains("rc-sidebar-open");
+    document.body.classList.toggle("rc-sidebar-open", open);
+  };
+
+  btn.addEventListener("click", () => toggleMenu());
+  backdrop.addEventListener("click", () => toggleMenu(false));
+
+})();
+</script>
+
+
 
 </html>
 </body>

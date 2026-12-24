@@ -126,7 +126,74 @@ body{background:#fff}
   padding: 16px !important;
   font-size: 17px !important;
 }
+
+
+/* ===== Real GIPHY GIF & Sticker Grid ===== */
+.giphy-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.giphy-results.stickers-mode {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.giphy-item {
+  width: 100%;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #f1f3f4;
+  cursor: pointer;
+  display: block;
+}
+.giphy-results.stickers-mode .giphy-item {
+  height: 92px;
+  object-fit: contain;
+  background: transparent;
+  padding: 4px;
+}
+.giphy-status {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 13px;
+  color: #667781;
+  padding: 18px 8px;
+}
+.msg.gif-msg,
+.msg.sticker-msg {
+  background: transparent;
+  box-shadow: none;
+  padding: 2px;
+}
+.msg.gif-msg .media {
+  max-width: min(250px, 68vw);
+  max-height: 260px;
+  border-radius: 10px;
+  display: block;
+}
+.msg.sticker-msg .media {
+  max-width: 150px;
+  max-height: 150px;
+  object-fit: contain;
+  border-radius: 6px;
+  display: block;
+}
+.msg.gif-msg .meta,
+.msg.sticker-msg .meta {
+  background: rgba(217, 253, 211, 0.92);
+  border-radius: 12px;
+  padding: 2px 7px;
+  margin-top: 4px;
+  display: inline-flex;
+  float: right;
+}
+.msg.received.gif-msg .meta,
+.msg.received.sticker-msg .meta {
+  background: rgba(255, 255, 255, 0.92);
+}
 </style>
+
 </head>
 <body>
 <main class="app">
@@ -170,17 +237,15 @@ body{background:#fff}
     <div class="picker-body" id="emojiBody">
       <div id="emojiContent"></div>
     </div>
-    <div class="picker-body gif-panel" id="gifBody">
-      <div class="gif-grid">
-        <button class="gif-card" data-gif="😂">😂<br>LOL</button><button class="gif-card" data-gif="😍">😍<br>Love</button>
-        <button class="gif-card" data-gif="👏">👏<br>Well done</button><button class="gif-card" data-gif="🥹">🥹<br>Emotional</button>
-        <button class="gif-card" data-gif="🔥">🔥<br>Fire</button><button class="gif-card" data-gif="🎉">🎉<br>Celebration</button>
-      </div>
-      <p class="gif-note">यह demo GIF panel है। असली animated GIF खोजने और भेजने के लिए GIF provider/API जोड़ना होगा।</p>
+       <div class="picker-body gif-panel" id="gifBody">
+      <div class="giphy-results" id="gifResults"></div>
     </div>
     <div class="picker-body sticker-panel" id="stickerBody">
+      <div class="giphy-results stickers-mode" id="stickerResults"></div>
+    </div>
+    
+    <div class="picker-body sticker-panel" id="stickerBody">
       <div class="sticker-grid" id="stickerGrid"></div>
-      <p class="sticker-note">स्टिकर पर टैप करके चैट में भेजें। असली WhatsApp sticker packs अलग से जोड़ने होंगे।</p>
     </div>
   </div>
 
@@ -294,7 +359,7 @@ const req = chatDB.transaction('messages', 'readonly')
 
 
 function dateKey(d){const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
-function dateLabel(d){const x=new Date(d),now=new Date();if(dateKey(x)===dateKey(now))return 'आज';const y=new Date(now);y.setDate(y.getDate()-1);if(dateKey(x)===dateKey(y))return 'कल';return x.toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'})}
+function dateLabel(d){const x=new Date(d),now=new Date();if(dateKey(x)===dateKey(now))return 'today';const y=new Date(now);y.setDate(y.getDate()-1);if(dateKey(x)===dateKey(y))return 'tomorrow';return x.toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'})}
 let lastRenderedDay='';
 function ensureDayDivider(date){const key=dateKey(date);if(key!==lastRenderedDay){const sep=document.createElement('div');sep.className='day';sep.textContent=dateLabel(date);sep.dataset.day=key;messages.appendChild(sep);lastRenderedDay=key}}
 const allEmojis=[
@@ -649,7 +714,7 @@ $('micBtn').onclick=async()=>{
   r.onstop=()=>{
    btn.disabled=false;btn.classList.remove('recording');btn.setAttribute('aria-label','Record voice message');$('contactSub').textContent='Message';stream.getTracks().forEach(t=>t.stop());
    if(chunks.length){const blob=new Blob(chunks,{type:r.mimeType||chunks[0].type||'audio/webm'});pendingVoiceFile=new File([blob],'Voice-message.'+(blob.type.includes('mp4')?'m4a':'webm'),{type:blob.type});pendingVoiceUrl=URL.createObjectURL(blob);$('voiceReviewAudio').src=pendingVoiceUrl;$('voiceReviewOverlay').classList.add('open');}
-   else toast('आवाज़ रिकॉर्ड नहीं हुई। फिर से कोशिश करें।');
+   else toast('Sound was not recorded. Try again।');
   };
   r.start(250);toast('रिकॉर्डिंग चालू है। बोलने के बाद माइक दोबारा दबाकर रोकें, फिर सुनकर Send करें।');
  }catch(e){toast(e.name==='NotAllowedError'?'फोन/ब्राउज़र सेटिंग में माइक्रोफोन अनुमति दें।':'माइक उपलब्ध नहीं है। HTTPS पर खोलकर दोबारा कोशिश करें।')}
@@ -685,9 +750,6 @@ document.getElementById("contactSub").textContent =
   
   
   
-
-
-
 //== back arow btn wapas मुख्य menu me jane keliye
 document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   if (window.opener && !window.opener.closed) {
@@ -1307,6 +1369,176 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         localStorage.setItem(THREADS_KEY, JSON.stringify(filtered));
       } catch (_) {}
     };
+  }
+})();
+</script>
+
+
+
+<!--ye giphy aur stiker api kay waala -->
+<script>
+(function () {
+  const GIPHY_API_KEY = "OWd8v0sF5JezkOpwJZbUjYY03KNCO88U";
+  const gifResults = document.getElementById("gifResults");
+  const stickerResults = document.getElementById("stickerResults");
+  const searchInput = document.getElementById("pickerSearch");
+  const quickTags = document.getElementById("gifQuickTags");
+
+  let lastLoaded = { gifs: "", stickers: "" };
+  let searchTimer = null;
+
+  // 1) addMessage को अपग्रेड करें ताकि GIPHY URL (https://...) भी असली GIF/Sticker की तरह रेंडर हो
+  const baseAddMessage = window.addMessage;
+  if (typeof baseAddMessage === "function") {
+    window.addMessage = function (text = "", file = null, kind = "text", opts = {}) {
+      if ((kind === "giphy_gif" || kind === "giphy_sticker") && typeof text === "string" && text.startsWith("http")) {
+        const el = baseAddMessage.call(this, "", null, kind, { ...opts, noSave: true });
+        el.classList.remove("emoji-only");
+        el.classList.add(kind === "giphy_sticker" ? "sticker-msg" : "gif-msg");
+        el.dataset.mediaUrl = text;
+
+        const img = document.createElement("img");
+        img.className = "media";
+        img.src = text;
+        img.alt = kind === "giphy_sticker" ? "Sticker" : "GIF";
+        img.loading = "lazy";
+        img.addEventListener("click", () => {
+          if (typeof openMedia === "function") openMedia(text, img.alt, el);
+        });
+
+        const meta = el.querySelector(".meta");
+        el.insertBefore(img, meta || null);
+
+        if (!opts || !opts.noSave) {
+          const stamp = opts.timestamp || new Date().toISOString();
+          const direction = opts.direction || "sent";
+          const status = opts.status || "sent";
+          if (typeof storeChatRecord === "function") {
+            storeChatRecord({ text, file: null, kind, timestamp: stamp, direction, status });
+          }
+          // Recent Chats (dashboard sync)
+          try {
+            const THREADS_KEY = "rc_recent_chats_v1";
+            const params = new URLSearchParams(window.location.search);
+            const userId = (params.get("userId") || "").trim();
+            const name = (params.get("name") || "Member").trim();
+            const age = (params.get("age") || "").trim();
+            const st = (params.get("status") || "offline").trim();
+            const threadKey = (userId || `${name}_${age}`).toLowerCase().trim();
+            if (name && name.toLowerCase() !== "chat") {
+              const list = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
+              const idx = list.findIndex(x => x.key === threadKey);
+              const prev = idx > -1 ? list[idx] : {};
+              const imgEl = document.querySelector("#contactAvatar img");
+              const photo = (imgEl && !imgEl.src.startsWith("blob:") ? imgEl.src : "") || prev.photo || "";
+              const updated = {
+                key: threadKey, userId, name, age, status: st, photo,
+                lastMessage: kind === "giphy_sticker" ? "💟 Sticker" : "🎞️ GIF",
+                lastSender: direction === "received" ? "them" : "me",
+                lastStatus: status,
+                unreadCount: direction === "received" ? (Number(prev.unreadCount || 0) + 1) : 0,
+                updatedAt: new Date(stamp).getTime()
+              };
+              if (idx > -1) list.splice(idx, 1);
+              list.unshift(updated);
+              localStorage.setItem(THREADS_KEY, JSON.stringify(list.slice(0, 100)));
+            }
+          } catch (_) {}
+        }
+        return el;
+      }
+      return baseAddMessage.apply(this, arguments);
+    };
+  }
+
+  // 2) GIPHY से GIF या Stickers लोड करने वाला फंक्शन
+  async function loadGiphy(type = "gifs", query = "") {
+    const box = type === "stickers" ? stickerResults : gifResults;
+    if (!box) return;
+
+    const cleanQ = (query || "").trim();
+    if (quickTags && type === "gifs") {
+      quickTags.style.display = cleanQ ? "none" : "grid";
+    }
+
+    box.innerHTML = `<div class="giphy-status">Loading ${type === "stickers" ? "stickers" : "GIFs"}...</div>`;
+
+    const url = cleanQ
+      ? `https://api.giphy.com/v1/${type}/search?api_key=${GIPHY_API_KEY}&q=${encodeURIComponent(cleanQ)}&limit=50&rating=g`
+      : `https://api.giphy.com/v1/${type}/trending?api_key=${GIPHY_API_KEY}&limit=50&rating=g`;
+
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      const items = Array.isArray(json.data) ? json.data : [];
+
+      box.innerHTML = "";
+      if (!items.length) {
+        box.innerHTML = `<div class="giphy-status">Kuch nahi mila, doosra shabd search karein.</div>`;
+        return;
+      }
+
+      items.forEach(item => {
+        const previewUrl =
+          item.images?.fixed_width_small?.url ||
+          item.images?.fixed_width?.url ||
+          item.images?.original?.url;
+        const sendUrl =
+          item.images?.downsized_medium?.url ||
+          item.images?.fixed_width?.url ||
+          previewUrl;
+        if (!previewUrl) return;
+
+        const img = document.createElement("img");
+        img.className = "giphy-item";
+        img.src = previewUrl;
+        img.alt = item.title || (type === "stickers" ? "Sticker" : "GIF");
+        img.loading = "lazy";
+        img.addEventListener("click", () => {
+          const kind = type === "stickers" ? "giphy_sticker" : "giphy_gif";
+          window.addMessage(sendUrl, null, kind);
+          if (typeof setPicker === "function") setPicker(false);
+        });
+        box.appendChild(img);
+      });
+
+      lastLoaded[type] = cleanQ;
+    } catch (err) {
+      console.error("GIPHY load error:", err);
+      box.innerHTML = `<div class="giphy-status">Load nahi ho paya — internet ya API key limit check karein.</div>`;
+    }
+  }
+
+  // 3) GIF के quick tags (LOL, Love, Well done, Emotional, Fire, Celebration)
+  document.querySelectorAll("[data-gif-query]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const q = btn.dataset.gifQuery || "";
+      if (searchInput) searchInput.value = q;
+      loadGiphy("gifs", q);
+    });
+  });
+
+  // 4) टैब बदलते ही ट्रेंडिंग GIF / Stickers अपने आप लोड हों
+  document.querySelectorAll(".picker-tab").forEach(tabBtn => {
+    tabBtn.addEventListener("click", () => {
+      const tab = tabBtn.dataset.tab;
+      if (tab === "gif") loadGiphy("gifs", "");
+      if (tab === "sticker") loadGiphy("stickers", "");
+    });
+  });
+
+  // 5) Search बॉक्स में टाइप करते ही लाइव सर्च
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim();
+      const active = document.querySelector(".picker-tab.active")?.dataset.tab;
+      if (active !== "gif" && active !== "sticker") return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        loadGiphy(active === "sticker" ? "stickers" : "gifs", q);
+      }, 350);
+    });
   }
 })();
 </script>

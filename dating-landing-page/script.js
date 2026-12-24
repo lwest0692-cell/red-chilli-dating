@@ -525,6 +525,7 @@ if (typeof firebase !== 'undefined') {
 }
 
 
+
 /* ===== AUTH FUNCTIONS ===== */
 
 //== google login 
@@ -826,3 +827,5 @@ function openPublicPageFromModal(pageName) {
     closeLoginModal();
     openPublicPage(pageName);
 }
+
+

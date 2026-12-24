@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile View</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    background: #ffffff;
+    color: #18181b;
+    margin: 0;
+    padding: 0;
+  }
+
+  .profile-wrapper {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0 14px;
+    background: #ffffff;
+  }
+
+  .profile-cover {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    margin-top: 20px;
+    border-radius: 0;
+    background: linear-gradient(135deg, #270b18, #7f1d3a, #e11d48);
+    background-size: cover;
+    background-position: center;
+    padding: 20px;
+    margin-bottom: 85px;
+  }
+
+  .back-btn {
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 10px 22px;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+
+  .cover-bottom-bar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: -60px;
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+  }
+
+  .profile-photo {
+    width: 220px;
+    height: 220px;
+    border-radius: 0;
+    background: #f4f4f5;
+    border: 3px solid #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #71717a;
+    font-size: 18px;
+    font-weight: 600;
+    object-fit: cover;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .user-meta {
+    padding-bottom: 72px;
+  }
+
+  .user-meta h1 {
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+  }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 10px 0 22px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .btn-message {
+    flex: 1;
+    height: 52px;
+    border-radius: 0;
+    border: 1px solid #d4d4d8;
+    background: #ffffff;
+    color: #18181b;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .btn-like {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    background: radial-gradient(circle at 30% 25%, #ff85a2 0%, #e11d48 55%, #9f1239 100%);
+    color: #ffffff;
+    font-size: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow:
+      0 8px 20px rgba(225, 29, 72, 0.45),
+      inset 0 4px 8px rgba(255, 255, 255, 0.65),
+      inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    transition: transform 0.15s ease;
+  }
+
+  .btn-like:active {
+    transform: scale(0.92);
+  }
+
+  .btn-hello {
+    flex: 1;
+    height: 52px;
+    border-radius: 0;
+    border: none;
+    background: #18181b;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .email-love-box {
+    margin: 0 0 24px;
+    min-height: 165px;
+    padding: 28px 24px;
+    border-radius: 0;
+    background: linear-gradient(135deg, #4c0519 0%, #9f1239 45%, #e11d48 85%, #fb7185 100%);
+    border: 1px solid #f43f5e;
+    box-shadow: 0 10px 28px rgba(225, 29, 72, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .email-love-box::after {
+    content: "❤";
+    position: absolute;
+    right: 90px;
+    top: -15px;
+    font-size: 140px;
+    color: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+  }
+
+  .email-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .email-svg-box {
+    width: 64px;
+    height: 64px;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .email-love-box h3 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  .email-love-box p {
+    font-size: 15px;
+    color: #ffe4e6;
+  }
+
+  .toggle-switch {
+    position: relative;
+    width: 56px;
+    height: 30px;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 30px;
+    cursor: pointer;
+    transition: 0.25s;
+  }
+
+  .toggle-slider::before {
+    content: "";
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.25s;
+  }
+
+  .toggle-switch input:checked + .toggle-slider {
+    background: #ffffff;
+  }
+
+  .toggle-switch input:checked + .toggle-slider::before {
+    background: #e11d48;
+    transform: translateX(26px);
+  }
+
+  .photo-slider-wrap {
+    padding: 0 0 28px;
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .photo-slider-wrap::-webkit-scrollbar {
+    display: none;
+  }
+
+  .glass-photo-card {
+    flex: 0 0 310px;
+    height: 390px;
+    border-radius: 0;
+    background: linear-gradient(135deg, rgba(244, 244, 245, 0.85), rgba(254, 205, 211, 0.45));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid #e4e4e7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #52525b;
+    font-size: 18px;
+    font-weight: 600;
+    overflow: hidden;
+  }
+
+  .about-section {
+    padding: 0 0 28px;
+    width: 100%;
+  }
+
+  .about-section h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #18181b;
+    margin-bottom: 12px;
+    border-bottom: none;
+  }
+
+  .about-open-space {
+    width: 100%;
+    min-height: 100px;
+    font-size: 16px;
+    line-height: 1.65;
+    color: #27272a;
+  }
+
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    padding: 0 0 40px;
+  }
+
+  .section-block h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #18181b;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #18181b;
+  }
+
+  @media (max-width: 720px) {
+    .profile-cover {
+      height: 350px;
+    }
+    .profile-photo {
+      width: 180px;
+      height: 180px;
+    }
+    .user-meta {
+      padding-bottom: 68px;
+    }
+    .user-meta h1 {
+      font-size: 24px;
+    }
+    .glass-photo-card {
+      flex: 0 0 260px;
+      height: 340px;
+    }
+    .profile-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid #e4e4e7;
+    font-size: 15px;
+  }
+
+  .detail-row:last-child {
+    border-bottom: none;
+  }
+
+  .detail-label {
+    color: #52525b;
+    font-weight: 500;
+  }
+
+  .detail-value {
+    color: #18181b;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .call-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 18px;
+    max-width: 520px;
+    margin: 0 auto 22px;
+    background: #18181b;
+    color: #ffffff;
+    border-radius: 0;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  }
+
+  .call-mode-label {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-connect-call {
+    padding: 12px 24px;
+    background: #e11d48;
+    color: #ffffff;
+    border: none;
+    border-radius: 0;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="profile-wrapper">
+
+  <div class="profile-cover">
+    <button class="back-btn" type="button" onclick="goBackPage()">BACK</button>
+    <div class="cover-bottom-bar">
+      <div class="profile-photo">Photo</div>
+      <div class="user-meta">
+        <h1>Name, Age</h1>
+        <div class="status-badge">
+          <span class="status-dot"></span> Online
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn-message" type="button">Message</button>
+    <button class="btn-like" type="button" title="Like">&#10084;</button>
+    <button class="btn-hello" type="button">Say Hello</button>
+  </div>
+
+  <div class="email-love-box">
+    <div class="email-left">
+      <div class="email-svg-box">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="1"></rect>
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+        </svg>
+      </div>
+      <div>
+        <h3>Send Exciting Emails</h3>
+        <p>Send email</p>
+      </div>
+    </div>
+    <label class="toggle-switch">
+      <input type="checkbox">
+      <span class="toggle-slider"></span>
+    </label>
+  </div>
+
+  <div class="photo-slider-wrap">
+    <div class="glass-photo-card">Photo 1</div>
+    <div class="glass-photo-card">Photo 2</div>
+    <div class="glass-photo-card">Photo 3</div>
+    <div class="glass-photo-card">Photo 4</div>
+    <div class="glass-photo-card">Photo 5</div>
+  </div>
+
+  <div class="about-section">
+    <h2>About ME</h2>
+    <div class="about-open-space" id="aboutMeText"></div>
+  </div>
+
+  <div class="profile-grid">
+    <div class="section-block">
+      <h2>Basic Details</h2>
+      <div class="detail-row"><span class="detail-label">Relationship goal</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Pronouns</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">City</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Gender</span><span class="detail-value">—</span></div>
+    </div>
+
+    <div class="section-block">
+      <h2>Profile details</h2>
+      <div class="detail-row"><span class="detail-label">Interest</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Looking For</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Open to</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Add Language</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Zodiac</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Education</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Family plans</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Communication Style</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Love Style</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Pets</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Drinking</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Smoking</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Workout</span><span class="detail-value">—</span></div>
+      <div class="detail-row"><span class="detail-label">Social media</span><span class="detail-value">—</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CALL_MIN_COINS = 10;
+  const AUDIO_CALL_PATH = "/Extra code check /audio call.html";
+  const VIDEO_CALL_PATH = "/Extra code check /vidio call.html";
+
+  function renderProfileMode(mode, userData = {}) {
+    // 1. कवर बैनर
+    const coverEl = document.querySelector(".profile-cover");
+    const savedCover = userData.cover || localStorage.getItem("rc_shared_cover_123_v1");
+    if (coverEl && savedCover) {
+      coverEl.style.backgroundImage =
+        savedCover.startsWith("url(") || savedCover.startsWith("linear-gradient")
+          ? savedCover
+          : `url("${savedCover}")`;
+      coverEl.style.backgroundSize = "cover";
+      coverEl.style.backgroundPosition = "center";
+    }
+
+    // 2. मेन प्रोफाइल फोटो
+    const mainPhotoEl = document.querySelector(".profile-photo");
+    if (mainPhotoEl) {
+      const mainImg = userData.photo || (Array.isArray(userData.photos) ? userData.photos[0] : "");
+      if (mainImg) {
+        mainPhotoEl.innerHTML = `<img src="${mainImg}" alt="Profile Photo" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+      } else {
+        mainPhotoEl.textContent = (userData.name || "P").charAt(0).toUpperCase();
+      }
+    }
+
+    // 3. नाम, उम्र और स्टेटस
+    const nameEl = document.querySelector(".user-meta h1");
+    if (nameEl) {
+      const displayName = userData.name || "Name";
+      const displayAge = userData.age ? `, ${userData.age}` : "";
+      nameEl.textContent = `${displayName}${displayAge}`;
+    }
+
+    const statusBadge = document.querySelector(".status-badge");
+    if (statusBadge) {
+      const isOnline = String(userData.status || "online").toLowerCase() === "online";
+      statusBadge.innerHTML = `<span class="status-dot" style="background:${isOnline ? '#22c55e' : '#a1a1aa'}"></span> ${isOnline ? 'Online' : 'Offline'}`;
+    }
+
+    // 4. मोड के हिसाब से बटन (chat / audio / video)
+    const actionContainer = document.querySelector(".action-row, .call-action-bar");
+    if (actionContainer) {
+      const safeName = (userData.name || "").replace(/'/g, "\\'");
+      const safeAge = userData.age || "";
+      const safeId = userData.id || "";
+
+      if (mode === "audio") {
+        actionContainer.className = "call-action-bar";
+        actionContainer.innerHTML = `
+          <div class="call-mode-label">📞 Audio</div>
+          <button class="btn-connect-call" type="button" onclick="startAudioCall('${safeName}', '${safeId}')">Connect Audio</button>
+        `;
+      } else if (mode === "video") {
+        actionContainer.className = "call-action-bar";
+        actionContainer.innerHTML = `
+          <div class="call-mode-label">🎥 Video</div>
+          <button class="btn-connect-call" type="button" onclick="startVideoCall('${safeName}', '${safeId}')">Connect Video</button>
+        `;
+      } else {
+        actionContainer.className = "action-row";
+        actionContainer.innerHTML = `
+          <button class="btn-message" type="button" onclick="handleChatAction('${safeName}', '${safeAge}', '${safeId}')">Message</button>
+          <button class="btn-like" type="button" title="Like" onclick="handleLikeAction('${safeName}', '${safeAge}')">&#10084;</button>
+          <button class="btn-hello" type="button" onclick="handleChatAction('${safeName}', '${safeAge}', '${safeId}')">Say Hello</button>
+        `;
+      }
+    }
+
+    // 5. 5 फोटो स्लाइडर (Photo 2 से 6)
+    const sliderWrap = document.querySelector(".photo-slider-wrap");
+    if (sliderWrap) {
+      const extraPhotos = Array.isArray(userData.photos) ? userData.photos.slice(1, 6) : [];
+      const cards = sliderWrap.querySelectorAll(".glass-photo-card");
+
+      if (extraPhotos.length > 0) {
+        sliderWrap.style.display = "flex";
+        cards.forEach((card, idx) => {
+          const src = extraPhotos[idx];
+          if (src) {
+            card.style.display = "flex";
+            card.innerHTML = `<img src="${src}" alt="Photo ${idx + 2}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+          } else {
+            card.style.display = "none";
+          }
+        });
+      } else {
+        sliderWrap.style.display = "none";
+      }
+    }
+
+    // 6. About ME (खाली हो तो छुपाएं)
+    const aboutText = document.getElementById("aboutMeText");
+    const aboutSection = document.querySelector(".about-section");
+    if (aboutText && aboutSection) {
+      const bioVal = (userData.bio || "").trim();
+      aboutText.textContent = bioVal;
+      aboutSection.style.display = bioVal ? "block" : "none";
+    }
+
+    // 7. Basic Details & Profile Details (सिर्फ भरी हुई दिखेंगी, खाली अपने आप छुप जाएंगी)
+    const d = userData.details || {};
+    const getDetail = (keys) => {
+      for (const k of keys) {
+        if (d[k] !== undefined && d[k] !== null && String(d[k]).trim() !== "") return d[k];
+        const found = Object.keys(d).find((dk) => dk.trim().toLowerCase() === k.toLowerCase());
+        if (found && String(d[found] || "").trim() !== "") return d[found];
+      }
+      return "";
+    };
+
+    const detailsMap = {
+      "Relationship goal": userData.intent || userData.goal || getDetail(["Relationship goal"]),
+      "Pronouns": userData.pronouns || getDetail(["Pronouns"]),
+      "City": userData.city || getDetail(["City"]),
+      "Gender": userData.gender || getDetail(["Gender"]),
+      "Interest": Array.isArray(userData.tags) && userData.tags.length ? userData.tags.join(", ") : (userData.interests || getDetail(["Interests", "Interest"])),
+      "Looking For": userData.lookingFor || getDetail(["Looking for", "Looking For"]),
+      "Open to": userData.openTo || getDetail(["Open to...", "Open to"]),
+      "Add Language": userData.languages || getDetail(["Add languages", "Add Language", "Languages"]),
+      "Zodiac": userData.zodiac || getDetail(["Zodiac"]),
+      "Education": userData.education || getDetail(["Education"]),
+      "Family plans": userData.familyPlans || getDetail(["Family Plans", "Family plans"]),
+      "Communication Style": userData.communicationStyle || getDetail(["Communication Style"]),
+      "Love Style": userData.loveStyle || getDetail(["Love Style"]),
+      "Pets": userData.pets || getDetail(["Pets"]),
+      "Drinking": userData.drinking || getDetail(["Drinking"]),
+      "Smoking": userData.smoking || getDetail(["Smoking"]),
+      "Workout": userData.workout || getDetail(["Workout"]),
+      "Social media": userData.socialMedia || getDetail(["Social Media", "Social media", "Social"])
+    };
+
+    document.querySelectorAll(".detail-row").forEach((row) => {
+      const labelEl = row.querySelector(".detail-label");
+      const valueEl = row.querySelector(".detail-value");
+      if (!labelEl || !valueEl) return;
+
+      const labelKey = labelEl.textContent.trim();
+      let rawVal = detailsMap[labelKey];
+      if (Array.isArray(rawVal)) rawVal = rawVal.join(", ");
+      const val = String(rawVal || "").trim();
+
+      if (
+        !val ||
+        val === "—" ||
+        val === "-" ||
+        val.toLowerCase() === "select" ||
+        val.toLowerCase() === "choose gender" ||
+        val.toLowerCase() === "not added"
+      ) {
+        row.style.display = "none";
+      } else {
+        valueEl.textContent = val;
+        row.style.display = "flex";
+      }
+    });
+  }
+
+  function getParentTarget() {
+    if (window.parent && window.parent !== window) return window.parent;
+    if (window.opener && !window.opener.closed) return window.opener;
+    return null;
+  }
+
+  function goBackPage() {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "CLOSE_PROFILE_VIEW" }, "*");
+    } else if (window.opener && !window.opener.closed) {
+      window.close();
+    } else if (history.length > 1) {
+      history.back();
+    }
+  }
+
+  function handleChatAction(name, age, userId) {
+    const target = getParentTarget();
+    if (target && typeof target.openChatWindow === "function") {
+      target.openChatWindow(name, age, "online", userId);
+    } else {
+      alert(`${name} के साथ चैट खुल रहा है...`);
+    }
+  }
+
+  function handleLikeAction(name, age) {
+    const target = getParentTarget();
+    if (target && typeof target.rcAddNotification === "function") {
+      target.rcAddNotification({ type: "like", name, age: Number(age) || 24, photo: "" });
+    }
+    alert(`आपने ${name} को Like किया ❤️`);
+  }
+
+  function hasEnoughCoins() {
+    const target = getParentTarget();
+    if (target && typeof target.coins === "number") {
+      return target.coins >= CALL_MIN_COINS;
+    }
+    return true;
+  }
+
+  function triggerCoinPopupOrPage() {
+    const target = getParentTarget();
+    if (target && typeof target.checkCoinsBeforeCall === "function") {
+      target.checkCoinsBeforeCall(CALL_MIN_COINS);
+      return;
+    }
+    if (target) {
+      target.postMessage({ type: "OPEN_COIN_ALERT_AND_CLOSE", minCoins: CALL_MIN_COINS }, "*");
+    } else {
+      alert(`Call के लिए कम से कम ${CALL_MIN_COINS} Chilli Coins ज़रूरी हैं।`);
+    }
+  }
+
+  function startAudioCall(name, userId) {
+    const target = getParentTarget();
+    if (!hasEnoughCoins()) {
+      if (target) target.postMessage({ type: "OPEN_COIN_ALERT_AND_CLOSE", minCoins: CALL_MIN_COINS }, "*");
+      triggerCoinPopupOrPage();
+      return;
+    }
+
+    if (target && typeof target.openAudioCall === "function") {
+      target.openAudioCall(name, userId);
+    } else if (target) {
+      target.postMessage({ type: "START_AUDIO_CALL", name, userId }, "*");
+    } else {
+      window.location.href = `${AUDIO_CALL_PATH}?name=${encodeURIComponent(name)}&userId=${encodeURIComponent(userId)}&t=${Date.now()}`;
+    }
+  }
+
+  function startVideoCall(name, userId) {
+    const target = getParentTarget();
+    if (!hasEnoughCoins()) {
+      if (target) target.postMessage({ type: "OPEN_COIN_ALERT_AND_CLOSE", minCoins: CALL_MIN_COINS }, "*");
+      triggerCoinPopupOrPage();
+      return;
+    }
+
+    if (target && typeof target.openVideoCall === "function") {
+      target.openVideoCall(name, userId);
+    } else if (target) {
+      target.postMessage({ type: "START_VIDEO_CALL", name, userId }, "*");
+    } else {
+      window.location.href = `${VIDEO_CALL_PATH}?name=${encodeURIComponent(name)}&userId=${encodeURIComponent(userId)}&t=${Date.now()}`;
+    }
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "OPEN_PROFILE_VIEW") {
+      const mode = event.data.mode || "chat";
+      const data = event.data.userData || event.data.user || {};
+      renderProfileMode(mode, data);
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode") || "chat";
+    let savedPayload = null;
+    try {
+      const raw = localStorage.getItem("rc_active_profile_view");
+      if (raw) savedPayload = JSON.parse(raw);
+    } catch (e) {}
+
+    if (savedPayload && savedPayload.userData) {
+      renderProfileMode(savedPayload.mode || mode, savedPayload.userData);
+    } else {
+      renderProfileMode(mode, { name: "Name", age: "", status: "online" });
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -105,6 +105,34 @@
   95% { transform: rotate(8deg); }
 }
 
+
+
+/* लॉग-इन पॉप-अप को हमेशा सबसे ऊपर रखने के लिए */
+#loginModal {
+    z-index: 999999 !important;
+}
+
+/* पॉप-अप खुलते ही पीछे वाले तीनों कार्ड्स को नीचे रखने के लिए */
+body.login-open .custom-couple-footer,
+body.login-open .custom-couple-footer .solid-card,
+body.login-open .custom-couple-footer .solid-card.active-card {
+    z-index: 1 !important;
+}
+
+/* लाल बटन को ठीक Google बटन के बराबर (छोटा और संतुलित) करने के लिए */
+#loginModal button[onclick="handleEmailLogin()"] {
+    width: 328px !important;      /* Google बटन की चौड़ाई के बराबर */
+    height: 28px !important;      /* Google बटन की ऊँचाई के बराबर */
+    padding: 0 16px !important;
+    font-size: 14px !important;
+    line-height: 40px !important;
+    margin: 0 auto 19px auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 9999px !important;
+}
+
 </style>
 
 
@@ -113,6 +141,8 @@
   <title>Your Website</title>
   
   <!-- 1. FIREBASE SDK (सबसे पहले लोड होगा) -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+  
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 
@@ -568,13 +598,13 @@
          
 
           <div class="space-y-3.5 pt-1">
-              <button onclick="handleEmailLogin()" class="w-full bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-700 hover:to-rose-600 text-white font-extrabold py-4 px-5 rounded-full text-base shadow-lg transition-all flex items-center justify-center gap-3 active:scale-95 cursor-pointer">
+              <button onclick="handleEmailLogin()" class="w-full bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-700 hover:to-rose-600 text-white font-extrabold py-4  px-5 rounded-full text-base shadow-lg transition-all flex items-center justify-center gap-3 active:scale-95 cursor-pointer">
                   <i class="fa-solid fa-envelope text-lg"></i>
                   <span>Log in with phone</span>
               </button>
 
 
-              <button onclick="handleGoogleLogin()" class="w-full bg-white border-2 border-gray-200 hover:border-gray-400 text-gray-800 font-bold py-3.5 px-5 rounded-full text-base shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-3 active:scale-95 cursor-pointer">
+         <!--  <button onclick="handleGoogleLogin()" class="w-full bg-white border-2 border-gray-200 hover:border-gray-400 text-gray-800 font-bold py-3.5 px-5 rounded-full text-base shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-3 active:scale-95 cursor-pointer">
                   <svg class="w-6 h-6" viewBox="0 0 24 24">
                       <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
                       <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.27v3.15C3.25 21.3 7.31 24 12 24z"/>
@@ -582,7 +612,8 @@
                       <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.58l4.01 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
                   </svg>
                   <span>Continue with Google</span>
-              </button>
+              </button> -->
+    <div id="rcGooglePersonalizedBtn" class="flex justify-center w-full mt-1"></div>
           </div>
 
           <div class="pt-1">
@@ -674,6 +705,53 @@
   })();
 </script>
 
+
+<script>
+    /* ===== GOOGLE PERSONALIZED BUTTON (GIS + FIREBASE) ===== */
+
+function handleGoogleCredentialResponse(response) {
+    if (typeof firebase === "undefined" || !firebase.auth) {
+        alert("Firebase Auth load nahi hua hai!");
+        return;
+    }
+
+    const credential = firebase.auth.GoogleAuthProvider.credential(response.credential);
+
+    firebase.auth().signInWithCredential(credential)
+        .then((result) => {
+            sessionStorage.removeItem("rc_google_redirect_pending");
+            if (result && result.user) {
+                rcOpenDashboard(result.user, result);
+            }
+        })
+        .catch((error) => {
+            console.error("Google GIS Login Error:", error);
+            alert("Google Login Error: " + (error && error.message ? error.message : error));
+        });
+}
+
+function rcInitGooglePersonalizedButton() {
+    const btnContainer = document.getElementById("rcGooglePersonalizedBtn");
+    if (!btnContainer || !(window.google && google.accounts && google.accounts.id)) {
+        return;
+    }
+
+    google.accounts.id.initialize({
+        client_id: "581259008314-rt2dg28h6eka567lh2pjsl51adq4jdoc.apps.googleusercontent.com",
+        callback: handleGoogleCredentialResponse
+    });
+
+    google.accounts.id.renderButton(btnContainer, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        width: 320,
+        text: "continue_with"
+    });
+}
+
+window.addEventListener("load", rcInitGooglePersonalizedButton);
+</script>
 
 </body>
 </html>
