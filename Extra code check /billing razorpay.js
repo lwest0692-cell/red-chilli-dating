@@ -1,9 +1,7 @@
-
-
 (() => {
   "use strict";
 //----Redchilli final locking billing chlli conin & premium club rezorpay setup--//
-  const RAZORPAY_KEY_ID = "rzp_test_UCgvPiFf19OmvI";
+  //-- const RAZORPAY_KEY_ID = "rzp_test_UCgvPiFf19OmvI";
   const CURRENCY_KEY = "rc_selected_currency_v1";
   const WALLET_COINS_KEY = "rc_wallet_coins_v1";
   const TX_HISTORY_KEY = "rc_payment_tx_history_v1";
