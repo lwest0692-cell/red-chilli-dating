@@ -471,7 +471,7 @@ if (typeof firebase !== 'undefined') {
 
         sessionStorage.removeItem("rc_google_redirect_pending");
         window.location.replace(
-            "http://localhost:7700/Extra%20code%20check%20/index.html?" + params.toString()
+            "/Extra%20code%20check%20/index.html?" + params.toString()
         );
     };
 
