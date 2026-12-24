@@ -4877,30 +4877,6 @@ article.person p,
 }
 
 
-/* ===== MOBILE MENU & SEARCH FIX ===== */
-#rcMenuBtn {
-    z-index: 99999 !important;
-    pointer-events: auto !important;
-}
-
-@media (max-width: 768px) {
-    /* मोबाइल (डेस्कटॉप ऑफ) पर सिकुड़ा हुआ सर्च बार छिपा दो */
-    .topbar input[type="search"],
-    .topbar input[type="text"],
-    header input[type="search"],
-    header input[type="text"],
-    .search-box,
-    .header-search {
-        display: none !important;
-    }
-
-    /* बाकी हेडर बटनों के बीच थोड़ा साफ़ गैप */
-    .topbar, header, .main-header {
-        padding-left: 64px !important;
-        gap: 6px !important;
-    }
-}
-
 /* ===== ☰ Clean Slide-In Sidebar Drawer  ===== */
 #rcMenuBtn {
   position: fixed;
@@ -4948,8 +4924,13 @@ aside.sidebar {
 }
 
 body.rc-sidebar-open aside.sidebar {
+  display: flex !important;
+  flex-direction: column !important;
+  visibility: visible !important;
+  opacity: 1 !important;
   transform: translateX(0) !important;
 }
+
 
 /* पुराना किनारे वाला तीर छिपाने के लिए */
 #rcSidebarToggle {
