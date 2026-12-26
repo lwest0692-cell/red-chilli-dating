@@ -84,6 +84,22 @@
       border: 1.5px solid #41415c;
     }
 
+    button.record-btn {
+      background: linear-gradient(135deg, #e53935, #ff5252);
+    }
+
+    button.bg-btn {
+      background: linear-gradient(135deg, #1e88e5, #00acc1);
+    }
+
+    button.cancel-btn {
+      display: none;
+      grid-column: span 2;
+      background: #3a3a4a;
+      border: 1.5px solid #ff5252;
+      color: #ff8a80;
+    }
+
     .toggle-row {
       grid-column: span 2;
       display: flex;
@@ -150,6 +166,46 @@
       justify-content: center;
     }
 
+    body.bg-mode {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    body.bg-mode h1,
+    body.bg-mode .controls {
+      display: none;
+    }
+
+    body.bg-mode .canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      border: none;
+      border-radius: 0;
+      z-index: 1;
+    }
+
+    .exit-bg-btn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 9999;
+      width: auto;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      display: none;
+    }
+
+    body.bg-mode .exit-bg-btn {
+      display: block;
+    }
+
     canvas {
       width: 100%;
       height: 100%;
@@ -172,6 +228,7 @@
       border: 1.5px solid #ff9d42;
       pointer-events: none;
       display: none;
+      z-index: 10;
     }
 
     .hint {
@@ -195,10 +252,13 @@
       background: rgba(0,0,0,0.8);
       border: 1.5px solid rgba(255,255,255,0.3);
       border-radius: 8px;
+      z-index: 10;
     }
   </style>
 </head>
 <body>
+
+  <button class="exit-bg-btn" id="exitBgBtn">⚙ SHOW CONTROLS</button>
 
   <h1>🖤 AI BODY BREAKER & REAL MORPH STUDIO</h1>
 
@@ -259,6 +319,19 @@
           <option value="butterfly_peacock">🦚 मयूर तितली (Peacock-Eye Butterfly)</option>
         </optgroup>
 
+        <optgroup label="🕉️ Divine Hindu Designs (भगवान के मुख व दर्शन)">
+          <option value="shiva_face">🔱 महादेव / शिव जी (Lord Shiva + Trishul)</option>
+          <option value="kali_face">🌺 माँ काली (Maa Kali Eyes & Tongue)</option>
+          <option value="durga_face">👑 माँ दुर्गा (Maa Durga Face & Crown)</option>
+          <option value="ganesh_face">🐘 श्री गणेश जी (Lord Ganesha)</option>
+        </optgroup>
+
+        <optgroup label="✝️ Christian Cross Designs (क्रॉस डिज़ाइन)">
+          <option value="cross_classic">✝️ क्लासिक क्रॉस (Classic Cross)</option>
+          <option value="cross_ornate">✨ रॉयल क्रॉस (Ornate Designer Cross)</option>
+          <option value="cross_rays">🌟 किरणों वाला क्रॉस (Holy Rays Cross)</option>
+        </optgroup>
+
         <optgroup label="❤️ Romantic Hearts (दिल के डिज़ाइन)">
           <option value="heart_arrow">💘 तीर लगा दिल (Heart with Arrow)</option>
           <option value="heart_big_small">💕 बड़ा दिल + छोटा दिल (Big & Small Heart)</option>
@@ -269,7 +342,7 @@
         </optgroup>
 
         <optgroup label="🌸 Original Flowers + Stem & Leaves (असली फूल)">
-          <option value="rose">🌹 गुलाब का फूल (Rose + Stem & Leaves)</option>
+          <option value="rose">🌹 गुलाब का फूल (Real Layered Rose + Stem)</option>
           <option value="lotus">🌸 कमल का फूल (Lotus + Stem & Leaves)</option>
           <option value="sunflower">🌻 सूरजमुखी (Sunflower + Stem & Leaves)</option>
           <option value="hibiscus">🌺 गुड़हल (Hibiscus + Stem & Leaves)</option>
@@ -323,10 +396,14 @@
 
     <button id="startBtn">▶ PLAY AGAIN</button>
     <button id="pauseBtn" class="secondary">⏸ PAUSE / RESUME</button>
+
+    <button id="recordBtn" class="record-btn">⬇ RECORD & DOWNLOAD VIDEO</button>
+    <button id="bgModeBtn" class="bg-btn">🖥 DASHBOARD BG MODE</button>
+    <button id="cancelRecordBtn" class="cancel-btn">✖ CANCEL RECORDING (Download Mat Karo)</button>
   </div>
 
   <div class="canvas-wrap" id="canvasWrap">
-    <div class="hint" id="hintText">Upload a Photo to Start<br/>All 14 VFX Shapes • 11 Flying Butterflies • 6 Mandalas • Smooth Infinity</div>
+    <div class="hint" id="hintText">Upload a Photo to Start<br/>All 14 VFX Shapes • 11 Flying Butterflies • Real Rose • Divine & Cross Designs</div>
     <canvas id="canvas"></canvas>
     <div class="status" id="statusBadge">Processing Photo...</div>
     <button class="fullscreen-btn" id="fsBtn">⛶ FULLSCREEN</button>
@@ -347,6 +424,10 @@
     const speedVal = document.getElementById('speedVal');
     const startBtn = document.getElementById('startBtn');
     const pauseBtn = document.getElementById('pauseBtn');
+    const recordBtn = document.getElementById('recordBtn');
+    const cancelRecordBtn = document.getElementById('cancelRecordBtn');
+    const bgModeBtn = document.getElementById('bgModeBtn');
+    const exitBgBtn = document.getElementById('exitBgBtn');
     const hintText = document.getElementById('hintText');
     const statusBadge = document.getElementById('statusBadge');
     const fsBtn = document.getElementById('fsBtn');
@@ -389,8 +470,60 @@
     let flyAwayFrames = 0;
     let isFlyingAway = false;
     let isRestarting = false;
+    let restartTimer = null;
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let cancelRecordingFlag = false;
 
     const densityLabels = { 1: 'Low', 2: 'Medium', 3: 'High', 4: 'Ultra Fine' };
+    const SETTINGS_KEY = 'aiBodyBreakerSettings_v1';
+    const HINDU_DIVINE_TYPES = ['shiva_face', 'kali_face', 'durga_face', 'ganesh_face'];
+
+    function saveSettings() {
+      try {
+        const data = {
+          material: materialSelect.value,
+          direction: directionSelect.value,
+          morph: morphSelect.value,
+          aiBg: aiBgToggle.checked,
+          autoCycle: autoCycleToggle.checked,
+          density: densityRange.value,
+          speed: speedRange.value
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (!raw) {
+          if (window.innerWidth < 768) {
+            densityRange.value = '2';
+            densityVal.textContent = densityLabels[2];
+          }
+          return;
+        }
+        const data = JSON.parse(raw);
+        if (data.material) materialSelect.value = data.material;
+        if (data.direction) directionSelect.value = data.direction;
+        if (data.morph) morphSelect.value = data.morph;
+        if (typeof data.aiBg === 'boolean') aiBgToggle.checked = data.aiBg;
+        if (typeof data.autoCycle === 'boolean') autoCycleToggle.checked = data.autoCycle;
+        if (data.density) {
+          densityRange.value = data.density;
+          densityVal.textContent = densityLabels[data.density] || 'High';
+        }
+        if (data.speed) {
+          speedRange.value = data.speed;
+          speedVal.textContent = data.speed;
+        }
+      } catch (e) {}
+    }
+
+    loadSettings();
 
     let segmenter = null;
     if (window.SelfieSegmentation) {
@@ -416,9 +549,11 @@
 
     speedRange.addEventListener('input', () => {
       speedVal.textContent = speedRange.value;
+      saveSettings();
     });
     densityRange.addEventListener('input', () => {
       densityVal.textContent = densityLabels[densityRange.value];
+      saveSettings();
       if (img && cutoutDataCache) resetAnimation();
     });
 
@@ -463,17 +598,114 @@
       reader.readAsDataURL(file);
     });
 
-    aiBgToggle.addEventListener('change', () => processCurrentImage());
-    materialSelect.addEventListener('change', () => img && cutoutDataCache && resetAnimation());
-    directionSelect.addEventListener('change', () => img && cutoutDataCache && resetAnimation());
-    morphSelect.addEventListener('change', () => img && cutoutDataCache && resetAnimation());
+    aiBgToggle.addEventListener('change', () => { saveSettings(); processCurrentImage(); });
+    autoCycleToggle.addEventListener('change', saveSettings);
+    materialSelect.addEventListener('change', () => { saveSettings(); img && cutoutDataCache && resetAnimation(); });
+    directionSelect.addEventListener('change', () => { saveSettings(); img && cutoutDataCache && resetAnimation(); });
+    morphSelect.addEventListener('change', () => { saveSettings(); img && cutoutDataCache && resetAnimation(); });
     startBtn.addEventListener('click', () => img && cutoutDataCache && resetAnimation());
-    pauseBtn.addEventListener('click', () => isPaused = !isPaused);
+    pauseBtn.addEventListener('click', () => {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+      isPaused = !isPaused;
+    });
+
+    bgModeBtn.addEventListener('click', () => document.body.classList.add('bg-mode'));
+    exitBgBtn.addEventListener('click', () => document.body.classList.remove('bg-mode'));
 
     fsBtn.addEventListener('click', () => {
       if (!document.fullscreenElement) canvasWrap.requestFullscreen().catch(() => {});
       else document.exitFullscreen();
     });
+
+    function startVideoRecording() {
+      if (!img || !cutoutDataCache) {
+        statusBadge.textContent = 'Pehle Photo Upload Karein!';
+        statusBadge.style.display = 'block';
+        setTimeout(() => { statusBadge.style.display = 'none'; }, 2000);
+        return;
+      }
+      if (!canvas.captureStream || !window.MediaRecorder) {
+        statusBadge.textContent = 'Is browser me Video Record support nahi hai';
+        statusBadge.style.display = 'block';
+        setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
+        return;
+      }
+
+      if (isRecording) {
+        stopVideoRecording();
+        return;
+      }
+
+      recordedChunks = [];
+      cancelRecordingFlag = false;
+      const stream = canvas.captureStream(30);
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : 'video/webm';
+
+      try {
+        mediaRecorder = new MediaRecorder(stream, { mimeType });
+      } catch (e) {
+        mediaRecorder = new MediaRecorder(stream);
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        if (cancelRecordingFlag) {
+          recordedChunks = [];
+          cancelRecordingFlag = false;
+          statusBadge.textContent = 'Recording Cancelled';
+        } else {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ai-body-breaker-${morphSelect.value}-${Date.now()}.webm`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          statusBadge.textContent = 'Video Downloaded!';
+        }
+
+        isRecording = false;
+        recordBtn.textContent = '⬇ RECORD & DOWNLOAD VIDEO';
+        cancelRecordBtn.style.display = 'none';
+        statusBadge.style.display = 'block';
+        setTimeout(() => { statusBadge.style.display = 'none'; }, 2200);
+      };
+
+      isRecording = true;
+      recordBtn.textContent = '⏹ STOP & SAVE VIDEO';
+      cancelRecordBtn.style.display = 'block';
+      statusBadge.textContent = '● Recording Video...';
+      statusBadge.style.display = 'block';
+      resetAnimation();
+      mediaRecorder.start();
+    }
+
+    function stopVideoRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    function cancelVideoRecording() {
+      if (!isRecording) return;
+      cancelRecordingFlag = true;
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    recordBtn.addEventListener('click', startVideoRecording);
+    cancelRecordBtn.addEventListener('click', cancelVideoRecording);
 
     function prepareRawImage() {
       rawCtx.clearRect(0, 0, canvas.width, canvas.height);
@@ -656,8 +888,11 @@
 
       const cx = canvas.width / 2;
       const isFlowerWithStem = ['lotus', 'rose', 'sunflower', 'hibiscus', 'daisy', 'cherry_blossom'].includes(type);
-      const cy = isFlowerWithStem ? canvas.height * 0.36 : canvas.height / 2;
-      const R = isFlowerWithStem ? Math.min(canvas.width, canvas.height) * 0.24 : Math.min(canvas.width, canvas.height) * 0.36;
+      const isHinduDivine = HINDU_DIVINE_TYPES.includes(type);
+      const cy = isFlowerWithStem ? canvas.height * 0.36 : (isHinduDivine ? canvas.height * 0.54 : canvas.height / 2);
+      const R = isFlowerWithStem
+        ? Math.min(canvas.width, canvas.height) * 0.24
+        : (isHinduDivine ? Math.min(canvas.width, canvas.height) * 0.41 : Math.min(canvas.width, canvas.height) * 0.36);
 
       stencilCtx.save();
       stencilCtx.translate(cx, cy);
@@ -685,7 +920,6 @@
         drawButterflyBase(stencilCtx, R, 'lotus', R * 0.52, R * 0.36, 0.48, 0.35);
       } else if (type === 'butterfly_royal') {
         drawButterflyBase(stencilCtx, R, 'royal', 0, R * 0.1, 0.94, 0);
-        // छोटा ताज ऊपर
         stencilCtx.lineWidth = 7;
         stencilCtx.beginPath();
         stencilCtx.moveTo(-R * 0.24, -R * 0.58);
@@ -721,6 +955,406 @@
         stencilCtx.stroke();
       } else if (type === 'butterfly_peacock') {
         drawButterflyBase(stencilCtx, R, 'peacock', 0, 0, 1.0, 0);
+
+      // ---- 🕉️ Divine Hindu Designs (Smooth High-Detail Sculpted Art) ----
+      } else if (type === 'shiva_face') {
+        stencilCtx.lineWidth = 3.5;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.56, -R * 0.34);
+        stencilCtx.bezierCurveTo(-R * 0.6, R * 0.28, -R * 0.3, R * 0.64, 0, R * 0.68);
+        stencilCtx.bezierCurveTo(R * 0.3, R * 0.64, R * 0.6, R * 0.28, R * 0.56, -R * 0.34);
+        stencilCtx.stroke();
+
+        stencilCtx.lineWidth = 4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.26, -R * 0.6);
+        stencilCtx.bezierCurveTo(-R * 0.28, -R * 0.94, R * 0.28, -R * 0.94, R * 0.26, -R * 0.6);
+        stencilCtx.stroke();
+        for (let i = -3; i <= 3; i++) {
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(i * R * 0.11, -R * 0.56);
+          stencilCtx.bezierCurveTo(i * R * 0.17, -R * 0.76, i * R * 0.27, -R * 0.84, i * R * 0.33, -R * 0.62);
+          stencilCtx.stroke();
+        }
+        stencilCtx.lineWidth = 4.5;
+        stencilCtx.beginPath();
+        stencilCtx.arc(R * 0.32, -R * 0.78, R * 0.12, Math.PI * 0.5, Math.PI * 1.45);
+        stencilCtx.quadraticCurveTo(R * 0.28, -R * 0.78, R * 0.32, -R * 0.66);
+        stencilCtx.stroke();
+
+        stencilCtx.lineWidth = 3.8;
+        for (let dy of [-0.45, -0.39, -0.33]) {
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(-R * 0.34, R * dy);
+          stencilCtx.bezierCurveTo(-R * 0.1, R * (dy - 0.03), R * 0.1, R * (dy - 0.03), R * 0.34, R * dy);
+          stencilCtx.stroke();
+        }
+        stencilCtx.lineWidth = 3.2;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, -R * 0.29);
+        stencilCtx.quadraticCurveTo(-R * 0.06, -R * 0.19, 0, -R * 0.09);
+        stencilCtx.quadraticCurveTo(R * 0.06, -R * 0.19, 0, -R * 0.29);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, -R * 0.19, R * 0.028, 0, Math.PI * 2);
+        stencilCtx.fill();
+
+        for (let side of [-1, 1]) {
+          stencilCtx.lineWidth = 4.8;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.1, -R * 0.15);
+          stencilCtx.bezierCurveTo(side * R * 0.26, -R * 0.25, side * R * 0.44, -R * 0.22, side * R * 0.56, -R * 0.1);
+          stencilCtx.stroke();
+
+          stencilCtx.lineWidth = 3.6;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.12, -R * 0.02);
+          stencilCtx.bezierCurveTo(side * R * 0.26, -R * 0.11, side * R * 0.42, -R * 0.1, side * R * 0.52, -R * 0.02);
+          stencilCtx.bezierCurveTo(side * R * 0.42, R * 0.05, side * R * 0.26, R * 0.05, side * R * 0.12, -R * 0.02);
+          stencilCtx.stroke();
+          stencilCtx.beginPath();
+          stencilCtx.arc(side * R * 0.32, -R * 0.02, R * 0.042, 0, Math.PI * 2);
+          stencilCtx.fill();
+        }
+        stencilCtx.lineWidth = 3.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.03, -R * 0.06);
+        stencilCtx.lineTo(-R * 0.04, R * 0.21);
+        stencilCtx.moveTo(R * 0.03, -R * 0.06);
+        stencilCtx.lineTo(R * 0.04, R * 0.21);
+        stencilCtx.moveTo(-R * 0.09, R * 0.24);
+        stencilCtx.quadraticCurveTo(-R * 0.04, R * 0.29, 0, R * 0.26);
+        stencilCtx.quadraticCurveTo(R * 0.04, R * 0.29, R * 0.09, R * 0.24);
+        stencilCtx.stroke();
+
+        stencilCtx.lineWidth = 3.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.19, R * 0.42);
+        stencilCtx.quadraticCurveTo(-R * 0.09, R * 0.35, 0, R * 0.39);
+        stencilCtx.quadraticCurveTo(R * 0.09, R * 0.35, R * 0.19, R * 0.42);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 2.6;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.19, R * 0.42);
+        stencilCtx.quadraticCurveTo(0, R * 0.44, R * 0.19, R * 0.42);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 3.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.15, R * 0.44);
+        stencilCtx.quadraticCurveTo(0, R * 0.53, R * 0.15, R * 0.44);
+        stencilCtx.stroke();
+
+        stencilCtx.lineWidth = 4.8;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(R * 0.84, -R * 0.65);
+        stencilCtx.lineTo(R * 0.84, R * 0.78);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(R * 0.68, -R * 0.46);
+        stencilCtx.bezierCurveTo(R * 0.62, -R * 0.18, R * 0.72, -R * 0.08, R * 0.84, -R * 0.08);
+        stencilCtx.bezierCurveTo(R * 0.96, -R * 0.08, R * 1.06, -R * 0.18, R * 1.0, -R * 0.46);
+        stencilCtx.stroke();
+
+      } else if (type === 'kali_face') {
+        stencilCtx.lineWidth = 3.5;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.56, -R * 0.34);
+        stencilCtx.bezierCurveTo(-R * 0.58, R * 0.25, -R * 0.32, R * 0.6, 0, R * 0.64);
+        stencilCtx.bezierCurveTo(R * 0.32, R * 0.6, R * 0.58, R * 0.25, R * 0.56, -R * 0.34);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.56, -R * 0.36);
+        stencilCtx.quadraticCurveTo(0, -R * 0.46, R * 0.56, -R * 0.36);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.52, -R * 0.38);
+        stencilCtx.lineTo(-R * 0.42, -R * 0.68);
+        stencilCtx.lineTo(-R * 0.24, -R * 0.56);
+        stencilCtx.lineTo(-R * 0.12, -R * 0.8);
+        stencilCtx.lineTo(0, -R * 0.94);
+        stencilCtx.lineTo(R * 0.12, -R * 0.8);
+        stencilCtx.lineTo(R * 0.24, -R * 0.56);
+        stencilCtx.lineTo(R * 0.42, -R * 0.68);
+        stencilCtx.lineTo(R * 0.52, -R * 0.38);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 3.2;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, -R * 0.42);
+        stencilCtx.quadraticCurveTo(-R * 0.06, -R * 0.3, 0, -R * 0.18);
+        stencilCtx.quadraticCurveTo(R * 0.06, -R * 0.3, 0, -R * 0.42);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, -R * 0.3, R * 0.025, 0, Math.PI * 2);
+        stencilCtx.fill();
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, -R * 0.12, R * 0.038, 0, Math.PI * 2);
+        stencilCtx.fill();
+        for (let side of [-1, 1]) {
+          stencilCtx.lineWidth = 4.8;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.09, -R * 0.13);
+          stencilCtx.bezierCurveTo(side * R * 0.26, -R * 0.27, side * R * 0.46, -R * 0.24, side * R * 0.6, -R * 0.1);
+          stencilCtx.stroke();
+          stencilCtx.lineWidth = 3.8;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.11, 0);
+          stencilCtx.bezierCurveTo(side * R * 0.26, -R * 0.16, side * R * 0.46, -R * 0.16, side * R * 0.58, -R * 0.02);
+          stencilCtx.bezierCurveTo(side * R * 0.46, R * 0.1, side * R * 0.26, R * 0.1, side * R * 0.11, 0);
+          stencilCtx.stroke();
+          stencilCtx.lineWidth = 2.6;
+          stencilCtx.beginPath();
+          stencilCtx.arc(side * R * 0.34, -R * 0.02, R * 0.072, 0, Math.PI * 2);
+          stencilCtx.stroke();
+          stencilCtx.beginPath();
+          stencilCtx.arc(side * R * 0.34, -R * 0.02, R * 0.038, 0, Math.PI * 2);
+          stencilCtx.fill();
+        }
+        stencilCtx.lineWidth = 3.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.03, -R * 0.04);
+        stencilCtx.lineTo(-R * 0.04, R * 0.21);
+        stencilCtx.moveTo(R * 0.03, -R * 0.04);
+        stencilCtx.lineTo(R * 0.04, R * 0.21);
+        stencilCtx.moveTo(-R * 0.09, R * 0.24);
+        stencilCtx.quadraticCurveTo(0, R * 0.29, R * 0.09, R * 0.24);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.arc(R * 0.12, R * 0.26, R * 0.082, 0, Math.PI * 2);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 3.6;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.24, R * 0.38);
+        stencilCtx.quadraticCurveTo(-R * 0.1, R * 0.31, 0, R * 0.35);
+        stencilCtx.quadraticCurveTo(R * 0.1, R * 0.31, R * 0.24, R * 0.38);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.14, R * 0.38);
+        stencilCtx.bezierCurveTo(-R * 0.18, R * 0.64, -R * 0.08, R * 0.8, 0, R * 0.82);
+        stencilCtx.bezierCurveTo(R * 0.08, R * 0.8, R * 0.18, R * 0.64, R * 0.14, R * 0.38);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 2.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, R * 0.4);
+        stencilCtx.lineTo(0, R * 0.72);
+        stencilCtx.stroke();
+
+      } else if (type === 'durga_face') {
+        stencilCtx.lineWidth = 3.5;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.56, -R * 0.34);
+        stencilCtx.bezierCurveTo(-R * 0.58, R * 0.26, -R * 0.32, R * 0.6, 0, R * 0.64);
+        stencilCtx.bezierCurveTo(R * 0.32, R * 0.6, R * 0.58, R * 0.26, R * 0.56, -R * 0.34);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.58, -R * 0.36);
+        stencilCtx.quadraticCurveTo(0, -R * 0.46, R * 0.58, -R * 0.36);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.52, -R * 0.38);
+        stencilCtx.lineTo(-R * 0.42, -R * 0.66);
+        stencilCtx.lineTo(-R * 0.26, -R * 0.54);
+        stencilCtx.lineTo(-R * 0.14, -R * 0.78);
+        stencilCtx.lineTo(0, -R * 0.94);
+        stencilCtx.lineTo(R * 0.14, -R * 0.78);
+        stencilCtx.lineTo(R * 0.26, -R * 0.54);
+        stencilCtx.lineTo(R * 0.42, -R * 0.66);
+        stencilCtx.lineTo(R * 0.52, -R * 0.38);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 2.8;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.36, -R * 0.48);
+        stencilCtx.quadraticCurveTo(0, -R * 0.68, R * 0.36, -R * 0.48);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 3.2;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, -R * 0.34);
+        stencilCtx.quadraticCurveTo(-R * 0.055, -R * 0.24, 0, -R * 0.14);
+        stencilCtx.quadraticCurveTo(R * 0.055, -R * 0.24, 0, -R * 0.34);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, -R * 0.24, R * 0.025, 0, Math.PI * 2);
+        stencilCtx.fill();
+        for (let side of [-1, 1]) {
+          stencilCtx.lineWidth = 4.6;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.09, -R * 0.14);
+          stencilCtx.bezierCurveTo(side * R * 0.26, -R * 0.25, side * R * 0.44, -R * 0.22, side * R * 0.58, -R * 0.1);
+          stencilCtx.stroke();
+          stencilCtx.lineWidth = 3.8;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.11, -R * 0.02);
+          stencilCtx.bezierCurveTo(side * R * 0.26, -R * 0.16, side * R * 0.44, -R * 0.16, side * R * 0.56, -R * 0.03);
+          stencilCtx.bezierCurveTo(side * R * 0.44, R * 0.09, side * R * 0.26, R * 0.09, side * R * 0.11, -R * 0.02);
+          stencilCtx.stroke();
+          stencilCtx.lineWidth = 2.5;
+          stencilCtx.beginPath();
+          stencilCtx.arc(side * R * 0.33, -R * 0.03, R * 0.068, 0, Math.PI * 2);
+          stencilCtx.stroke();
+          stencilCtx.beginPath();
+          stencilCtx.arc(side * R * 0.33, -R * 0.03, R * 0.034, 0, Math.PI * 2);
+          stencilCtx.fill();
+        }
+        stencilCtx.lineWidth = 3.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.03, -R * 0.05);
+        stencilCtx.lineTo(-R * 0.04, R * 0.21);
+        stencilCtx.moveTo(R * 0.03, -R * 0.05);
+        stencilCtx.lineTo(R * 0.04, R * 0.21);
+        stencilCtx.moveTo(-R * 0.09, R * 0.24);
+        stencilCtx.quadraticCurveTo(0, R * 0.29, R * 0.09, R * 0.24);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.arc(R * 0.14, R * 0.27, R * 0.095, 0, Math.PI * 2);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 3.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.2, R * 0.44);
+        stencilCtx.quadraticCurveTo(-R * 0.09, R * 0.37, 0, R * 0.41);
+        stencilCtx.quadraticCurveTo(R * 0.09, R * 0.37, R * 0.2, R * 0.44);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 2.6;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.2, R * 0.44);
+        stencilCtx.quadraticCurveTo(0, R * 0.46, R * 0.2, R * 0.44);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 3.4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.16, R * 0.46);
+        stencilCtx.quadraticCurveTo(0, R * 0.56, R * 0.16, R * 0.46);
+        stencilCtx.stroke();
+
+      } else if (type === 'ganesh_face') {
+        stencilCtx.lineWidth = 4;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.42, -R * 0.36);
+        stencilCtx.quadraticCurveTo(0, -R * 0.44, R * 0.42, -R * 0.36);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.38, -R * 0.38);
+        stencilCtx.lineTo(-R * 0.3, -R * 0.62);
+        stencilCtx.lineTo(-R * 0.16, -R * 0.54);
+        stencilCtx.lineTo(0, -R * 0.92);
+        stencilCtx.lineTo(R * 0.16, -R * 0.54);
+        stencilCtx.lineTo(R * 0.3, -R * 0.62);
+        stencilCtx.lineTo(R * 0.38, -R * 0.38);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 2.8;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.26, -R * 0.46);
+        stencilCtx.quadraticCurveTo(0, -R * 0.66, R * 0.26, -R * 0.46);
+        stencilCtx.stroke();
+        for (let side of [-1, 1]) {
+          stencilCtx.lineWidth = 4.4;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.34, -R * 0.3);
+          stencilCtx.bezierCurveTo(side * R * 0.92, -R * 0.46, side * R * 1.08, R * 0.08, side * R * 0.68, R * 0.32);
+          stencilCtx.quadraticCurveTo(side * R * 0.44, R * 0.4, side * R * 0.3, R * 0.16);
+          stencilCtx.stroke();
+          stencilCtx.lineWidth = 2.6;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.38, -R * 0.18);
+          stencilCtx.bezierCurveTo(side * R * 0.78, -R * 0.26, side * R * 0.84, R * 0.06, side * R * 0.54, R * 0.18);
+          stencilCtx.stroke();
+        }
+        stencilCtx.lineWidth = 3.2;
+        for (let dy of [-0.28, -0.22]) {
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(-R * 0.16, R * dy);
+          stencilCtx.quadraticCurveTo(0, R * (dy - 0.03), R * 0.16, R * dy);
+          stencilCtx.stroke();
+        }
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, -R * 0.34);
+        stencilCtx.lineTo(0, -R * 0.14);
+        stencilCtx.stroke();
+        for (let side of [-1, 1]) {
+          stencilCtx.lineWidth = 4;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(side * R * 0.1, -R * 0.14);
+          stencilCtx.quadraticCurveTo(side * R * 0.24, -R * 0.22, side * R * 0.36, -R * 0.12);
+          stencilCtx.stroke();
+          stencilCtx.lineWidth = 3.4;
+          stencilCtx.beginPath();
+          stencilCtx.ellipse(side * R * 0.23, -R * 0.06, R * 0.068, R * 0.042, side * -0.15, 0, Math.PI * 2);
+          stencilCtx.stroke();
+          stencilCtx.beginPath();
+          stencilCtx.arc(side * R * 0.23, -R * 0.06, R * 0.03, 0, Math.PI * 2);
+          stencilCtx.fill();
+        }
+        stencilCtx.lineWidth = 4.8;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.12, 0);
+        stencilCtx.bezierCurveTo(-R * 0.2, R * 0.4, R * 0.14, R * 0.52, R * 0.16, R * 0.74);
+        stencilCtx.quadraticCurveTo(R * 0.14, R * 0.88, -R * 0.02, R * 0.84);
+        stencilCtx.stroke();
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(R * 0.12, 0);
+        stencilCtx.bezierCurveTo(R * 0.04, R * 0.36, R * 0.3, R * 0.48, R * 0.26, R * 0.72);
+        stencilCtx.quadraticCurveTo(R * 0.22, R * 0.9, 0, R * 0.9);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 2.4;
+        for (let ry of [0.22, 0.36, 0.5]) {
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(-R * 0.08, R * ry);
+          stencilCtx.quadraticCurveTo(R * 0.02, R * (ry + 0.03), R * 0.1, R * ry);
+          stencilCtx.stroke();
+        }
+        stencilCtx.lineWidth = 3.8;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(-R * 0.12, R * 0.22);
+        stencilCtx.lineTo(-R * 0.26, R * 0.34);
+        stencilCtx.moveTo(R * 0.1, R * 0.22);
+        stencilCtx.lineTo(R * 0.24, R * 0.32);
+        stencilCtx.stroke();
+
+      // ---- ✝️ Christian Cross Designs ----
+      } else if (type === 'cross_classic') {
+        stencilCtx.lineWidth = 18;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, -R * 0.95);
+        stencilCtx.lineTo(0, R * 0.95);
+        stencilCtx.moveTo(-R * 0.62, -R * 0.26);
+        stencilCtx.lineTo(R * 0.62, -R * 0.26);
+        stencilCtx.stroke();
+
+      } else if (type === 'cross_ornate') {
+        stencilCtx.lineWidth = 12;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, -R * 0.95);
+        stencilCtx.lineTo(0, R * 0.95);
+        stencilCtx.moveTo(-R * 0.64, -R * 0.24);
+        stencilCtx.lineTo(R * 0.64, -R * 0.24);
+        stencilCtx.stroke();
+        for (let [px, py] of [[0, -R * 0.95], [0, R * 0.95], [-R * 0.64, -R * 0.24], [R * 0.64, -R * 0.24]]) {
+          stencilCtx.beginPath();
+          stencilCtx.arc(px, py, R * 0.1, 0, Math.PI * 2);
+          stencilCtx.fill();
+        }
+        stencilCtx.lineWidth = 7;
+        stencilCtx.beginPath();
+        stencilCtx.arc(0, -R * 0.24, R * 0.28, 0, Math.PI * 2);
+        stencilCtx.stroke();
+
+      } else if (type === 'cross_rays') {
+        stencilCtx.lineWidth = 14;
+        stencilCtx.beginPath();
+        stencilCtx.moveTo(0, -R * 0.88);
+        stencilCtx.lineTo(0, R * 0.88);
+        stencilCtx.moveTo(-R * 0.56, -R * 0.22);
+        stencilCtx.lineTo(R * 0.56, -R * 0.22);
+        stencilCtx.stroke();
+        stencilCtx.lineWidth = 4;
+        for (let i = 0; i < 16; i++) {
+          const a = (i * Math.PI * 2) / 16;
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(Math.cos(a) * R * 0.22, -R * 0.22 + Math.sin(a) * R * 0.22);
+          stencilCtx.lineTo(Math.cos(a) * R * 0.88, -R * 0.22 + Math.sin(a) * R * 0.88);
+          stencilCtx.stroke();
+        }
+
       } else if (type === 'heart') {
         drawHeartShape(stencilCtx, 0, 0, R, 12);
       } else if (type === 'double_heart') {
@@ -794,19 +1428,39 @@
         stencilCtx.beginPath();
         stencilCtx.arc(0, 0, R * 0.12, 0, Math.PI * 2);
         stencilCtx.fill();
+
       } else if (type === 'rose') {
         drawStemAndLeaves(stencilCtx, R);
-        for (let r = 1; r <= 6; r++) {
-          const rad = R * (r / 6);
-          const count = 4 + r;
-          for (let i = 0; i < count; i++) {
-            const a = (i * Math.PI * 2) / count + r * 0.45;
-            stencilCtx.beginPath();
-            stencilCtx.arc(Math.cos(a) * rad * 0.2, Math.sin(a) * rad * 0.2, rad * 0.7, a - 0.85, a + 0.85);
-            stencilCtx.lineWidth = 6;
-            stencilCtx.stroke();
-          }
+        stencilCtx.lineWidth = 6;
+        for (let i = 0; i < 6; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 6 + 0.2);
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(-R * 0.42, -R * 0.12);
+          stencilCtx.bezierCurveTo(-R * 0.92, -R * 0.72, R * 0.92, -R * 0.72, R * 0.42, -R * 0.12);
+          stencilCtx.quadraticCurveTo(0, R * 0.2, -R * 0.42, -R * 0.12);
+          stencilCtx.stroke();
+          stencilCtx.restore();
         }
+        for (let i = 0; i < 5; i++) {
+          stencilCtx.save();
+          stencilCtx.rotate((i * Math.PI * 2) / 5 + 0.65);
+          stencilCtx.beginPath();
+          stencilCtx.moveTo(-R * 0.28, -R * 0.08);
+          stencilCtx.bezierCurveTo(-R * 0.62, -R * 0.56, R * 0.62, -R * 0.56, R * 0.28, -R * 0.08);
+          stencilCtx.stroke();
+          stencilCtx.restore();
+        }
+        stencilCtx.beginPath();
+        for (let t = 0; t <= Math.PI * 4.5; t += 0.12) {
+          const rad = (t / (Math.PI * 4.5)) * R * 0.3;
+          const x = Math.cos(t) * rad;
+          const y = Math.sin(t) * rad;
+          if (t === 0) stencilCtx.moveTo(x, y);
+          else stencilCtx.lineTo(x, y);
+        }
+        stencilCtx.stroke();
+
       } else if (type === 'sunflower') {
         drawStemAndLeaves(stencilCtx, R);
         for (let i = 0; i < 16; i++) {
@@ -1001,10 +1655,10 @@
 
       const data = stencilCtx.getImageData(0, 0, canvas.width, canvas.height).data;
       const pts = [];
-      const scanStep = 4;
+      const scanStep = isHinduDivine ? 3 : 4;
       for (let y = 0; y < canvas.height; y += scanStep) {
         for (let x = 0; x < canvas.width; x += scanStep) {
-          if (data[(y * canvas.width + x) * 4 + 3] > 128) {
+          if (data[(y * canvas.width + x) * 4 + 3] > 120) {
             pts.push({ x, y });
           }
         }
@@ -1019,9 +1673,14 @@
     function advanceToNextMorph() {
       const options = Array.from(morphSelect.options);
       morphSelect.selectedIndex = (morphSelect.selectedIndex + 1) % options.length;
+      saveSettings();
     }
 
     function resetAnimation() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
       cells = [];
       activeParticles = [];
       wave = 0;
@@ -1072,29 +1731,33 @@
     }
 
     function spawnParticle(c, index, material) {
+      const isHinduDivine = HINDU_DIVINE_TYPES.includes(morphSelect.value);
+      const effectiveMaterial = isHinduDivine ? 'divine_fine' : material;
+
       let color = `rgb(${c.r},${c.g},${c.b})`;
-      if (material === 'white_dots') color = '#ffffff';
-      else if (material === 'gold') color = '#ffd166';
-      else if (material === 'snow') color = '#e8f6ff';
+      if (effectiveMaterial === 'white_dots') color = '#ffffff';
+      else if (effectiveMaterial === 'gold') color = '#ffd166';
+      else if (effectiveMaterial === 'snow') color = '#e8f6ff';
 
       const target = stencilPoints.length > 0 ? stencilPoints[index % stencilPoints.length] : null;
 
       activeParticles.push({
         x: c.x,
         y: c.y,
-        // बिल्कुल धीमी चाल ताकि कण शरीर के आकार में ही बारीकी से टूटें
         vx: (Math.random() - 0.5) * 0.25,
         vy: -0.08 - Math.random() * 0.2,
-        gravity: material === 'crystals' || material === 'glass' ? 0.002 : -0.0005,
+        gravity: effectiveMaterial === 'crystals' || effectiveMaterial === 'glass' ? 0.002 : -0.0005,
         targetX: target ? target.x : null,
         targetY: target ? target.y : null,
-        size: material === 'white_dots' ? Math.max(1.3, c.size * 0.34) : c.size * 0.72,
+        size: isHinduDivine
+          ? Math.max(1.8, Math.min(3.4, c.size * 0.28))
+          : (effectiveMaterial === 'white_dots' ? Math.max(1.3, c.size * 0.34) : c.size * 0.72),
         rot: Math.random() * Math.PI * 2,
         vRot: (Math.random() - 0.5) * 0.025,
         life: 0,
         maxLife: 480 + Math.random() * 200,
         color,
-        material
+        material: effectiveMaterial
       });
     }
 
@@ -1109,7 +1772,11 @@
 
       const s = p.size;
 
-      if (p.material === 'white_dots') {
+      if (p.material === 'divine_fine') {
+        ctx.beginPath();
+        ctx.arc(0, 0, s, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.material === 'white_dots') {
         ctx.shadowColor = '#ffffff';
         ctx.shadowBlur = 7;
         ctx.beginPath();
@@ -1208,10 +1875,10 @@
       const morphType = morphSelect.value;
       const isMorph = morphType !== 'none';
       const isButterfly = morphType.startsWith('butterfly');
+      const isHinduDivine = HINDU_DIVINE_TYPES.includes(morphType);
       const timeScale = parseFloat(speedRange.value);
       const waveSpeed = timeScale * 1.3;
 
-      // 100% प्योर ब्लैक बैकग्राउंड (कोई ब्लर इमेज नहीं)
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1233,7 +1900,6 @@
         }
       }
 
-      // बारीक टूटने वाला क्लिप (evenodd)
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, canvas.width, canvas.height);
@@ -1248,7 +1914,6 @@
         const p = activeParticles[i];
         if (!isPaused) {
           if (isFlyingAway && isButterfly) {
-            // पंख फड़फड़ाते हुए ऊपर की ओर उड़कर निकलना
             const cx = canvas.width / 2;
             const side = p.targetX >= cx ? 1 : -1;
             const distFromCenter = Math.abs((p.targetX || p.x) - cx);
@@ -1258,8 +1923,9 @@
             p.y -= (3.2 + Math.random() * 1.4) * timeScale;
             p.rot += p.vRot * timeScale;
           } else if (isMorph && p.targetX !== null) {
-            p.x += (p.targetX - p.x) * (0.012 * timeScale);
-            p.y += (p.targetY - p.y) * (0.012 * timeScale);
+            const ease = isHinduDivine ? Math.min(0.18, 0.065 * timeScale) : (0.012 * timeScale);
+            p.x += (p.targetX - p.x) * ease;
+            p.y += (p.targetY - p.y) * ease;
             p.rot += p.vRot * timeScale;
           } else {
             p.vy += p.gravity * timeScale;
@@ -1283,22 +1949,25 @@
               flyAwayFrames += timeScale;
               if (flyAwayFrames > 135) {
                 isRestarting = true;
+                if (isRecording) stopVideoRecording();
                 if (autoCycleToggle.checked) advanceToNextMorph();
-                setTimeout(() => resetAnimation(), 400);
+                restartTimer = setTimeout(() => resetAnimation(), 400);
               }
             }
           } else {
             morphHoldFrames++;
             if (morphHoldFrames > 260) {
               isRestarting = true;
+              if (isRecording) stopVideoRecording();
               if (autoCycleToggle.checked) advanceToNextMorph();
-              setTimeout(() => resetAnimation(), 400);
+              restartTimer = setTimeout(() => resetAnimation(), 400);
             }
           }
         } else if (!isMorph && wave >= maxWave && activeParticles.length === 0) {
           isRestarting = true;
+          if (isRecording) stopVideoRecording();
           if (autoCycleToggle.checked) advanceToNextMorph();
-          setTimeout(() => resetAnimation(), 800);
+          restartTimer = setTimeout(() => resetAnimation(), 800);
         }
       }
     }
