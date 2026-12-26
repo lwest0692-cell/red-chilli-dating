@@ -26,7 +26,7 @@ const firebaseConfig = {
 };
 
 const CLOUDINARY_CLOUD_NAME = "deeysqlz";
-const CLOUDINARY_UPLOAD_PRESET = "ml_default";
+const CLOUDINARY_UPLOAD_PRESET = "euk5uuf1";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
