@@ -1,5 +1,5 @@
 // firebase-backend.js
-// RedChilli: Final Complete Sync + Hide Own Card on Dashboard + "Preview My Card" Button
+// RedChilli: Exact Screenshot Serial Order + No Extra Buttons + Hide Own Card on Dashboard
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -35,36 +35,57 @@ window.rcDb = db;
 window.rcAuth = auth;
 window.rcStorage = storage;
 
-const PHOTO_SLOT_IDS = ["photoSlot1", "photoSlot2", "photoSlot3", "photoSlot4", "photoSlot5", "photoSlot6"];
-
-const EXTRA_FIELD_MAP = {
-  pronouns: ["profilePronouns", "pronouns"],
-  relationshipGoal: ["profileIntent", "profileGoal", "relationshipGoal"],
-  interests: ["profileInterests", "interests"],
-  vibeTag: ["spotlightVibeTag", "vibeTag", "profileVibeTag"],
-  cardFrame: ["cardAccentFrame", "cardFrame", "profileCardFrame"]
-};
-
-const DETAIL_LABELS = [
-  "Looking for", "Open to...", "Open to", "Add languages", "Languages",
-  "Zodiac", "Education", "Family Plans", "Communication Style",
-  "Love Style", "Pets", "Drinking", "Smoking", "Workout", "Social Media"
+// स्क्रीनशॉट के हिसाब से फ़ोटो स्लॉट
+const PHOTO_SLOT_IDS = [
+  "photoSlot1",
+  "photoSlot2",
+  "photoSlot3",
+  "photoSlot4",
+  "photoSlot5",
+  "photoSlot6"
 ];
 
+// स्क्रीनशॉट के हिसाब से एक्स्ट्रा फ़ील्ड्स (सीरियल से)
+const EXTRA_FIELD_MAP = {
+  vibeTag: ["spotlightVibeTag", "vibeTag", "profileVibeTag"],
+  cardFrame: ["cardAccentFrame", "cardFrame", "profileCardFrame"],
+  pronouns: ["profilePronouns", "pronouns"],
+  relationshipGoal: ["profileIntent", "profileGoal", "relationshipGoal"],
+  interests: ["profileInterests", "interests"]
+};
+
+// स्क्रीनशॉट के हिसाब से Profile Details (1 से 13, बिल्कुल उसी सीरियल में!)
+const DETAIL_FIELDS = [
+  { key: "looking_for", labels: ["Looking for"] },
+  { key: "open_to", labels: ["Open to...", "Open to"] },
+  { key: "languages", labels: ["Add languages", "Languages"] },
+  { key: "zodiac", labels: ["Zodiac"] },
+  { key: "education", labels: ["Education"] },
+  { key: "family_plans", labels: ["Family Plans"] },
+  { key: "communication_style", labels: ["Communication Style"] },
+  { key: "love_style", labels: ["Love Style"] },
+  { key: "pets", labels: ["Pets"] },
+  { key: "drinking", labels: ["Drinking"] },
+  { key: "smoking", labels: ["Smoking"] },
+  { key: "workout", labels: ["Workout"] },
+  { key: "social_media", labels: ["Social Media"] }
+];
+
+// Helper Functions
 const getEl = (id) => document.getElementById(id);
+const getVal = (id) => {
+  const el = getEl(id);
+  return el && el.value !== undefined ? String(el.value).trim() : "";
+};
 const setVal = (id, val) => {
   const el = getEl(id);
   if (el && val !== undefined && val !== null) el.value = val;
-};
-const getVal = (id) => {
-  const el = getEl(id);
-  return el ? el.value.trim() : "";
 };
 
 function getFirstVal(idList) {
   for (const id of idList) {
     const el = getEl(id);
-    if (el && el.value !== undefined) return el.value.trim();
+    if (el && el.value !== undefined) return String(el.value).trim();
   }
   return "";
 }
@@ -114,107 +135,60 @@ async function uploadIfBase64(uid, pathName, dataUrl) {
   }
 }
 
+// Profile Details को स्क्रीनशॉट के सीरियल में पढ़ें
 function readProfileDetailsFromUI() {
   const details = {};
   const profileView = getEl("view-profile") || document;
-  profileView.querySelectorAll("div, button, li").forEach((row) => {
-    if (row.children.length < 2 || row.innerText.length > 200) return;
-    const firstText = (row.children[0].innerText || "").trim();
-    const matchedLabel = DETAIL_LABELS.find((l) => l.toLowerCase() === firstText.toLowerCase());
-    if (matchedLabel) {
-      const lastChild = row.children[row.children.length - 1];
-      let val = (lastChild.innerText || "").trim().replace(/[›>]+$/, "").trim();
-      if (val && val !== matchedLabel && val !== "Select") {
-        details[matchedLabel.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase()] = val;
+  const rows = profileView.querySelectorAll("div, button, li");
+
+  DETAIL_FIELDS.forEach((field) => {
+    for (const row of rows) {
+      if (row.children.length < 2 || row.innerText.length > 220) continue;
+      const firstText = (row.children[0].innerText || "").trim().toLowerCase();
+      if (field.labels.some((l) => l.toLowerCase() === firstText)) {
+        const lastChild = row.children[row.children.length - 1];
+        const val = (lastChild.innerText || "").trim().replace(/[›>]+$/, "").trim();
+        if (val && !field.labels.some((l) => l.toLowerCase() === val.toLowerCase()) && val !== "Select") {
+          details[field.key] = val;
+        }
+        break;
       }
     }
   });
+
   return details;
 }
 
+// Profile Details को वापस UI में लगाएँ
 function applyProfileDetailsToUI(details) {
   if (!details || typeof details !== "object") return;
   const profileView = getEl("view-profile") || document;
-  profileView.querySelectorAll("div, button, li").forEach((row) => {
-    if (row.children.length < 2 || row.innerText.length > 200) return;
-    const firstText = (row.children[0].innerText || "").trim();
-    const matchedLabel = DETAIL_LABELS.find((l) => l.toLowerCase() === firstText.toLowerCase());
-    if (matchedLabel) {
-      const cleanKey = matchedLabel.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
-      if (details[cleanKey]) {
+  const rows = profileView.querySelectorAll("div, button, li");
+
+  DETAIL_FIELDS.forEach((field) => {
+    const savedVal = details[field.key];
+    if (!savedVal) return;
+    for (const row of rows) {
+      if (row.children.length < 2 || row.innerText.length > 220) continue;
+      const firstText = (row.children[0].innerText || "").trim().toLowerCase();
+      if (field.labels.some((l) => l.toLowerCase() === firstText)) {
         const lastChild = row.children[row.children.length - 1];
         const span = lastChild.querySelector("span") || lastChild;
-        span.innerText = details[cleanKey];
+        span.innerText = savedVal;
+        break;
       }
     }
   });
 }
 
-// ⭐ 2. "Preview My Card" बटन और पॉप-अप (टेस्टिंग के लिए!)
-function showMyCardPreview() {
-  const d = window.currentUserProfile || {};
-  const user = auth.currentUser;
-  const photo = d.photoURL || (d.photos && d.photos.photoSlot1) || (user && user.photoURL) || "";
-  const name = d.name || (user && user.displayName) || "Your Name";
-  const age = d.age || "";
-  const city = d.city || "City not set";
-  const bio = d.bio || "No bio added yet";
-  const photoCount = d.photos ? Object.keys(d.photos).length : 0;
-
-  let modal = getEl("rcPreviewCardModal");
-  if (modal) modal.remove();
-
-  modal = document.createElement("div");
-  modal.id = "rcPreviewCardModal";
-  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;";
-  modal.innerHTML = `
-    <div style="background:#fff;border-radius:18px;max-width:340px;width:100%;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.4);font-family:sans-serif;position:relative;">
-      <button id="rcClosePreviewBtn" style="position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.6);color:#fff;border:none;border-radius:50%;width:32px;height:32px;font-size:18px;cursor:pointer;z-index:2;">×</button>
-      <div style="height:280px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-        ${photo ? `<img src="${photo}" style="width:100%;height:100%;object-fit:cover;">` : `<span style="color:#6b7280;font-size:14px;">No Main Photo Uploaded</span>`}
-      </div>
-      <div style="padding:16px;color:#111827;">
-        <h3 style="margin:0 0 4px;font-size:20px;">${name}${age ? `, ${age}` : ""}</h3>
-        <div style="font-size:13px;color:#6b7280;margin-bottom:8px;">📍 ${city}</div>
-        <p style="margin:0 0 12px;font-size:14px;color:#374151;line-height:1.4;">${bio}</p>
-        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px;font-size:12px;color:#991b1b;">
-          <b>Firebase Sync Status:</b><br>
-          ✅ Photos saved: ${photoCount}/6<br>
-          ✅ Cover photo: ${d.coverPhoto ? "Yes" : "No"}<br>
-          ✅ Coins: ${typeof d.coins === "number" ? d.coins : 0}
-        </div>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  modal.addEventListener("click", (ev) => {
-    if (ev.target === modal || ev.target.id === "rcClosePreviewBtn") modal.remove();
-  });
-}
-
-function injectPreviewButton() {
-  const profileView = getEl("view-profile");
-  if (!profileView || getEl("rcPreviewMyCardBtn")) return;
-
-  const btn = document.createElement("button");
-  btn.id = "rcPreviewMyCardBtn";
-  btn.type = "button";
-  btn.textContent = "👀 Preview My Card (Firebase Check)";
-  btn.style.cssText = "display:block;width:100%;max-width:360px;margin:12px auto;padding:12px 16px;background:#e11d48;color:#fff;border:none;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(225,29,72,0.3);";
-  btn.addEventListener("click", showMyCardPreview);
-
-  profileView.insertBefore(btn, profileView.firstChild);
-}
-
-// 3. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड लोड करें (अपना कार्ड छुपेगा)
+// 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएँ (खुद का कार्ड कभी नहीं दिखेगा)
 async function loadOtherUsersForCards(currentUid) {
   try {
     const snap = await getDocs(collection(db, "users"));
     const otherUsers = [];
 
     snap.forEach((docSnap) => {
-      if (docSnap.id === currentUid) return; // ✅ खुद का कार्ड छुपाएँ
+      if (docSnap.id === currentUid) return; // खुद का कार्ड छुपाएँ
 
       const d = docSnap.data() || {};
       const mainPhoto = d.photoURL || (d.photos && d.photos.photoSlot1) || "";
@@ -261,7 +235,7 @@ async function loadOtherUsersForCards(currentUid) {
   }
 }
 
-// 4. अपना प्रोफ़ाइल Firebase से लोड करें
+// 3. अपना प्रोफ़ाइल Firebase से लोड करें (सीरियल से)
 async function loadUserProfile(user) {
   if (!user) return;
   try {
@@ -284,18 +258,23 @@ async function loadUserProfile(user) {
       await setDoc(userRef, data, { merge: true });
     }
 
+    // [1] Profile Customization
+    setFirstVal(EXTRA_FIELD_MAP.vibeTag, data.vibeTag);
+    setFirstVal(EXTRA_FIELD_MAP.cardFrame, data.cardFrame);
+
+    // [2] Basic Info (स्क्रीनशॉट के ठीक उसी सीरियल में)
     setVal("profileName", data.name || user.displayName || "");
     setVal("profileEmail", data.email || user.email || "");
     setVal("profileAge", data.age || "");
-    setVal("profileGender", data.gender || "");
-    setVal("profilePhone", data.phone || "");
+    setFirstVal(EXTRA_FIELD_MAP.pronouns, data.pronouns);
+    setFirstVal(EXTRA_FIELD_MAP.relationshipGoal, data.relationshipGoal);
     setVal("profileCity", data.city || "");
     setVal("profileBio", data.bio || "");
+    setFirstVal(EXTRA_FIELD_MAP.interests, data.interests);
+    setVal("profileGender", data.gender || "");
+    setVal("profilePhone", data.phone || "");
 
-    Object.keys(EXTRA_FIELD_MAP).forEach((key) => {
-      setFirstVal(EXTRA_FIELD_MAP[key], data[key]);
-    });
-
+    // [3] Header Profile Icon Photo
     const headerPhoto = getEl("headerProfilePhoto");
     const headerInitials = getEl("headerProfileInitials");
     const mainPhoto = data.photoURL || (data.photos && data.photos.photoSlot1) || user.photoURL || "";
@@ -305,18 +284,20 @@ async function loadUserProfile(user) {
       if (headerInitials) headerInitials.style.display = "none";
     }
 
+    // [4] Cover Photo & 6 Profile Photos
     if (data.coverPhoto) {
       applyImageToElement(getEl("rcCoverStage123"), data.coverPhoto);
     }
-
     if (data.photos && typeof data.photos === "object") {
       PHOTO_SLOT_IDS.forEach((slotId) => {
         if (data.photos[slotId]) applyImageToElement(getEl(slotId), data.photos[slotId]);
       });
     }
 
+    // [5] Profile Details (13 आइटम)
     if (data.profileDetails) applyProfileDetailsToUI(data.profileDetails);
 
+    // [6] Coins
     if (typeof data.coins === "number") {
       window.coins = data.coins;
       ["#coinTop", "#coinStat", "#walletBalance"].forEach(s => {
@@ -328,14 +309,13 @@ async function loadUserProfile(user) {
     window.currentUserProfile = data;
     window.rcCurrentUser = user;
 
-    injectPreviewButton();
     await loadOtherUsersForCards(user.uid);
   } catch (err) {
     console.error("Error loading profile:", err);
   }
 }
 
-// 5. सब कुछ Firebase में सेव करें
+// 4. सब कुछ Firebase में सेव करें (बिल्कुल स्क्रीनशॉट के सीरियल में!)
 async function saveUserProfile(e, isAutoSync = false) {
   if (e && typeof e.preventDefault === "function") e.preventDefault();
   const user = auth.currentUser;
@@ -349,6 +329,7 @@ async function saveUserProfile(e, isAutoSync = false) {
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
 
   try {
+    // 1. पहले 6 फ़ोटो और कवर फ़ोटो Storage में अपलोड करें
     const photos = {};
     for (const slotId of PHOTO_SLOT_IDS) {
       const rawImg = readImageFromElement(getEl(slotId));
@@ -361,30 +342,39 @@ async function saveUserProfile(e, isAutoSync = false) {
     const rawCover = readImageFromElement(getEl("rcCoverStage123"));
     const coverPhoto = rawCover ? await uploadIfBase64(user.uid, "coverPhoto", rawCover) : "";
 
+    // 2. अब सारा डेटा बिल्कुल स्क्रीनशॉट के सीरियल में सजाएँ
     const profileData = {
-      uid: user.uid,
-      email: getVal("profileEmail") || user.email || "",
+      // Section 1: Customization
+      vibeTag: getFirstVal(EXTRA_FIELD_MAP.vibeTag),
+      cardFrame: getFirstVal(EXTRA_FIELD_MAP.cardFrame),
+
+      // Section 2: Basic Info
       name: getVal("profileName") || user.displayName || "",
+      email: getVal("profileEmail") || user.email || "",
       age: getVal("profileAge"),
-      gender: getVal("profileGender"),
-      phone: getVal("profilePhone"),
+      pronouns: getFirstVal(EXTRA_FIELD_MAP.pronouns),
+      relationshipGoal: getFirstVal(EXTRA_FIELD_MAP.relationshipGoal),
       city: getVal("profileCity"),
       bio: getVal("profileBio"),
+      interests: getFirstVal(EXTRA_FIELD_MAP.interests),
+      gender: getVal("profileGender"),
+      phone: getVal("profilePhone"),
+
+      // Section 3: Photos
+      coverPhoto: coverPhoto || (window.currentUserProfile && window.currentUserProfile.coverPhoto) || "",
+      photoURL: photos.photoSlot1 || (window.currentUserProfile && window.currentUserProfile.photoURL) || user.photoURL || "",
+      photos: {
+        ...(window.currentUserProfile && window.currentUserProfile.photos ? window.currentUserProfile.photos : {}),
+        ...photos
+      },
+
+      // Section 4: Profile Details (13 आइटम)
+      profileDetails: readProfileDetailsFromUI(),
+
+      // Section 5: System
+      uid: user.uid,
       updatedAt: serverTimestamp()
     };
-
-    Object.keys(EXTRA_FIELD_MAP).forEach((key) => {
-      const val = getFirstVal(EXTRA_FIELD_MAP[key]);
-      if (val) profileData[key] = val;
-    });
-
-    const profileDetails = readProfileDetailsFromUI();
-    if (Object.keys(profileDetails).length > 0) profileData.profileDetails = profileDetails;
-    if (coverPhoto) profileData.coverPhoto = coverPhoto;
-    if (Object.keys(photos).length > 0) {
-      profileData.photos = photos;
-      if (photos.photoSlot1) profileData.photoURL = photos.photoSlot1;
-    }
 
     await setDoc(doc(db, "users", user.uid), profileData, { merge: true });
     window.currentUserProfile = { ...(window.currentUserProfile || {}), ...profileData };
@@ -398,6 +388,7 @@ async function saveUserProfile(e, isAutoSync = false) {
   }
 }
 
+// 5. Auto-Load & Auto-Sync Listeners
 onAuthStateChanged(auth, (user) => {
   if (user) loadUserProfile(user);
 });
@@ -426,5 +417,4 @@ document.addEventListener("change", (e) => {
 });
 
 window.rcSaveUserProfile = saveUserProfile;
-window.rcPreviewMyCard = showMyCardPreview;
 window.rcLoadOtherUsers = () => auth.currentUser && loadOtherUsersForCards(auth.currentUser.uid);
