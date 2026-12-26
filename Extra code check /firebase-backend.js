@@ -1,5 +1,5 @@
 // firebase-backend.js
-// RedChilli: Exact Screenshot Serial Order + No Extra Buttons + Hide Own Card on Dashboard
+// RedChilli Upgraded Backend: Full Two-Way Sync + Storage Upload + Real-Time Dashboard
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -14,7 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-// 1. Firebase Initialize
+// 1. Firebase Initialize (Same Config)
 const firebaseConfig = {
   apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
   authDomain: "redchilli-online-dating.firebaseapp.com",
@@ -35,7 +35,6 @@ window.rcDb = db;
 window.rcAuth = auth;
 window.rcStorage = storage;
 
-// स्क्रीनशॉट के हिसाब से फ़ोटो स्लॉट
 const PHOTO_SLOT_IDS = [
   "photoSlot1",
   "photoSlot2",
@@ -45,7 +44,6 @@ const PHOTO_SLOT_IDS = [
   "photoSlot6"
 ];
 
-// स्क्रीनशॉट के हिसाब से एक्स्ट्रा फ़ील्ड्स (सीरियल से)
 const EXTRA_FIELD_MAP = {
   vibeTag: ["spotlightVibeTag", "vibeTag", "profileVibeTag"],
   cardFrame: ["cardAccentFrame", "cardFrame", "profileCardFrame"],
@@ -53,23 +51,6 @@ const EXTRA_FIELD_MAP = {
   relationshipGoal: ["profileIntent", "profileGoal", "relationshipGoal"],
   interests: ["profileInterests", "interests"]
 };
-
-// स्क्रीनशॉट के हिसाब से Profile Details (1 से 13, बिल्कुल उसी सीरियल में!)
-const DETAIL_FIELDS = [
-  { key: "looking_for", labels: ["Looking for"] },
-  { key: "open_to", labels: ["Open to...", "Open to"] },
-  { key: "languages", labels: ["Add languages", "Languages"] },
-  { key: "zodiac", labels: ["Zodiac"] },
-  { key: "education", labels: ["Education"] },
-  { key: "family_plans", labels: ["Family Plans"] },
-  { key: "communication_style", labels: ["Communication Style"] },
-  { key: "love_style", labels: ["Love Style"] },
-  { key: "pets", labels: ["Pets"] },
-  { key: "drinking", labels: ["Drinking"] },
-  { key: "smoking", labels: ["Smoking"] },
-  { key: "workout", labels: ["Workout"] },
-  { key: "social_media", labels: ["Social Media"] }
-];
 
 // Helper Functions
 const getEl = (id) => document.getElementById(id);
@@ -98,31 +79,58 @@ function setFirstVal(idList, val) {
   }
 }
 
-function readImageFromElement(el) {
-  if (!el) return "";
-  const img = el.querySelector("img");
+// इमेज स्लॉट से URL या Base64 पढ़ें
+function readImageFromSlot(slotId) {
+  const slot = getEl(slotId);
+  if (!slot) return "";
+  const img = slot.querySelector("img");
   if (img && img.src && !img.src.startsWith(window.location.href)) return img.src;
-  if (el.tagName === "IMG" && el.src) return el.src;
-  const bg = el.style.backgroundImage;
-  if (bg && bg !== "none") return bg.replace(/^url\(["']?/, "").replace(/["']?\)$/, "");
   return "";
 }
 
-function applyImageToElement(el, url) {
-  if (!el || !url) return;
-  const img = el.querySelector("img");
-  if (img) {
-    img.src = url;
-    img.style.display = "block";
-  } else if (el.tagName === "IMG") {
-    el.src = url;
-  } else {
-    el.style.backgroundImage = `url("${url}")`;
-    el.style.backgroundSize = "cover";
-    el.style.backgroundPosition = "center";
-  }
+// इमेज स्लॉट में सही से <img> बनाएं और लगाएं (आपके HTML स्ट्रक्चर के अनुसार)
+function applyImageToSlot(slotId, url) {
+  const slot = getEl(slotId);
+  if (!slot || !url) return;
+  slot.querySelectorAll("img").forEach((el) => el.remove());
+  const img = document.createElement("img");
+  img.src = url;
+  img.alt = slotId === "photoSlot1" ? "Main profile photo" : "Profile photo";
+  img.style.cssText = "width:100%;height:100%;object-fit:cover;object-position:center;display:block;";
+  slot.insertBefore(img, slot.firstChild);
+  if (slotId === "photoSlot1") slot.classList.add("profile-photo-main");
+  const label = slot.querySelector("label");
+  if (label) label.textContent = "";
 }
 
+// Cover Photo पढ़ें और लगाएं (--rc-shared-cover CSS variable के साथ)
+function readCoverPhoto() {
+  const stage = getEl("rcCoverStage123");
+  if (!stage) return "";
+  const cssVar = stage.style.getPropertyValue("--rc-shared-cover") || "";
+  if (cssVar) {
+    const match = cssVar.match(/url\(["']?(.*?)["']?\)/);
+    if (match && match[1]) return match[1];
+  }
+  try {
+    const saved = localStorage.getItem("rc_shared_cover_123_v1") || "";
+    const match = saved.match(/url\(["']?(.*?)["']?\)/);
+    if (match && match[1]) return match[1];
+  } catch (_) {}
+  return "";
+}
+
+function applyCoverPhoto(url) {
+  const stage = getEl("rcCoverStage123");
+  if (!stage || !url) return;
+  const cssVal = url.startsWith("url(") ? url : `url("${url}")`;
+  stage.style.setProperty("--rc-shared-cover", cssVal);
+  try {
+    localStorage.setItem("rc_shared_cover_123_v1", cssVal);
+  } catch (_) {}
+}
+
+// Base64 इमेज को Firebase Storage में अपलोड करें
 async function uploadIfBase64(uid, pathName, dataUrl) {
   if (!dataUrl || !dataUrl.startsWith("data:image")) return dataUrl;
   try {
@@ -135,65 +143,58 @@ async function uploadIfBase64(uid, pathName, dataUrl) {
   }
 }
 
-// Profile Details को स्क्रीनशॉट के सीरियल में पढ़ें
-function readProfileDetailsFromUI() {
-  const details = {};
-  const profileView = getEl("view-profile") || document;
-  const rows = profileView.querySelectorAll("div, button, li");
+// Profile Strength (0% से 100%) अपडेट करें
+function updateProfileStrengthUI(data) {
+  const bar = getEl("profileStrengthBar");
+  const pct = getEl("profileStrengthPercent");
+  const txt = getEl("profileStrengthText");
+  if (!bar && !pct && !txt) return;
 
-  DETAIL_FIELDS.forEach((field) => {
-    for (const row of rows) {
-      if (row.children.length < 2 || row.innerText.length > 220) continue;
-      const firstText = (row.children[0].innerText || "").trim().toLowerCase();
-      if (field.labels.some((l) => l.toLowerCase() === firstText)) {
-        const lastChild = row.children[row.children.length - 1];
-        const val = (lastChild.innerText || "").trim().replace(/[›>]+$/, "").trim();
-        if (val && !field.labels.some((l) => l.toLowerCase() === val.toLowerCase()) && val !== "Select") {
-          details[field.key] = val;
-        }
-        break;
-      }
-    }
-  });
+  let filled = 0;
+  const total = 26;
 
-  return details;
+  if (data.name && data.name !== "Chilli") filled++;
+  if (data.email) filled++;
+  if (data.age) filled++;
+  if (data.pronouns) filled++;
+  if (data.relationshipGoal) filled++;
+  if (data.city) filled++;
+  if (data.bio) filled++;
+  if (data.interests) filled++;
+  if (data.gender) filled++;
+  if (data.phone) filled++;
+  if (data.coverPhoto) filled++;
+
+  if (data.photos) {
+    PHOTO_SLOT_IDS.forEach((id) => { if (data.photos[id]) filled++; });
+  }
+  if (data.profileDetails && typeof data.profileDetails === "object") {
+    Object.values(data.profileDetails).forEach((val) => {
+      if (Array.isArray(val) && val.length > 0) filled++;
+      else if (typeof val === "string" && val.trim() !== "") filled++;
+    });
+  }
+
+  const clamped = Math.min(filled, total);
+  const percent = Math.round((clamped / total) * 100);
+  if (bar) bar.style.width = percent + "%";
+  if (pct) pct.textContent = percent + "%";
+  if (txt) txt.textContent = `${clamped}/${total} profile details completed (${total - clamped} left)`;
 }
 
-// Profile Details को वापस UI में लगाएँ
-function applyProfileDetailsToUI(details) {
-  if (!details || typeof details !== "object") return;
-  const profileView = getEl("view-profile") || document;
-  const rows = profileView.querySelectorAll("div, button, li");
-
-  DETAIL_FIELDS.forEach((field) => {
-    const savedVal = details[field.key];
-    if (!savedVal) return;
-    for (const row of rows) {
-      if (row.children.length < 2 || row.innerText.length > 220) continue;
-      const firstText = (row.children[0].innerText || "").trim().toLowerCase();
-      if (field.labels.some((l) => l.toLowerCase() === firstText)) {
-        const lastChild = row.children[row.children.length - 1];
-        const span = lastChild.querySelector("span") || lastChild;
-        span.innerText = savedVal;
-        break;
-      }
-    }
-  });
-}
-
-// 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएँ (खुद का कार्ड कभी नहीं दिखेगा)
+// 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएं (खुद का कार्ड छुपाएं)
 async function loadOtherUsersForCards(currentUid) {
   try {
     const snap = await getDocs(collection(db, "users"));
     const otherUsers = [];
 
     snap.forEach((docSnap) => {
-      if (docSnap.id === currentUid) return; // खुद का कार्ड छुपाएँ
+      if (docSnap.id === currentUid) return;
 
       const d = docSnap.data() || {};
       const mainPhoto = d.photoURL || (d.photos && d.photos.photoSlot1) || "";
       const tags = typeof d.interests === "string"
-        ? d.interests.split(",").map(t => t.trim()).filter(Boolean)
+        ? d.interests.split(",").map((t) => t.trim()).filter(Boolean)
         : (Array.isArray(d.interests) ? d.interests : []);
 
       otherUsers.push({
@@ -215,19 +216,22 @@ async function loadOtherUsersForCards(currentUid) {
 
     window.rcFirebaseProfiles = otherUsers;
 
-    const root1 = document.getElementById("dashboardPeople");
-    const root2 = document.getElementById("dashboardPeopleRow2");
-
-    if (typeof window.personCard === "function") {
-      if (root1) {
-        root1.innerHTML = otherUsers.length
-          ? otherUsers.map(p => window.personCard(p, "discover")).join("")
-          : '<div class="empty">अभी कोई अन्य यूज़र उपलब्ध नहीं है।</div>';
-        if (typeof window.bindCards === "function") window.bindCards(root1);
-      }
-      if (root2) {
-        root2.innerHTML = [...otherUsers].reverse().map(p => window.personCard(p, "discover")).join("");
-        if (typeof window.bindCards === "function") window.bindCards(root2);
+    if (typeof window.renderDashboard === "function") {
+      window.renderDashboard();
+    } else {
+      const root1 = getEl("dashboardPeople");
+      const root2 = getEl("dashboardPeopleRow2");
+      if (typeof window.personCard === "function") {
+        if (root1) {
+          root1.innerHTML = otherUsers.length
+            ? otherUsers.map((p) => window.personCard(p, "discover")).join("")
+            : '<div class="empty">अभी कोई अन्य यूज़र उपलब्ध नहीं है।</div>';
+          if (typeof window.bindCards === "function") window.bindCards(root1);
+        }
+        if (root2) {
+          root2.innerHTML = [...otherUsers].reverse().map((p) => window.personCard(p, "discover")).join("");
+          if (typeof window.bindCards === "function") window.bindCards(root2);
+        }
       }
     }
   } catch (err) {
@@ -235,7 +239,7 @@ async function loadOtherUsersForCards(currentUid) {
   }
 }
 
-// 3. अपना प्रोफ़ाइल Firebase से लोड करें (सीरियल से)
+// 3. अपना प्रोफ़ाइल Firebase से लोड करें
 async function loadUserProfile(user) {
   if (!user) return;
   try {
@@ -258,11 +262,9 @@ async function loadUserProfile(user) {
       await setDoc(userRef, data, { merge: true });
     }
 
-    // [1] Profile Customization
+    // [1] Profile Customization & Basic Info
     setFirstVal(EXTRA_FIELD_MAP.vibeTag, data.vibeTag);
     setFirstVal(EXTRA_FIELD_MAP.cardFrame, data.cardFrame);
-
-    // [2] Basic Info (स्क्रीनशॉट के ठीक उसी सीरियल में)
     setVal("profileName", data.name || user.displayName || "");
     setVal("profileEmail", data.email || user.email || "");
     setVal("profileAge", data.age || "");
@@ -274,33 +276,46 @@ async function loadUserProfile(user) {
     setVal("profileGender", data.gender || "");
     setVal("profilePhone", data.phone || "");
 
-    // [3] Header Profile Icon Photo
-    const headerPhoto = getEl("headerProfilePhoto");
-    const headerInitials = getEl("headerProfileInitials");
-    const mainPhoto = data.photoURL || (data.photos && data.photos.photoSlot1) || user.photoURL || "";
-    if (headerPhoto && mainPhoto) {
-      headerPhoto.src = mainPhoto;
-      headerPhoto.style.display = "block";
-      if (headerInitials) headerInitials.style.display = "none";
-    }
-
-    // [4] Cover Photo & 6 Profile Photos
-    if (data.coverPhoto) {
-      applyImageToElement(getEl("rcCoverStage123"), data.coverPhoto);
-    }
+    // [2] Cover Photo & 6 Photos
+    if (data.coverPhoto) applyCoverPhoto(data.coverPhoto);
     if (data.photos && typeof data.photos === "object") {
       PHOTO_SLOT_IDS.forEach((slotId) => {
-        if (data.photos[slotId]) applyImageToElement(getEl(slotId), data.photos[slotId]);
+        if (data.photos[slotId]) applyImageToSlot(slotId, data.photos[slotId]);
       });
+    } else if (data.photoURL || user.photoURL) {
+      applyImageToSlot("photoSlot1", data.photoURL || user.photoURL);
     }
 
-    // [5] Profile Details (13 आइटम)
-    if (data.profileDetails) applyProfileDetailsToUI(data.profileDetails);
+    // [3] Header Profile Photo Icon
+    const mainPhoto = data.photoURL || (data.photos && data.photos.photoSlot1) || user.photoURL || "";
+    if (typeof window.updateHeaderProfilePhoto === "function") {
+      window.updateHeaderProfilePhoto(mainPhoto);
+    } else {
+      const headerPhoto = getEl("headerProfilePhoto");
+      const headerInitials = getEl("headerProfileInitials");
+      if (headerPhoto && mainPhoto) {
+        headerPhoto.src = mainPhoto;
+        headerPhoto.style.display = "block";
+        if (headerInitials) headerInitials.style.display = "none";
+      }
+    }
 
-    // [6] Coins
+    // [4] Profile Details (13 आइटम सीधे window.profileSelections से सिंक)
+    if (data.profileDetails && typeof data.profileDetails === "object") {
+      window.profileSelections = window.profileSelections || {};
+      Object.keys(data.profileDetails).forEach((key) => {
+        const val = data.profileDetails[key];
+        window.profileSelections[key] = Array.isArray(val) ? val : String(val).split(",").map((s) => s.trim()).filter(Boolean);
+      });
+      if (typeof window.renderProfileOptions === "function") {
+        window.renderProfileOptions();
+      }
+    }
+
+    // [5] Coins
     if (typeof data.coins === "number") {
       window.coins = data.coins;
-      ["#coinTop", "#coinStat", "#walletBalance"].forEach(s => {
+      ["#coinTop", "#coinStat", "#walletBalance"].forEach((s) => {
         const e = document.querySelector(s);
         if (e) e.textContent = data.coins;
       });
@@ -309,46 +324,50 @@ async function loadUserProfile(user) {
     window.currentUserProfile = data;
     window.rcCurrentUser = user;
 
+    updateProfileStrengthUI(data);
     await loadOtherUsersForCards(user.uid);
   } catch (err) {
     console.error("Error loading profile:", err);
   }
 }
 
-// 4. सब कुछ Firebase में सेव करें (बिल्कुल स्क्रीनशॉट के सीरियल में!)
+// 4. सब कुछ Firebase में सेव करें
 async function saveUserProfile(e, isAutoSync = false) {
   if (e && typeof e.preventDefault === "function") e.preventDefault();
   const user = auth.currentUser;
   if (!user) {
-    if (!isAutoSync) alert("Please log in first!");
+    if (!isAutoSync && typeof window.toast === "function") window.toast("Please log in first!");
     return;
   }
 
   const saveBtn = !isAutoSync ? getEl("saveProfile") : null;
-  const oldText = saveBtn ? saveBtn.textContent : "Save";
+  const oldText = saveBtn ? saveBtn.textContent : "Save profile";
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
 
   try {
-    // 1. पहले 6 फ़ोटो और कवर फ़ोटो Storage में अपलोड करें
+    // 1. 6 फ़ोटो और कवर फ़ोटो Storage में अपलोड करें
     const photos = {};
     for (const slotId of PHOTO_SLOT_IDS) {
-      const rawImg = readImageFromElement(getEl(slotId));
+      const rawImg = readImageFromSlot(slotId);
       if (rawImg) {
         const cleanUrl = await uploadIfBase64(user.uid, slotId, rawImg);
         if (cleanUrl) photos[slotId] = cleanUrl;
       }
     }
 
-    const rawCover = readImageFromElement(getEl("rcCoverStage123"));
+    const rawCover = readCoverPhoto();
     const coverPhoto = rawCover ? await uploadIfBase64(user.uid, "coverPhoto", rawCover) : "";
 
-    // 2. अब सारा डेटा बिल्कुल स्क्रीनशॉट के सीरियल में सजाएँ
+    // 2. सारा डेटा इकट्ठा करें
+    const profileDetailsData = window.profileSelections && typeof window.profileSelections === "object"
+      ? { ...window.profileSelections }
+      : {};
+
+    const finalMainPhoto = photos.photoSlot1 || (window.currentUserProfile && window.currentUserProfile.photoURL) || user.photoURL || "";
+
     const profileData = {
-      // Section 1: Customization
       vibeTag: getFirstVal(EXTRA_FIELD_MAP.vibeTag),
       cardFrame: getFirstVal(EXTRA_FIELD_MAP.cardFrame),
-
-      // Section 2: Basic Info
       name: getVal("profileName") || user.displayName || "",
       email: getVal("profileEmail") || user.email || "",
       age: getVal("profileAge"),
@@ -359,19 +378,13 @@ async function saveUserProfile(e, isAutoSync = false) {
       interests: getFirstVal(EXTRA_FIELD_MAP.interests),
       gender: getVal("profileGender"),
       phone: getVal("profilePhone"),
-
-      // Section 3: Photos
       coverPhoto: coverPhoto || (window.currentUserProfile && window.currentUserProfile.coverPhoto) || "",
-      photoURL: photos.photoSlot1 || (window.currentUserProfile && window.currentUserProfile.photoURL) || user.photoURL || "",
+      photoURL: finalMainPhoto,
       photos: {
         ...(window.currentUserProfile && window.currentUserProfile.photos ? window.currentUserProfile.photos : {}),
         ...photos
       },
-
-      // Section 4: Profile Details (13 आइटम)
-      profileDetails: readProfileDetailsFromUI(),
-
-      // Section 5: System
+      profileDetails: profileDetailsData,
       uid: user.uid,
       updatedAt: serverTimestamp()
     };
@@ -379,10 +392,21 @@ async function saveUserProfile(e, isAutoSync = false) {
     await setDoc(doc(db, "users", user.uid), profileData, { merge: true });
     window.currentUserProfile = { ...(window.currentUserProfile || {}), ...profileData };
 
-    if (!isAutoSync) alert("✅ Your complete profile has been saved to Firebase!");
+    if (typeof window.updateHeaderProfilePhoto === "function") {
+      window.updateHeaderProfilePhoto(finalMainPhoto);
+    }
+    updateProfileStrengthUI(window.currentUserProfile);
+
+    if (!isAutoSync) {
+      if (typeof window.toast === "function") window.toast("✅ Profile saved to Firebase!");
+      else alert("✅ Your complete profile has been saved to Firebase!");
+    }
   } catch (err) {
     console.error("Error saving profile:", err);
-    if (!isAutoSync) alert("Trouble saving profile: " + err.message);
+    if (!isAutoSync) {
+      if (typeof window.toast === "function") window.toast("Error saving profile: " + err.message);
+      else alert("Trouble saving profile: " + err.message);
+    }
   } finally {
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = oldText; }
   }
@@ -393,26 +417,37 @@ onAuthStateChanged(auth, (user) => {
   if (user) loadUserProfile(user);
 });
 
+let autoSyncTimer;
+function triggerAutoSync(delay = 1200) {
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => saveUserProfile(null, true), delay);
+}
+
+// Save बटन, Cover Template, और Profile Modal (13 आइटम) सेव पर ऑटो-सिंक
 document.addEventListener("click", (e) => {
   if (!e.target) return;
   if (e.target.id === "saveProfile" || e.target.closest("#saveProfile")) {
     saveUserProfile(e, false);
-  } else if (e.target.closest("#rcUpdateCoverBtn, [id^='photoSlot']")) {
-    setTimeout(() => saveUserProfile(null, true), 1800);
+  } else if (
+    e.target.closest("#profileModalSave") ||
+    e.target.closest(".rc-tpl-choose-btn")
+  ) {
+    triggerAutoSync(800);
   }
 });
 
-let autoSyncTimer;
+// इनपुट और फोटो अपलोड (change) पर ऑटो-सिंक
 document.addEventListener("input", (e) => {
-  if (e.target && e.target.closest("#view-profile")) {
-    clearTimeout(autoSyncTimer);
-    autoSyncTimer = setTimeout(() => saveUserProfile(null, true), 1200);
-  }
+  if (e.target && e.target.closest("#view-profile")) triggerAutoSync(1200);
 });
 document.addEventListener("change", (e) => {
-  if (e.target && e.target.closest("#view-profile")) {
-    clearTimeout(autoSyncTimer);
-    autoSyncTimer = setTimeout(() => saveUserProfile(null, true), 800);
+  if (!e.target) return;
+  if (
+    e.target.closest("#view-profile") ||
+    e.target.id === "rcCoverFileInput" ||
+    e.target.matches("[data-photo-index]")
+  ) {
+    triggerAutoSync(1500);
   }
 });
 
