@@ -84,18 +84,9 @@ function readImageFromSlot(slotId) {
   const slot = getEl(slotId);
   if (!slot) return "";
   const img = slot.querySelector("img");
-  if (img && img.getAttribute("src")) {
-    const src = img.src;
-    if (src && !src.startsWith(window.location.href)) return src;
-  }
-  const bg = slot.style.backgroundImage || window.getComputedStyle(slot).backgroundImage;
-  if (bg && bg !== "none") {
-    const match = bg.match(/url\(["']?(.*?)["']?\)/);
-    if (match && match[1]) return match[1];
-  }
+  if (img && img.src && !img.src.startsWith(window.location.href)) return img.src;
   return "";
 }
-
 
 // इमेज स्लॉट में सही से <img> बनाएं और लगाएं (आपके HTML स्ट्रक्चर के अनुसार)
 function applyImageToSlot(slotId, url) {
@@ -355,14 +346,20 @@ async function saveUserProfile(e, isAutoSync = false) {
 
   try {
     // 1. 6 फ़ोटो और कवर फ़ोटो Storage में अपलोड करें
-    const photos = {};
-    for (const slotId of PHOTO_SLOT_IDS) {
-      const rawImg = readImageFromSlot(slotId);
-      if (rawImg) {
-        const cleanUrl = await uploadIfBase64(user.uid, slotId, rawImg);
-        if (cleanUrl) photos[slotId] = cleanUrl;
-      }
+        const photos = {};
+    const slotImages = Array.from(document.querySelectorAll("#view-profile img"))
+      .filter((img) => {
+        const src = img.src || "";
+        return src && !src.startsWith(window.location.href) && img.id !== "headerProfilePhoto";
+      });
+
+    for (let i = 0; i < Math.min(slotImages.length, 6); i++) {
+      const slotId = `photoSlot${i + 1}`;
+      const rawImg = slotImages[i].src;
+      const cleanUrl = await uploadIfBase64(user.uid, slotId, rawImg);
+      if (cleanUrl) photos[slotId] = cleanUrl;
     }
+
 
     const rawCover = readCoverPhoto();
     const coverPhoto = rawCover ? await uploadIfBase64(user.uid, "coverPhoto", rawCover) : "";
