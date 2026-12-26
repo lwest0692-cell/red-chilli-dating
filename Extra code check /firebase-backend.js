@@ -1,9 +1,10 @@
 // firebase-backend.js
-// RedChilli: User Profile, Cover Photo, 6 Photo Slots & Auto-Sync (Firestore v10.12.2)
+// RedChilli Step 2: User Profile + Firebase Storage Auto-Upload (No 1MB Limit Error!)
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getStorage, ref, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 // 1. Firebase Initialize
 const firebaseConfig = {
@@ -20,16 +21,17 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 
-// ग्लोबल एक्सेस (बाकी JS फ़ाइलों के लिए)
+// ग्लोबल एक्सेस
 window.rcDb = db;
 window.rcAuth = auth;
+window.rcStorage = storage;
 
-// 2. RedChilli HTML IDs (PDF से निकाली गई सभी सही IDs)
+// 2. RedChilli HTML IDs
 const PHOTO_SLOT_IDS = ["photoSlot1", "photoSlot2", "photoSlot3", "photoSlot4", "photoSlot5", "photoSlot6"];
 const PROFILE_FIELD_IDS = ["profileName", "profileEmail", "profileAge", "profileGender", "profilePhone", "profileCity", "profileBio"];
 
-// हेल्पर फ़ंक्शन
 const getEl = (id) => document.getElementById(id);
 const setVal = (id, val) => {
   const el = getEl(id);
@@ -40,7 +42,7 @@ const getVal = (id) => {
   return el ? el.value.trim() : "";
 };
 
-// किसी एलिमेंट (कवर या फ़ोटो स्लॉट) से इमेज URL या backgroundImage पढ़ें
+// एलिमेंट से इमेज URL या base64 पढ़ें
 function readImageFromElement(el) {
   if (!el) return "";
   const img = el.querySelector("img");
@@ -53,7 +55,7 @@ function readImageFromElement(el) {
   return "";
 }
 
-// किसी एलिमेंट (कवर या फ़ोटो स्लॉट) में इमेज वापस सेट करें
+// एलिमेंट में इमेज वापस सेट करें
 function applyImageToElement(el, url) {
   if (!el || !url) return;
   const img = el.querySelector("img");
@@ -66,6 +68,22 @@ function applyImageToElement(el, url) {
     el.style.backgroundImage = `url("${url}")`;
     el.style.backgroundSize = "cover";
     el.style.backgroundPosition = "center";
+  }
+}
+
+// ⭐ नया: अगर इमेज base64 है, तो उसे Firebase Storage में अपलोड करके छोटा URL लौटाएँ
+async function uploadIfBase64(uid, pathName, dataUrl) {
+  if (!dataUrl || !dataUrl.startsWith("data:image")) {
+    return dataUrl; // पहले से छोटा URL है तो वैसा ही लौटा दें
+  }
+  try {
+    const storageRef = ref(storage, `users/${uid}/${pathName}.jpg`);
+    await uploadString(storageRef, dataUrl, "data_url");
+    const downloadUrl = await getDownloadURL(storageRef);
+    return downloadUrl;
+  } catch (err) {
+    console.error(`❌ Storage upload failed for ${pathName}:`, err);
+    return ""; // एरर होने पर भी Firestore को 1MB क्रॉस न करने दें
   }
 }
 
@@ -94,7 +112,6 @@ async function loadUserProfile(user) {
       console.log("🎉 New user profile created in Firestore!");
     }
 
-    // टेक्स्ट फ़ील्ड्स भरें
     setVal("profileName", data.name || user.displayName || "");
     setVal("profileEmail", data.email || user.email || "");
     setVal("profileAge", data.age || "");
@@ -103,7 +120,6 @@ async function loadUserProfile(user) {
     setVal("profileCity", data.city || "");
     setVal("profileBio", data.bio || "");
 
-    // हेडर / अवतार फ़ोटो और नाम अपडेट करें
     const headerPhoto = getEl("headerProfilePhoto") || getEl("profileAvatarPreview") || getEl("userAvatar");
     const headerInitials = getEl("headerProfileInitials");
     const mainPhoto = data.photoURL || (data.photos && data.photos.photoSlot1) || user.photoURL || "";
@@ -116,12 +132,10 @@ async function loadUserProfile(user) {
     const nameDisplay = getEl("sidebarUserName") || getEl("headerUserName");
     if (nameDisplay) nameDisplay.textContent = data.name || user.displayName || "User";
 
-    // कवर फ़ोटो (rcCoverStage123) लोड करें
     if (data.coverPhoto) {
       applyImageToElement(getEl("rcCoverStage123"), data.coverPhoto);
     }
 
-    // 6 फ़ोटो स्लॉट (photoSlot1 - photoSlot6) लोड करें
     if (data.photos && typeof data.photos === "object") {
       PHOTO_SLOT_IDS.forEach((slotId) => {
         if (data.photos[slotId]) {
@@ -136,7 +150,7 @@ async function loadUserProfile(user) {
   }
 }
 
-// 4. प्रोफ़ाइल + कवर + 6 फ़ोटो को Firestore में सेव करें
+// 4. प्रोफ़ाइल + कवर + 6 फ़ोटो को Storage के ज़रिए Firestore में सेव करें
 async function saveUserProfile(e, isAutoSync = false) {
   if (e && typeof e.preventDefault === "function") e.preventDefault();
   const user = auth.currentUser;
@@ -153,15 +167,19 @@ async function saveUserProfile(e, isAutoSync = false) {
   }
 
   try {
-    // 6 फ़ोटो स्लॉट इकट्ठा करें
+    // 6 फ़ोटो स्लॉट को Storage में अपलोड करके URL लें
     const photos = {};
-    PHOTO_SLOT_IDS.forEach((slotId) => {
-      const imgUrl = readImageFromElement(getEl(slotId));
-      if (imgUrl) photos[slotId] = imgUrl;
-    });
+    for (const slotId of PHOTO_SLOT_IDS) {
+      const rawImg = readImageFromElement(getEl(slotId));
+      if (rawImg) {
+        const cleanUrl = await uploadIfBase64(user.uid, slotId, rawImg);
+        if (cleanUrl) photos[slotId] = cleanUrl;
+      }
+    }
 
-    // कवर फ़ोटो पढ़ें
-    const coverPhoto = readImageFromElement(getEl("rcCoverStage123"));
+    // कवर फ़ोटो को Storage में अपलोड करके URL लें
+    const rawCover = readImageFromElement(getEl("rcCoverStage123"));
+    const coverPhoto = rawCover ? await uploadIfBase64(user.uid, "coverPhoto", rawCover) : "";
 
     const profileData = {
       uid: user.uid,
@@ -212,12 +230,11 @@ document.addEventListener("click", (e) => {
   if (e.target.id === "saveProfile" || e.target.closest("#saveProfile")) {
     saveUserProfile(e, false);
   } else if (e.target.closest("#rcUpdateCoverBtn, [id^='photoSlot']")) {
-    // फ़ोटो अपलोड/चेंज होने के थोड़ी देर बाद अपने-आप सेव करें
     setTimeout(() => saveUserProfile(null, true), 1500);
   }
 });
 
-// 7. टेक्स्ट इनपुट बदलते ही (Debounce के साथ) अपने-आप सेव करें
+// 7. टेक्स्ट इनपुट बदलते ही अपने-आप सेव करें
 let autoSyncTimer;
 document.addEventListener("input", (e) => {
   if (e.target && PROFILE_FIELD_IDS.includes(e.target.id)) {
@@ -226,5 +243,4 @@ document.addEventListener("input", (e) => {
   }
 });
 
-// मैन्युअल सिंक के लिए ग्लोबल एक्सेस
 window.rcSaveUserProfile = saveUserProfile;
