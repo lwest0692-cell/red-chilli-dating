@@ -1,5 +1,5 @@
 // firebase-backend.js
-// RedChilli Upgraded Backend: Full Two-Way Sync + Storage Upload + Real-Time Dashboard
+// RedChilli Final Backend: Full Two-Way Sync + All 6 Photos (base64 + blob + url) + Storage Upload
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -14,7 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-// 1. Firebase Initialize (Same Config)
+// 1. Firebase Initialize
 const firebaseConfig = {
   apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
   authDomain: "redchilli-online-dating.firebaseapp.com",
@@ -79,16 +79,29 @@ function setFirstVal(idList, val) {
   }
 }
 
-// इमेज स्लॉट से URL या Base64 पढ़ें
+// इमेज स्लॉट से URL, Base64, या Blob पढ़ें (<img> और backgroundImage दोनों)
 function readImageFromSlot(slotId) {
   const slot = getEl(slotId);
   if (!slot) return "";
+
   const img = slot.querySelector("img");
-  if (img && img.src && !img.src.startsWith(window.location.href)) return img.src;
+  if (img) {
+    const rawSrc = img.getAttribute("src") || img.src || "";
+    if (rawSrc && rawSrc !== window.location.href) {
+      return img.src || rawSrc;
+    }
+  }
+
+  const bg = slot.style.backgroundImage || window.getComputedStyle(slot).backgroundImage;
+  if (bg && bg !== "none") {
+    const match = bg.match(/url\(["']?(.*?)["']?\)/);
+    if (match && match[1]) return match[1];
+  }
+
   return "";
 }
 
-// इमेज स्लॉट में सही से <img> बनाएं और लगाएं (आपके HTML स्ट्रक्चर के अनुसार)
+// इमेज स्लॉट में सही से <img> बनाएं और लगाएं
 function applyImageToSlot(slotId, url) {
   const slot = getEl(slotId);
   if (!slot || !url) return;
@@ -103,7 +116,7 @@ function applyImageToSlot(slotId, url) {
   if (label) label.textContent = "";
 }
 
-// Cover Photo पढ़ें और लगाएं (--rc-shared-cover CSS variable के साथ)
+// Cover Photo पढ़ें और लगाएं
 function readCoverPhoto() {
   const stage = getEl("rcCoverStage123");
   if (!stage) return "";
@@ -130,12 +143,40 @@ function applyCoverPhoto(url) {
   } catch (_) {}
 }
 
-// Base64 इमेज को Firebase Storage में अपलोड करें
+// blob: लिंक को base64 में बदलें ताकि Firebase Storage में अपलोड हो सके
+async function blobUrlToDataUrl(blobUrl) {
+  const res = await fetch(blobUrl);
+  const blob = await res.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Base64 या Blob इमेज को Firebase Storage में अपलोड करें
 async function uploadIfBase64(uid, pathName, dataUrl) {
-  if (!dataUrl || !dataUrl.startsWith("data:image")) return dataUrl;
+  if (!dataUrl) return "";
+
+  // अगर पहले से ही https:// (Firebase/Google) लिंक है तो सीधे लौटा दें
+  if (dataUrl.startsWith("http://") || dataUrl.startsWith("https://")) {
+    return dataUrl;
+  }
+
   try {
+    let finalDataUrl = dataUrl;
+    if (dataUrl.startsWith("blob:")) {
+      finalDataUrl = await blobUrlToDataUrl(dataUrl);
+    }
+
+    if (!finalDataUrl.startsWith("data:image")) {
+      console.warn(`${pathName}: Unsupported image format`, finalDataUrl.slice(0, 30));
+      return "";
+    }
+
     const storageRef = ref(storage, `users/${uid}/${pathName}.jpg`);
-    await uploadString(storageRef, dataUrl, "data_url");
+    await uploadString(storageRef, finalDataUrl, "data_url");
     return await getDownloadURL(storageRef);
   } catch (err) {
     console.error(`Storage upload failed for ${pathName}:`, err);
@@ -182,7 +223,7 @@ function updateProfileStrengthUI(data) {
   if (txt) txt.textContent = `${clamped}/${total} profile details completed (${total - clamped} left)`;
 }
 
-// 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएं (खुद का कार्ड छुपाएं)
+// 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएं
 async function loadOtherUsersForCards(currentUid) {
   try {
     const snap = await getDocs(collection(db, "users"));
@@ -300,7 +341,7 @@ async function loadUserProfile(user) {
       }
     }
 
-    // [4] Profile Details (13 आइटम सीधे window.profileSelections से सिंक)
+    // [4] Profile Details
     if (data.profileDetails && typeof data.profileDetails === "object") {
       window.profileSelections = window.profileSelections || {};
       Object.keys(data.profileDetails).forEach((key) => {
@@ -345,21 +386,22 @@ async function saveUserProfile(e, isAutoSync = false) {
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
 
   try {
-    // 1. 6 फ़ोटो और कवर फ़ोटो Storage में अपलोड करें
-        const photos = {};
-    const slotImages = Array.from(document.querySelectorAll("#view-profile img"))
-      .filter((img) => {
-        const src = img.src || "";
-        return src && !src.startsWith(window.location.href) && img.id !== "headerProfilePhoto";
-      });
-
-    for (let i = 0; i < Math.min(slotImages.length, 6); i++) {
-      const slotId = `photoSlot${i + 1}`;
-      const rawImg = slotImages[i].src;
-      const cleanUrl = await uploadIfBase64(user.uid, slotId, rawImg);
-      if (cleanUrl) photos[slotId] = cleanUrl;
+    // 1. सभी 6 फ़ोटो एक-एक करके पढ़ें और Storage में अपलोड करें
+    const photos = {};
+    for (let i = 1; i <= 6; i++) {
+      const slotId = `photoSlot${i}`;
+      const rawImg = readImageFromSlot(slotId);
+      console.log(`[RedChilli] ${slotId}:`, rawImg ? `FOUND (${rawImg.slice(0, 35)}...)` : "EMPTY");
+      if (rawImg) {
+        const cleanUrl = await uploadIfBase64(user.uid, slotId, rawImg);
+        if (cleanUrl) {
+          photos[slotId] = cleanUrl;
+          console.log(`[RedChilli] ${slotId} SAVED OK`);
+        } else {
+          console.error(`[RedChilli] ${slotId} UPLOAD FAILED`);
+        }
+      }
     }
-
 
     const rawCover = readCoverPhoto();
     const coverPhoto = rawCover ? await uploadIfBase64(user.uid, "coverPhoto", rawCover) : "";
@@ -429,7 +471,6 @@ function triggerAutoSync(delay = 1200) {
   autoSyncTimer = setTimeout(() => saveUserProfile(null, true), delay);
 }
 
-// Save बटन, Cover Template, और Profile Modal (13 आइटम) सेव पर ऑटो-सिंक
 document.addEventListener("click", (e) => {
   if (!e.target) return;
   if (e.target.id === "saveProfile" || e.target.closest("#saveProfile")) {
@@ -442,7 +483,6 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// इनपुट और फोटो अपलोड (change) पर ऑटो-सिंक
 document.addEventListener("input", (e) => {
   if (e.target && e.target.closest("#view-profile")) triggerAutoSync(1200);
 });
