@@ -1,5 +1,5 @@
 // firebase-backend.js
-// RedChilli 100% FINAL Backend: Cloudinary (Free) + Firebase Firestore (Two-Way Sync)
+// RedChilli 100% FINAL Merged Backend: Cloudinary + Firestore Fallback + Two-Way Sync
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -13,7 +13,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// 1. Firebase & Cloudinary Config
+// 1. Firebase & Cloudinary Initialize
 const firebaseConfig = {
   apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
   authDomain: "redchilli-online-dating.firebaseapp.com",
@@ -79,7 +79,7 @@ function setFirstVal(idList, val) {
   }
 }
 
-// इमेज स्लॉट से URL, Base64, या Blob पढ़ें (<img> और backgroundImage दोनों)
+// इमेज स्लॉट से URL, Base64, या Blob पढ़ें (<img>, backgroundImage, और सीधे <input type="file"> से)
 function readImageFromSlot(slotId) {
   const slot = getEl(slotId);
   if (!slot) return "";
@@ -143,7 +143,26 @@ function applyCoverPhoto(url) {
   } catch (_) {}
 }
 
-// blob: लिंक को base64 में बदलें (अगर कोई फ़ोटो blob: हो तो)
+// इमेज को छोटा (compress) करने का हेल्पर (Fallback के लिए)
+async function compressImageToDataUrl(src, maxWidth = 480, quality = 0.58) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => resolve("");
+    img.src = src;
+  });
+}
+
+// blob: को base64 में बदलें
 async function blobUrlToDataUrl(blobUrl) {
   const res = await fetch(blobUrl);
   const blob = await res.blob();
@@ -155,21 +174,24 @@ async function blobUrlToDataUrl(blobUrl) {
   });
 }
 
-// Cloudinary पर फ़ोटो अपलोड करें (No Firebase Storage Needed)
-async function uploadToCloudinary(pathName, dataUrl) {
+// पहले Cloudinary पर अपलोड करें; अगर फेल हो तो Compress करके Firestore में सेव करें
+async function uploadPhotoSmart(pathName, dataUrl, maxWidth = 480, quality = 0.58) {
   if (!dataUrl) return "";
 
-  // अगर पहले से ही https:// (Cloudinary/Google) लिंक है तो दोबारा अपलोड न करें
+  // अगर पहले से ही https:// लिंक है तो सीधे लौटा दें
   if (dataUrl.startsWith("http://") || dataUrl.startsWith("https://")) {
     return dataUrl;
   }
 
-  try {
-    let finalFile = dataUrl;
-    if (dataUrl.startsWith("blob:")) {
+  let finalFile = dataUrl;
+  if (dataUrl.startsWith("blob:")) {
+    try {
       finalFile = await blobUrlToDataUrl(dataUrl);
-    }
+    } catch (_) {}
+  }
 
+  // [Step 1] Cloudinary Upload
+  try {
     const formData = new FormData();
     formData.append("file", finalFile);
     formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
@@ -182,16 +204,18 @@ async function uploadToCloudinary(pathName, dataUrl) {
     const json = await res.json();
 
     if (json && json.secure_url) {
-      console.log(`[RedChilli] ${pathName} uploaded to Cloudinary OK:`, json.secure_url);
+      console.log(`[RedChilli] ${pathName} uploaded to Cloudinary OK`);
       return json.secure_url;
     } else {
-      console.error(`[RedChilli] Cloudinary error for ${pathName}:`, json);
-      return "";
+      console.warn(`[RedChilli] Cloudinary rejected ${pathName}, using Firestore fallback:`, json);
     }
   } catch (err) {
-    console.error(`[RedChilli] Cloudinary upload failed for ${pathName}:`, err);
-    return "";
+    console.warn(`[RedChilli] Cloudinary failed for ${pathName}, using Firestore fallback:`, err);
   }
+
+  // [Step 2] Fallback: Compress करके सीधे Firestore में सेव करें ताकि photos: {} खाली न रहे
+  const compressed = await compressImageToDataUrl(finalFile, maxWidth, quality);
+  return compressed || "";
 }
 
 // Profile Strength (0% से 100%) अपडेट करें
@@ -396,19 +420,19 @@ async function saveUserProfile(e, isAutoSync = false) {
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
 
   try {
-    // 1. सभी 6 फ़ोटो Cloudinary पर अपलोड करें
+    // 1. सभी 6 फ़ोटो Cloudinary पर अपलोड करें (Fallback: Compress to Firestore)
     const photos = {};
     for (let i = 1; i <= 6; i++) {
       const slotId = `photoSlot${i}`;
       const rawImg = readImageFromSlot(slotId);
       if (rawImg) {
-        const cloudUrl = await uploadToCloudinary(slotId, rawImg);
-        if (cloudUrl) photos[slotId] = cloudUrl;
+        const readyImg = await uploadPhotoSmart(slotId, rawImg, 480, 0.58);
+        if (readyImg) photos[slotId] = readyImg;
       }
     }
 
     const rawCover = readCoverPhoto();
-    const coverPhoto = rawCover ? await uploadToCloudinary("coverPhoto", rawCover) : "";
+    const coverPhoto = rawCover ? await uploadPhotoSmart("coverPhoto", rawCover, 720, 0.58) : "";
 
     // 2. सारा डेटा इकट्ठा करें
     const profileDetailsData = window.profileSelections && typeof window.profileSelections === "object"
