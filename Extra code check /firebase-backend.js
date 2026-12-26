@@ -84,9 +84,18 @@ function readImageFromSlot(slotId) {
   const slot = getEl(slotId);
   if (!slot) return "";
   const img = slot.querySelector("img");
-  if (img && img.src && !img.src.startsWith(window.location.href)) return img.src;
+  if (img && img.getAttribute("src")) {
+    const src = img.src;
+    if (src && !src.startsWith(window.location.href)) return src;
+  }
+  const bg = slot.style.backgroundImage || window.getComputedStyle(slot).backgroundImage;
+  if (bg && bg !== "none") {
+    const match = bg.match(/url\(["']?(.*?)["']?\)/);
+    if (match && match[1]) return match[1];
+  }
   return "";
 }
+
 
 // इमेज स्लॉट में सही से <img> बनाएं और लगाएं (आपके HTML स्ट्रक्चर के अनुसार)
 function applyImageToSlot(slotId, url) {
