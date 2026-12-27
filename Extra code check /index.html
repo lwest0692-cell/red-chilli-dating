@@ -14277,11 +14277,15 @@ updateNotifyStatusUI();
 
 <script>
   function getLiveCoinBalance() {
-  if (typeof coins === "number" && coins > 0) return coins;
-  const el = document.getElementById("walletBalance") || document.getElementById("coinTop");
-  const parsed = el ? parseInt(el.textContent.replace(/[^\d]/g, ""), 10) : 0;
-  return Number.isFinite(parsed) ? parsed : 0;
+  if (typeof window.coins === "number" && !Number.isNaN(window.coins)) {
+    return Math.max(0, window.coins);
+  }
+  if (typeof coins === "number" && !Number.isNaN(coins)) {
+    return Math.max(0, coins);
+  }
+  return 0;
 }
+
 
 function spendCoins(cost, label) {
   cost = Number(cost) || 0;
@@ -14338,7 +14342,7 @@ document.addEventListener("click", function (e) {
     spendCoins(cost, label);
   }
 });
-
 </script>
+
 </html>
 </body>
