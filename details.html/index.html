@@ -224,61 +224,47 @@
         }
 
         function verifyAndFinish() {
-    const otp = document.getElementById('otpVal').value;
+            const otp = document.getElementById('otpVal').value;
 
-    if (!confirmationResult) {
-        showToast("First, click the 'Send OTP' button!", "⚠️");
-        return;
-    }
-
-    if (!otp || otp.length !== 6) {
-        showToast("Please enter the correct 6-digit OTP!", "⚠️");
-        return;
-    }
-
-    showToast("The OTP is being verified...", "⏳");
-
-    confirmationResult.confirm(otp)
-        .then(async (result) => {
-            const user = auth.currentUser || result.user;
-            const name = document.getElementById('fullName').value;
-            const gender = document.getElementById('gender').value;
-            const userRef = db.collection("users").doc(user.uid);
-            const docSnap = await userRef.get();
-
-            const userData = {
-                uid: user.uid,
-                fullName: name,
-                gender: gender,
-                phoneNumber: phoneInput.getNumber(),
-                isVerified: true,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            };
-
-            // अगर नया यूज़र है (पहले से कॉइंस सेट नहीं हैं), तभी 100 कॉइंस मिलेंगे
-            if (!docSnap.exists || docSnap.data().coins === undefined) {
-                userData.coins = 100;
-                localStorage.setItem("coins", "100");
-                localStorage.setItem("userCoins", "100");
-            } else {
-                // पुराने यूज़र के असली कॉइंस सुरक्षित रहेंगे
-                localStorage.setItem("coins", String(docSnap.data().coins));
-                localStorage.setItem("userCoins", String(docSnap.data().coins));
+            if (!confirmationResult) {
+                showToast("First, click the 'Send OTP' button!", "⚠️");
+                return;
             }
 
-            await userRef.set(userData, { merge: true });
+            // FIXED FUNCTION NAME HERE:
+            if (!otp || otp.length !== 6) {
+                showToast("Please enter the correct 6-digit OTP!", "⚠️");
+                return;
+            }
 
-            showToast("Verified! Opening dashboard...", "🎉");
+            showToast("The OTP is being verified...", "⏳");
 
-            setTimeout(() => {
-                window.location.href = "../Extra code check/index.html";
-            }, 1000);
-        })
-        .catch((error) => {
-            console.error("Wrong OTP error:", error);
-            showToast("Wrong OTP! Please enter valid code.", "❌");
-        });
-}
+            confirmationResult.confirm(otp)
+                .then(async (result) => {
+                    const user = auth.currentUser || result.user;
+                    const name = document.getElementById('fullName').value;
+                    const gender = document.getElementById('gender').value;
+
+                    await db.collection("users").doc(user.uid).set({
+                        uid: user.uid,
+                        fullName: name,
+                        gender: gender,
+                        phoneNumber: phoneInput.getNumber(),
+                        isVerified: true,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+
+                    showToast("Verified! Opening dashboard...", "🎉");
+
+                    setTimeout(() => {
+                        window.location.href = "../Extra code check /index.html";
+                    }, 1000);
+                })
+                .catch((error) => {
+                    console.error("Wrong OTP error:", error);
+                    showToast("Wrong OTP! Please enter valid code.", "❌");
+                });
+        }
 
     </script>
 </body>
