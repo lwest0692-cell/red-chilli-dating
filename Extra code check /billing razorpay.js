@@ -16,7 +16,7 @@
   })();
 
   let userState = {
-    coins: 0,
+    coins: 100,
     plan: "Free", // "Free" | "Gold" | "VIP"
     vipThemeOn: false,
     customAccent: "none",
@@ -259,7 +259,7 @@
     if (!snap.exists) {
       await userRef.set({
         email: user.email || "",
-        coins: 0,
+        coins: 100,
         plan: "Free",
         vipThemeOn: false,
         customAccent: "none",

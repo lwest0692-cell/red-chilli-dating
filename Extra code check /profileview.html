@@ -926,13 +926,26 @@
     }
   }
 
-  firebase.auth().onAuthStateChanged(user => {
+    function checkAndApplyUser(user) {
     if (!user) return applyLiveTheme(null);
     firebase.firestore().collection("users").doc(user.uid).onSnapshot(doc => {
-      applyLiveTheme(doc.exists ? doc.data() : null);
+      if (doc.exists) {
+        applyLiveTheme(doc.data());
+      } else {
+        applyLiveTheme(null);
+      }
+    }, err => {
+      console.error("ProfileView Firestore sync error:", err);
     });
-  });
-})();
+  }
+
+  if (typeof firebase !== "undefined" && firebase.auth) {
+    firebase.auth().onAuthStateChanged(checkAndApplyUser);
+    if (firebase.auth().currentUser) {
+      checkAndApplyUser(firebase.auth().currentUser);
+    }
+  }
+
 </script>
 
 </body>
