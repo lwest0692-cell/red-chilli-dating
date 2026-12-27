@@ -6388,14 +6388,114 @@ function addMutualMatch(profile) {
 }
 
 
-function spendCoins(cost,label){if(coins<cost){toast("Not enough demo coins. Add a sample coin pack first.");return false}coins-=cost;transactions.unshift({activity:label,change:"-"+cost,balance:coins,type:"Demo spend"});updateCoins();toast(`${label} used for ${cost} demo coins.`);return true}
-function renderTransactions(){const body=$("#transactions");if(!body)return;body.innerHTML=transactions.map(t=>`<tr><td>${t.activity}</td><td>${t.change}</td><td>${t.balance}</td><td><span class="badge pending">${t.type}</span></td></tr>`).join("")}
-$$(".buy-coins").forEach(b=>b.onclick=()=>{const amount=Number(b.dataset.coins);coins+=amount;transactions.unshift({activity:`Added ${amount} demo coins`,change:"+"+amount,balance:coins,type:"Demo credit"});updateCoins();toast(`${amount} demo coins added. No payment was taken.`)});
-$$(".spend").forEach(b=>b.onclick=()=>spendCoins(Number(b.dataset.cost),b.dataset.label));
-$("#transactionToggle").onclick=()=>{const p=$("#transactionsPanel");p.style.display=p.style.display==="none"?"block":"none";$("#transactionToggle").textContent=p.style.display==="none"?"View transaction history ↓":"Hide transaction history ↑"};
-$("#ageRange").addEventListener("input",e=>$("#ageLabel").textContent=`18–${e.target.value}`);
-$("#applyFilters").onclick=()=>toast("Preferences applied to this demo preview.");
-$$(".plan-demo").forEach(b=>b.onclick=()=>toast(`${b.dataset.plan} plan preview selected. Checkout is not connected.`));
+async function spendCoins(cost, label) {
+  let currentBalance = typeof coins === "number" ? coins : 0;
+
+  // 1. पहले Firebase से ताज़ा असली कॉइन बैलेंस चेक करें
+  let user = null;
+  if (typeof firebase !== "undefined" && firebase.auth) {
+    user = firebase.auth().currentUser;
+    if (user && firebase.firestore) {
+      try {
+        const doc = await firebase.firestore().collection("users").doc(user.uid).get();
+        if (doc.exists && doc.data().coins !== undefined && doc.data().coins !== null) {
+          currentBalance = Number(doc.data().coins) || 0;
+          coins = currentBalance;
+        }
+      } catch (e) {
+        console.error("Coin fetch error:", e);
+      }
+    }
+  }
+
+  // 2. चेक करें कि पर्याप्त कॉइन हैं या नहीं
+  if (currentBalance < cost) {
+    toast("Not enough coins. Please add a coin pack first.");
+    return false;
+  }
+
+  // 3. लोकल बैलेंस घटाएं
+  coins = currentBalance - cost;
+
+  // 4. Firebase Firestore में तुरंत अपडेट करें
+  if (user && firebase.firestore) {
+    try {
+      await firebase.firestore().collection("users").doc(user.uid).update({
+        coins: coins
+      });
+    } catch (err) {
+      console.error("Firebase coin update error:", err);
+    }
+  }
+
+  // 5. ट्रांज़ैक्शन हिस्ट्री और स्क्रीन अपडेट करें
+  if (typeof transactions !== "undefined") {
+    transactions.unshift({
+      activity: label,
+      change: "-" + cost,
+      balance: coins,
+      type: "Spent"
+    });
+  }
+  if (typeof updateCoins === "function") updateCoins();
+  toast(`${label} used for ${cost} coins.`);
+  return true;
+}
+
+function renderTransactions() {
+  const body = $("#transactions");
+  if (!body) return;
+  body.innerHTML = transactions
+    .map(
+      (t) =>
+        `<tr><td>${t.activity}</td><td>${t.change}</td><td>${t.balance}</td><td><span class="badge pending">${t.type}</span></td></tr>`
+    )
+    .join("");
+}
+
+$$(".buy-coins").forEach(
+  (b) =>
+    (b.onclick = () => {
+      const amount = Number(b.dataset.coins);
+      coins += amount;
+      transactions.unshift({
+        activity: `Added ${amount} coins`,
+        change: "+" + amount,
+        balance: coins,
+        type: "Credit"
+      });
+      updateCoins();
+      toast(`${amount} coins added.`);
+    })
+);
+
+// Super Like और Voluntary Provider Gifts दोनों के बटन अब यही async फंक्शन चलाएंगे
+$$(".spend").forEach(
+  (b) => (b.onclick = () => spendCoins(Number(b.dataset.cost), b.dataset.label))
+);
+
+$("#transactionToggle").onclick = () => {
+  const p = $("#transactionsPanel");
+  p.style.display = p.style.display === "none" ? "block" : "none";
+  $("#transactionToggle").textContent =
+    p.style.display === "none"
+      ? "View transaction history ↓"
+      : "Hide transaction history ↑";
+};
+
+$("#ageRange").addEventListener(
+  "input",
+  (e) => ($("#ageLabel").textContent = `18–${e.target.value}`)
+);
+
+$("#applyFilters").onclick = () => toast("Preferences applied.");
+
+$$(".plan-demo").forEach(
+  (b) =>
+    (b.onclick = () =>
+      toast(`${b.dataset.plan} plan preview selected.`))
+);
+
 
 
 //---- ye WhatsApp chat naye window me open -->
@@ -13318,10 +13418,11 @@ document.addEventListener("click", function (e) {
           const snap = await userRef.get();
           const data = snap.exists ? (snap.data() || {}) : {};
 
-          if (typeof data.coins === "number") {
-            coins = data.coins;
-            if (typeof updateCoins === "function") updateCoins();
-          }
+          if (data.coins !== undefined && data.coins !== null) {
+  coins = Number(data.coins) || 0;
+  if (typeof updateCoins === "function") updateCoins();
+}
+
 
           if (data.welcomeBonusClaimed === true || localStorage.getItem(userClaimKey) === "true") {
             return;

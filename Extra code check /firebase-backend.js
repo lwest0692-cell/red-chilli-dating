@@ -1,6 +1,5 @@
 // firebase-backend.js
-// RedChilli 100% FINAL Merged Backend:
-// Cloudinary + Firestore Fallback + Two-Way Sync + Self-Card Filter + Coins Popup Guard + Logout Cleanup
+// RedChilli 100% FINAL Merged Backend: Cloudinary + Firestore Fallback + Two-Way Sync
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -80,7 +79,7 @@ function setFirstVal(idList, val) {
   }
 }
 
-// इमेज स्लॉट से URL, Base64, या Blob पढ़ें (<img> और backgroundImage दोनों)
+// इमेज स्लॉट से URL, Base64, या Blob पढ़ें (<img>, backgroundImage, और सीधे <input type="file"> से)
 function readImageFromSlot(slotId) {
   const slot = getEl(slotId);
   if (!slot) return "";
@@ -179,6 +178,7 @@ async function blobUrlToDataUrl(blobUrl) {
 async function uploadPhotoSmart(pathName, dataUrl, maxWidth = 480, quality = 0.58) {
   if (!dataUrl) return "";
 
+  // अगर पहले से ही https:// लिंक है तो सीधे लौटा दें
   if (dataUrl.startsWith("http://") || dataUrl.startsWith("https://")) {
     return dataUrl;
   }
@@ -213,23 +213,9 @@ async function uploadPhotoSmart(pathName, dataUrl, maxWidth = 480, quality = 0.5
     console.warn(`[RedChilli] Cloudinary failed for ${pathName}, using Firestore fallback:`, err);
   }
 
-  // [Step 2] Fallback: Compress करके सीधे Firestore में सेव करें
+  // [Step 2] Fallback: Compress करके सीधे Firestore में सेव करें ताकि photos: {} खाली न रहे
   const compressed = await compressImageToDataUrl(finalFile, maxWidth, quality);
   return compressed || "";
-}
-
-// Coins >= 10 होने पर "Chilli Coins is important" पॉप-अप को हमेशा छुपाएं
-function hideCoinsPopupIfEnough() {
-  if ((window.coins || 0) < 10) return;
-  document.querySelectorAll("div, section").forEach((el) => {
-    if (
-      el.textContent &&
-      el.textContent.includes("Chilli Coins is important") &&
-      el.children.length < 15
-    ) {
-      el.style.display = "none";
-    }
-  });
 }
 
 // Profile Strength (0% से 100%) अपडेट करें
@@ -271,27 +257,16 @@ function updateProfileStrengthUI(data) {
   if (txt) txt.textContent = `${clamped}/${total} profile details completed (${total - clamped} left)`;
 }
 
-// 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएं (खुद का कार्ड UID, नाम, ईमेल से ब्लॉक)
+// 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएं
 async function loadOtherUsersForCards(currentUid) {
   try {
     const snap = await getDocs(collection(db, "users"));
     const otherUsers = [];
 
-    const myName = (window.currentUserProfile?.name || "").toLowerCase().trim();
-    const myEmail = (auth.currentUser?.email || "").toLowerCase().trim();
-
     snap.forEach((docSnap) => {
+      if (docSnap.id === currentUid) return;
+
       const d = docSnap.data() || {};
-      const uName = (d.name || "").toLowerCase().trim();
-      const uEmail = (d.email || "").toLowerCase().trim();
-
-      // खुद की UID, नाम या ईमेल मैच हो तो कार्ड में बिल्कुल मत डालो
-      if (
-        docSnap.id === currentUid ||
-        (myName && uName === myName) ||
-        (myEmail && uEmail === myEmail)
-      ) return;
-
       const mainPhoto = d.photoURL || (d.photos && d.photos.photoSlot1) || "";
       const tags = typeof d.interests === "string"
         ? d.interests.split(",").map((t) => t.trim()).filter(Boolean)
@@ -412,14 +387,13 @@ async function loadUserProfile(user) {
       }
     }
 
-    // [5] Coins & Popup Guard
+    // [5] Coins
     if (typeof data.coins === "number") {
       window.coins = data.coins;
       ["#coinTop", "#coinStat", "#walletBalance"].forEach((s) => {
         const e = document.querySelector(s);
         if (e) e.textContent = data.coins;
       });
-      hideCoinsPopupIfEnough();
     }
 
     window.currentUserProfile = data;
@@ -514,16 +488,9 @@ async function saveUserProfile(e, isAutoSync = false) {
   }
 }
 
-// 5. Auto-Load, Logout Cleanup & Auto-Sync Listeners
+// 5. Auto-Load & Auto-Sync Listeners
 onAuthStateChanged(auth, (user) => {
-  if (user) {
-    loadUserProfile(user);
-  } else {
-    // लॉगआउट होने पर पुराना localStorage डेटा साफ़ करें ताकि दूसरे यूज़र को न दिखे
-    try { localStorage.clear(); } catch (_) {}
-    window.currentUserProfile = null;
-    window.rcCurrentUser = null;
-  }
+  if (user) loadUserProfile(user);
 });
 
 let autoSyncTimer;
@@ -557,9 +524,6 @@ document.addEventListener("change", (e) => {
     triggerAutoSync(1500);
   }
 });
-
-// Coins >= 10 रहने तक पॉप-अप को हमेशा छुपाए रखें
-setInterval(hideCoinsPopupIfEnough, 800);
 
 window.rcSaveUserProfile = saveUserProfile;
 window.rcLoadOtherUsers = () => auth.currentUser && loadOtherUsersForCards(auth.currentUser.uid);
