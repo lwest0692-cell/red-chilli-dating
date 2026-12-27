@@ -1,14 +1,20 @@
 (() => {
   "use strict";
-  // ---- RedChilli Live Billing: Direct Razorpay + Firebase Firestore ----
+  // ---- RedChilli Final Billing: 100% Firebase Firestore (Zero localStorage) ----
   const RAZORPAY_KEY_ID = "rzp_test_UCgvPiFf19OmvI";
-  const CURRENCY_KEY = "rc_selected_currency_v1";
-  const ADMIN_PLANS_KEY = "rc_admin_premium_plans_v1";
 
   const auth = firebase.auth();
   const db = firebase.firestore();
 
   let currentUser = null;
+  let currentCurrency = (() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      if (/kolkata|calcutta|delhi|mumbai|india/i.test(tz)) return "INR";
+    } catch (e) {}
+    return "INR";
+  })();
+
   let userState = {
     coins: 0,
     plan: "Free", // "Free" | "Gold" | "VIP"
@@ -19,22 +25,9 @@
   };
   let unsubscribeUser = null;
 
-  function detectCurrency() {
-    const saved = localStorage.getItem(CURRENCY_KEY);
-    if (saved === "INR" || saved === "USD") return saved;
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-      if (/kolkata|calcutta|delhi|mumbai|india/i.test(tz)) return "INR";
-    } catch (e) {}
-    return "INR";
-  }
-
-  let currentCurrency = detectCurrency();
-
   window.setRedChilliCurrency = function (curr) {
     if (curr !== "INR" && curr !== "USD") return;
     currentCurrency = curr;
-    localStorage.setItem(CURRENCY_KEY, curr);
     syncLiveCardsWithCurrency();
     if (typeof window.toast === "function") {
       window.toast(`Currency switched to ${curr === "INR" ? "₹ INR (India)" : "$ USD (International)"}`);
@@ -44,9 +37,11 @@
   function toUSD(inrVal) {
     return Number(Math.max(0.99, (Number(inrVal) / 30)).toFixed(2));
   }
+
   function formatDisplayPrice(inrVal) {
     return currentCurrency === "USD" ? "$" + toUSD(inrVal).toFixed(2) : "₹" + Math.round(Number(inrVal));
   }
+
   function getRazorpaySubunits(inrVal) {
     return currentCurrency === "USD" ? Math.round(toUSD(inrVal) * 100) : Math.round(Number(inrVal) * 100);
   }
@@ -68,45 +63,79 @@
     return detected;
   }
 
-  function getAdminPlanDetails(isVip) {
-    const fallbackName = isVip ? "VIP" : "GOLD";
-    const fallbackPrice = isVip ? 599 : 299;
-    try {
-      const list = JSON.parse(localStorage.getItem(ADMIN_PLANS_KEY) || "null");
-      if (Array.isArray(list)) {
-        const targetId = isVip ? "PLAN-VIP" : "PLAN-GOLD";
-        const found =
-          list.find(p => String(p.id || "").toUpperCase() === targetId) ||
-          list.find(p => (isVip ? /vip/i.test(p.name) : !/vip|free/i.test(p.name)));
-        if (found) {
-          return {
-            name: String(found.name || fallbackName).trim().toUpperCase(),
-            price: Number(found.price) > 0 ? Number(found.price) : fallbackPrice
-          };
-        }
-      }
-    } catch (_) {}
-    return { name: fallbackName, price: fallbackPrice };
+  function getPlanDetails(isVip) {
+    return {
+      name: isVip ? "VIP" : "GOLD",
+      price: isVip ? 599 : 299
+    };
   }
 
-  function applyUserStateToUI() {
-    window.coins = Number(userState.coins || 0);
-    try { if (typeof coins !== "undefined") coins = window.coins; } catch (e) {}
+  function setCoinsUI(newBalance) {
+    const safeVal = Math.max(0, Number(newBalance) || 0);
+    userState.coins = safeVal;
+    window.coins = safeVal;
+    try { if (typeof coins !== "undefined") coins = safeVal; } catch (e) {}
 
     ["#coinTop", "#coinStat", "#walletBalance"].forEach(sel => {
-      const el = document.querySelector(sel);
-      if (el) el.textContent = String(window.coins);
+      document.querySelectorAll(sel).forEach(el => {
+        el.textContent = String(safeVal);
+      });
     });
 
-    if (typeof profileSchema !== "undefined") {
-      profileSchema.plan = (userState.plan || "Free").toLowerCase();
-      profileSchema.isVip = userState.plan === "VIP";
+    if (typeof updateCoins === "function") {
+      try { updateCoins(); } catch (e) {}
     }
 
-    syncLiveCardsWithCurrency();
+    ["#coinTop", "#coinStat", "#walletBalance"].forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => {
+        el.textContent = String(safeVal);
+      });
+    });
+  }
+
+  function activatePaidPlanAcrossEntireApp(exactPlanKey) {
+    const isVip = exactPlanKey === "VIP";
+    const lowerPlan = isVip ? "vip" : "gold";
+
+    userState.plan = exactPlanKey;
+    userState.vipThemeOn = isVip;
+
+    if (typeof profileSchema !== "undefined") {
+      profileSchema.plan = lowerPlan;
+      profileSchema.isVip = isVip;
+    }
+
+    // index.html का अपना लॉक सिस्टम तुरंत खोलें
+    const targetBtn = document.querySelector(`#view-premium .packages .package button[data-plan="${exactPlanKey}"]`);
+    if (targetBtn) {
+      targetBtn.dataset.rcBypassRazorpay = "1";
+      targetBtn.click();
+      delete targetBtn.dataset.rcBypassRazorpay;
+    }
+
     if (typeof window.showMyProfileOnDashboardCard === "function") window.showMyProfileOnDashboardCard();
     if (typeof window.renderDiscover === "function") window.renderDiscover();
     if (typeof window.syncCallingCards === "function") window.syncCallingCards();
+
+    setTimeout(syncLiveCardsWithCurrency, 60);
+  }
+
+  function applyUserStateToUI() {
+    setCoinsUI(userState.coins);
+
+    if (userState.plan === "Gold" || userState.plan === "VIP") {
+      activatePaidPlanAcrossEntireApp(userState.plan);
+    } else {
+      if (typeof profileSchema !== "undefined") {
+        profileSchema.plan = "free";
+        profileSchema.isVip = false;
+      }
+      if (typeof window.showMyProfileOnDashboardCard === "function") window.showMyProfileOnDashboardCard();
+      if (typeof window.renderDiscover === "function") window.renderDiscover();
+      if (typeof window.syncCallingCards === "function") window.syncCallingCards();
+    }
+
+    syncLiveCardsWithCurrency();
   }
 
   function syncLiveCardsWithCurrency() {
@@ -138,9 +167,9 @@
       const card = btn.closest(".package");
       const h3El = card?.querySelector("h3");
       const coinsDiv = card?.querySelector(".coins");
-      const adminInfo = getAdminPlanDetails(isVip);
-      const title = (h3El?.textContent || adminInfo.name).trim() || adminInfo.name;
-      const displayStr = formatDisplayPrice(adminInfo.price);
+      const info = getPlanDetails(isVip);
+      const title = (h3El?.textContent || info.name).trim() || info.name;
+      const displayStr = formatDisplayPrice(info.price);
 
       if (coinsDiv) coinsDiv.innerHTML = `${displayStr} <span style="font-size:11px;color:#777">/ month*</span>`;
       if (btn.disabled || btn.dataset.rcPlanStatus === "Inactive") return;
@@ -214,6 +243,7 @@
     rzp.open();
   }
 
+  // ✅ हर Gmail का अलग Firestore रिकॉर्ड लाइव लोड होगा
   auth.onAuthStateChanged(async (user) => {
     if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
     currentUser = user;
@@ -265,7 +295,7 @@
       return;
     }
 
-    // A) Chilli Coins Purchase -> सिर्फ़ coins बढ़ेंगे
+    // A) Chilli Coins Purchase -> सिर्फ़ Firestore और UI में coins बढ़ेंगे
     const coinBtn = e.target.closest("#view-coins .buy-coins");
     if (coinBtn) {
       if (coinBtn.disabled) return;
@@ -282,6 +312,9 @@
         title: `${liveTitle} (${liveCoins} Coins)`,
         amountINR: baseINR,
         onPaid: async (resp) => {
+          const newTotal = Number(userState.coins || 0) + liveCoins;
+          setCoinsUI(newTotal);
+
           const activeUser = currentUser || auth.currentUser;
           if (activeUser) {
             const userRef = db.collection("users").doc(activeUser.uid);
@@ -296,29 +329,31 @@
               currency: currentCurrency,
               createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-          } else {
-            userState.coins = Number(userState.coins || 0) + liveCoins;
-            applyUserStateToUI();
           }
+
           if (typeof window.toast === "function") {
-            window.toast(`✅ Payment Successful! +${liveCoins} Chilli Coins added.`);
+            window.toast(`✅ Payment Successful! +${liveCoins} Chilli Coins added. Balance: ${newTotal}`);
           }
         }
       });
       return;
     }
 
-    // B) Gold / VIP Purchase -> सिर्फ़ plan अपडेट होगा
+    // B) Gold / VIP Purchase -> लॉक सिस्टम तुरंत खुलेगा और Firestore में सेव होगा
     const planBtn = e.target.closest("#view-premium .packages .package button[data-plan]");
     if (planBtn) {
+      if (planBtn.dataset.rcBypassRazorpay === "1") {
+        return;
+      }
       if (planBtn.disabled || planBtn.dataset.rcPlanStatus === "Inactive") return;
+
       e.preventDefault();
       e.stopImmediatePropagation();
 
       const isVip = /vip/i.test(planBtn.getAttribute("data-plan") || "");
       const exactPlanKey = isVip ? "VIP" : "Gold";
-      const adminInfo = getAdminPlanDetails(isVip);
-      const title = (planBtn.closest(".package")?.querySelector("h3")?.textContent || adminInfo.name).trim() || adminInfo.name;
+      const info = getPlanDetails(isVip);
+      const title = (planBtn.closest(".package")?.querySelector("h3")?.textContent || info.name).trim() || info.name;
 
       if (userState.plan === exactPlanKey) {
         if (typeof window.toast === "function") window.toast(`👑 Your ${title} plan is already active!`);
@@ -331,8 +366,10 @@
 
       launchRazorpayCheckout({
         title: `RED CHILLI ${title} Membership (1 Month)`,
-        amountINR: adminInfo.price,
+        amountINR: info.price,
         onPaid: async (resp) => {
+          activatePaidPlanAcrossEntireApp(exactPlanKey);
+
           const activeUser = currentUser || auth.currentUser;
           if (activeUser) {
             const userRef = db.collection("users").doc(activeUser.uid);
@@ -347,13 +384,10 @@
               currency: currentCurrency,
               createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-          } else {
-            userState.plan = exactPlanKey;
-            userState.vipThemeOn = exactPlanKey === "VIP";
-            applyUserStateToUI();
           }
+
           if (typeof window.toast === "function") {
-            window.toast(`👑 Welcome to RED CHILLI ${title}! Membership activated.`);
+            window.toast(`👑 Welcome to RED CHILLI ${title}! All features unlocked.`);
           }
         }
       });
