@@ -785,83 +785,65 @@
 </script>
 
 <script>
-  (function () {
-  "use strict";
-
-  const PLAN_KEY = "rc_demo_plan";
-  const VIP_THEME_KEY = "rc_demo_vip_theme_on";
-  const CUSTOM_TAG_KEY = "rc_demo_custom_tag";
-  const CUSTOM_ACCENT_KEY = "rc_demo_custom_accent";
-
-  const ACCENTS = {
-    none: { border: "#eab308", glow: "0 10px 28px rgba(234,179,8,0.22)", badgeBg: "linear-gradient(135deg,#fde047,#f59e0b)", text: "#2b1800" },
-    rose: { border: "#ff2452", glow: "0 14px 32px rgba(255,36,82,0.28)", badgeBg: "linear-gradient(135deg,#ff1e56,#ff6b8b)", text: "#fff" },
-    gold: { border: "#f59e0b", glow: "0 14px 32px rgba(245,158,11,0.30)", badgeBg: "linear-gradient(135deg,#f59e0b,#fbbf24)", text: "#2b1800" },
-    violet: { border: "#7c3aed", glow: "0 14px 32px rgba(124,58,237,0.28)", badgeBg: "linear-gradient(135deg,#7c3aed,#a855f7)", text: "#fff" }
-  };
-
-  function syncStandaloneProfileTheme() {
-    const plan = (localStorage.getItem(PLAN_KEY) || "Free").trim();
-    const vipOn = plan === "VIP" && localStorage.getItem(VIP_THEME_KEY) === "true";
-    const accentKey = localStorage.getItem(CUSTOM_ACCENT_KEY) || "none";
-    const customTag = localStorage.getItem(CUSTOM_TAG_KEY) || "";
+(function () {
+  function applyLiveTheme() {
+    const plan = (localStorage.getItem("rc_demo_plan") || "Free").trim();
+    const vipOn = plan === "VIP" && localStorage.getItem("rc_demo_vip_theme_on") === "true";
+    const accentKey = localStorage.getItem("rc_demo_custom_accent") || "none";
+    const customTag = (localStorage.getItem("rc_demo_custom_tag") || "").trim();
     const isPaid = plan === "Gold" || plan === "VIP";
-    const accent = ACCENTS[accentKey] || ACCENTS.none;
 
-    // 1. Body attribute set करें
-    document.body.setAttribute("data-rc-plan", plan);
-    document.body.setAttribute("data-rc-vip-theme", vipOn ? "on" : "off");
+    const colors = {
+      none:   { main: "#d97706", border: "#eab308", grad: "linear-gradient(135deg, #451a03, #b45309, #f59e0b)", text: "#2b1800" },
+      rose:   { main: "#e11d48", border: "#ff2452", grad: "linear-gradient(135deg, #4c0519, #be123c, #fb7185)", text: "#ffffff" },
+      gold:   { main: "#f59e0b", border: "#f59e0b", grad: "linear-gradient(135deg, #451a03, #d97706, #fbbf24)", text: "#2b1800" },
+      violet: { main: "#7c3aed", border: "#7c3aed", grad: "linear-gradient(135deg, #2e1065, #6d28d9, #c084fc)", text: "#ffffff" }
+    };
 
-    // 2. नाम वाले हेडिंग (जैसे Logan West या #view-profile .welcome h1) को पकड़ें
-    const nameEl =
-      document.querySelector("#view-profile .welcome h1") ||
-      document.querySelector("h1, h2");
+    const c = colors[accentKey] || colors.none;
+    const apply = isPaid && (accentKey !== "none" || vipOn);
 
-    // 3. मेन कार्ड / प्रोफाइल पैनल को बॉर्डर और ग्लो दें
-    const mainCard =
-      document.querySelector("#view-profile .panel") ||
-      document.querySelector(".profile-card, .panel, main");
-
-    if (mainCard) {
-      if (isPaid && (accentKey !== "none" || vipOn)) {
-        mainCard.style.setProperty("border", `2.5px solid ${accent.border}`, "important");
-        mainCard.style.setProperty("box-shadow", accent.glow, "important");
-      } else {
-        mainCard.style.removeProperty("border");
-        mainCard.style.removeProperty("box-shadow");
-      }
+    // 1. कवर या हेडर के नीचे बॉर्डर और बैकग्राउंड
+    const cover = document.querySelector(".profile-cover, header, .cover");
+    if (cover && apply) {
+      cover.style.setProperty("border-bottom", `4px solid ${c.border}`, "important");
     }
 
-    // 4. VIP / Custom Tag Badge को लाइव अपडेट करें
-    document.getElementById("rcLiveSyncedTag")?.remove();
+    // 2. ईमेल बॉक्स और बटन
+    const emailBox = document.querySelector(".email-love-box");
+    if (emailBox && apply) {
+      emailBox.style.setProperty("background", c.grad, "important");
+      emailBox.style.setProperty("border-color", c.border, "important");
+    }
+
+    document.querySelectorAll(".btn-hello, .btn-connect-call").forEach(btn => {
+      if (apply) btn.style.setProperty("background", c.main, "important");
+    });
+
+    // 3. नाम के पास बैज (VIP / Vibe Tag)
+    const nameEl = document.querySelector(".user-meta h1, .user-meta h2, h1, h2");
+    const oldBadge = document.getElementById("rcFinalLiveBadge");
+    if (oldBadge) oldBadge.remove();
+
     if (nameEl && isPaid && (customTag || vipOn)) {
       const badge = document.createElement("span");
-      badge.id = "rcLiveSyncedTag";
+      badge.id = "rcFinalLiveBadge";
       badge.textContent = customTag || "👑 VIP THEME";
       badge.style.cssText = `
-        display:inline-flex;align-items:center;gap:4px;
-        margin-left:8px;padding:4px 10px;border-radius:999px;
-        font-size:11px;font-weight:800;vertical-align:middle;
-        background:${accent.badgeBg};color:${accent.text};
+        display:inline-block; margin-left:8px; padding:4px 10px;
+        border-radius:999px; font-size:11px; font-weight:800;
+        background:${c.main}; color:${c.text}; vertical-align:middle;
       `;
       nameEl.appendChild(badge);
     }
   }
 
-  // पेज लोड होने पर और दूसरे टैब में बदलाव होने पर तुरंत सिंक करें
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", syncStandaloneProfileTheme);
-  } else {
-    syncStandaloneProfileTheme();
-  }
-
-  window.addEventListener("storage", (e) => {
-    if ([PLAN_KEY, VIP_THEME_KEY, CUSTOM_TAG_KEY, CUSTOM_ACCENT_KEY].includes(e.key)) {
-      syncStandaloneProfileTheme();
-    }
-  });
+  document.addEventListener("DOMContentLoaded", applyLiveTheme);
+  window.addEventListener("storage", applyLiveTheme);
+  setTimeout(applyLiveTheme, 300);
 })();
 </script>
+
 
 </body>
 </html>
