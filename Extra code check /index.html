@@ -6388,10 +6388,10 @@ function addMutualMatch(profile) {
 }
 
 
-function spendCoins(cost,label){if(coins<cost){toast("Not enough demo coins. Add a sample coin pack first.");return false}coins-=cost;transactions.unshift({activity:label,change:"-"+cost,balance:coins,type:"Demo spend"});updateCoins();toast(`${label} used for ${cost} demo coins.`);return true}
+
 function renderTransactions(){const body=$("#transactions");if(!body)return;body.innerHTML=transactions.map(t=>`<tr><td>${t.activity}</td><td>${t.change}</td><td>${t.balance}</td><td><span class="badge pending">${t.type}</span></td></tr>`).join("")}
 $$(".buy-coins").forEach(b=>b.onclick=()=>{const amount=Number(b.dataset.coins);coins+=amount;transactions.unshift({activity:`Added ${amount} demo coins`,change:"+"+amount,balance:coins,type:"Demo credit"});updateCoins();toast(`${amount} demo coins added. No payment was taken.`)});
-$$(".spend").forEach(b=>b.onclick=()=>spendCoins(Number(b.dataset.cost),b.dataset.label));
+
 $("#transactionToggle").onclick=()=>{const p=$("#transactionsPanel");p.style.display=p.style.display==="none"?"block":"none";$("#transactionToggle").textContent=p.style.display==="none"?"View transaction history ↓":"Hide transaction history ↑"};
 $("#ageRange").addEventListener("input",e=>$("#ageLabel").textContent=`18–${e.target.value}`);
 $("#applyFilters").onclick=()=>toast("Preferences applied to this demo preview.");
