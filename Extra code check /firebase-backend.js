@@ -527,3 +527,6 @@ document.addEventListener("change", (e) => {
 
 window.rcSaveUserProfile = saveUserProfile;
 window.rcLoadOtherUsers = () => auth.currentUser && loadOtherUsersForCards(auth.currentUser.uid);
+
+
+

@@ -14296,6 +14296,10 @@ const __rcSyncTimer = setInterval(() => {
   if (__rcSyncCount >= 6) clearInterval(__rcSyncTimer);
 }, 500);
 
+setTimeout(() => {
+  alert("window.coins = " + window.coins + " | coins = " + (typeof coins !== "undefined" ? coins : "N/A"));
+}, 3000);
+
 
 
  function getLiveCoinBalance() {
