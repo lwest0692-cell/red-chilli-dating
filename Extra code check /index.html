@@ -13954,6 +13954,10 @@ updateNotifyStatusUI();
           details: profile.details || {}
         };
 
+
+mergedData.theme = mergedData.cardTheme || mergedData.theme || mergedData.themeColor || "Default (VIP Gold Combo)";
+mergedData.vibeTag = mergedData.vibeTag || mergedData.spotlightTag || "No Tag";
+
     // पहले localStorage में ताज़ा डेटा सेव करें
     try {
       localStorage.setItem(
