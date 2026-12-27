@@ -515,52 +515,7 @@
 
   function renderProfileMode(mode, userData = {}) {
     
-        // ✅ ठीक तुम्हारे 4 ड्रॉपडाउन थीम्स के हिसाब से कलर कॉम्बिनेशन
-    const themeMap = {
-      "default": { color: "#d97706", grad: "linear-gradient(135deg, #451a03, #b45309, #f59e0b)", border: "#fbbf24" },
-      "rose":    { color: "#e11d48", grad: "linear-gradient(135deg, #4c0519, #be123c, #fb7185)", border: "#fb7185" },
-      "sunset":  { color: "#ea580c", grad: "linear-gradient(135deg, #431407, #c2410c, #facc15)", border: "#fbbf24" },
-      "royal":   { color: "#7c3aed", grad: "linear-gradient(135deg, #2e1065, #6d28d9, #c084fc)", border: "#a78bfa" }
-    };
 
-    const rawTheme = String(userData.cardTheme || userData.theme || userData.themeColor || "default").toLowerCase();
-    const picked = Object.entries(themeMap).find(([k]) => rawTheme.includes(k))?.[1] || themeMap.default;
-
-    // पूरी कवर फोटो फ्रेम और बॉर्डर पर थीम लागू करें
-    const coverEl = document.querySelector(".profile-cover");
-    if (coverEl) {
-      if (!userData.cover) coverEl.style.background = picked.grad;
-      coverEl.style.borderBottom = `4px solid ${picked.border}`;
-    }
-
-    // बटन, Like और Email बॉक्स पर वही कलर
-    document.querySelectorAll(".btn-hello, .btn-connect-call").forEach(el => el.style.background = picked.color);
-    const likeBtn = document.querySelector(".btn-like");
-    if (likeBtn) likeBtn.style.background = `radial-gradient(circle at 30% 25%, #ffffff66 0%, ${picked.color} 55%, #00000066 100%)`;
-    const emailBox = document.querySelector(".email-love-box");
-    if (emailBox) { emailBox.style.background = picked.grad; emailBox.style.borderColor = picked.border; }
-    document.querySelectorAll(".section-block h2").forEach(el => el.style.borderBottomColor = picked.color);
-
-    // ✅ VIP Theme बैज + Spotlight Vibe Tag (No Tag होने पर छुप जाएगा)
-    const metaEl = document.querySelector(".user-meta");
-    if (metaEl) {
-      let badgeWrap = metaEl.querySelector(".rc-profile-badges");
-      if (!badgeWrap) {
-        badgeWrap = document.createElement("div");
-        badgeWrap.className = "rc-profile-badges";
-        badgeWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;";
-        metaEl.appendChild(badgeWrap);
-      }
-
-      const vibeTag = (userData.vibeTag || userData.spotlightTag || "").trim();
-      const showVibe = vibeTag && vibeTag.toLowerCase() !== "no tag";
-
-      badgeWrap.innerHTML =
-        `<span style="padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#facc15;color:#451a03;">👑 VIP THEME</span>` +
-        (showVibe
-          ? `<span style="padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;background:${picked.color};color:#fff;border:1px solid rgba(255,255,255,0.45);">${vibeTag}</span>`
-          : "");
-    }
 
 
     // 1. कवर बैनर
