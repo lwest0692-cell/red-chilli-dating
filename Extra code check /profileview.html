@@ -784,16 +784,18 @@
   });
 </script>
 
+
+
 <script>
 (function () {
-  // 1. दिलों के हल्के फ्लोटिंग इफ़ेक्ट के लिए CSS (एक ही बार जुड़ता है)
+  // 1. बड़े फ्लोटिंग दिलों और बैज के लिए CSS
   if (!document.getElementById("rcLoveFxStyle")) {
     const st = document.createElement("style");
     st.id = "rcLoveFxStyle";
     st.textContent = `
       @keyframes rcFloatHeart {
-        0%, 100% { transform: translateY(0px) scale(1); opacity: 0.28; }
-        50% { transform: translateY(-7px) scale(1.15); opacity: 0.6; }
+        0%, 100% { transform: translateY(0px) scale(1); opacity: 0.35; }
+        50% { transform: translateY(-9px) scale(1.18); opacity: 0.72; }
       }
       @keyframes rcBadgePulse {
         0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
@@ -825,53 +827,63 @@
 
   function applyLiveTheme() {
     const plan = (localStorage.getItem("rc_demo_plan") || "Free").trim();
-    const vipOn = plan === "VIP" && localStorage.getItem("rc_demo_vip_theme_on") === "true";
-    const accentKey = localStorage.getItem("rc_demo_custom_accent") || "none";
-    const customTag = (localStorage.getItem("rc_demo_custom_tag") || "").trim();
-    const boostEnd = Number(localStorage.getItem("rc_demo_boost_end_at") || 0);
     const isPaid = plan === "Gold" || plan === "VIP";
+    // ✅ On/Off स्विच का सख्त चेक: सिर्फ़ "true" होने पर ही ऑन माना जाएगा
+    const vipOn = plan === "VIP" && localStorage.getItem("rc_demo_vip_theme_on") === "true";
+    const accentKey = isPaid ? (localStorage.getItem("rc_demo_custom_accent") || "none") : "none";
+    const customTag = isPaid ? (localStorage.getItem("rc_demo_custom_tag") || "").trim() : "";
+    const boostEnd = Number(localStorage.getItem("rc_demo_boost_end_at") || 0);
     const isBoosted = isPaid && boostEnd > Date.now();
 
+    // ✅ तुम्हारे CUSTOM_ACCENTS से 100% मैच किए गए कलर्स
     const colors = {
-      none:   { main: "#d97706", border: "#eab308", grad: "linear-gradient(135deg, #451a03, #b45309, #f59e0b)", text: "#2b1800" },
-      rose:   { main: "#e11d48", border: "#ff2452", grad: "linear-gradient(135deg, #4c0519, #be123c, #fb7185)", text: "#ffffff" },
+      rose:   { main: "#ff2452", border: "#ff2452", grad: "linear-gradient(135deg, #4c0519, #be123c, #ff2452)", text: "#ffffff" },
       gold:   { main: "#f59e0b", border: "#f59e0b", grad: "linear-gradient(135deg, #451a03, #d97706, #fbbf24)", text: "#2b1800" },
-      violet: { main: "#7c3aed", border: "#7c3aed", grad: "linear-gradient(135deg, #2e1065, #6d28d9, #c084fc)", text: "#ffffff" }
+      violet: { main: "#7c3aed", border: "#7c3aed", grad: "linear-gradient(135deg, #2e1065, #6d28d9, #a855f7)", text: "#ffffff" },
+      vipDef: { main: "#eab308", border: "#eab308", grad: "linear-gradient(135deg, #451a03, #b45309, #f59e0b)", text: "#2b1800" }
     };
 
-    const c = colors[accentKey] || colors.none;
-    const apply = isPaid && (accentKey !== "none" || vipOn);
+    // ✅ तय करें कि कौन-सा रंग लगाना है (नॉर्मल/Default चुनने और VIP OFF होने पर null रहेगा)
+    let activeTheme = null;
+    if (accentKey !== "none" && colors[accentKey]) {
+      activeTheme = colors[accentKey];
+    } else if (vipOn) {
+      activeTheme = colors.vipDef;
+    }
 
-    // 1. कवर या हेडर के नीचे बॉर्डर
+    // 1. कवर या हेडर के नीचे बॉर्डर (OFF या Default होने पर हट जाएगा)
     const cover = document.querySelector(".profile-cover, header, .cover");
     if (cover) {
-      if (apply) {
-        cover.style.setProperty("border-bottom", `4px solid ${c.border}`, "important");
+      if (activeTheme) {
+        cover.style.setProperty("border-bottom", `4px solid ${activeTheme.border}`, "important");
       } else {
         cover.style.removeProperty("border-bottom");
       }
     }
 
-    // 2. ईमेल टॉगल बॉक्स (.email-love-box) में थीम कलर + 5 हल्के एनिमेटेड दिल
+    // 2. ईमेल टॉगल बॉक्स (.email-love-box) — रंग सिंक + बड़े फ्लोटिंग दिल
     const emailBox = document.querySelector(".email-love-box");
     if (emailBox) {
-      if (apply) {
-        emailBox.style.setProperty("background", c.grad, "important");
-        emailBox.style.setProperty("border-color", c.border, "important");
+      if (activeTheme) {
+        emailBox.style.setProperty("background", activeTheme.grad, "important");
+        emailBox.style.setProperty("border-color", activeTheme.border, "important");
+      } else {
+        emailBox.style.removeProperty("background");
+        emailBox.style.removeProperty("border-color");
       }
+
       if (getComputedStyle(emailBox).position === "static") {
         emailBox.style.position = "relative";
       }
       emailBox.style.overflow = "hidden";
 
-      // पुराने डुप्लीकेट दिल हटाकर साफ 5 दिल जोड़ें
       emailBox.querySelectorAll(".rc-email-heart-fx").forEach(el => el.remove());
       const hearts = [
-        { glyph: "♥", top: "14%", right: "18%", size: "18px", delay: "0s" },
-        { glyph: "💕", bottom: "16%", right: "28%", size: "15px", delay: "0.6s" },
-        { glyph: "♥", top: "22%", left: "44%", size: "13px", delay: "1.1s" },
-        { glyph: "💗", bottom: "12%", left: "26%", size: "14px", delay: "1.6s" },
-        { glyph: "♥", top: "48%", right: "40%", size: "11px", delay: "2.1s" }
+        { glyph: "♥", top: "10%", right: "16%", size: "24px", delay: "0s" },
+        { glyph: "💕", bottom: "12%", right: "27%", size: "21px", delay: "0.6s" },
+        { glyph: "♥", top: "18%", left: "43%", size: "19px", delay: "1.1s" },
+        { glyph: "💗", bottom: "8%", left: "24%", size: "20px", delay: "1.6s" },
+        { glyph: "♥", top: "45%", right: "39%", size: "16px", delay: "2.1s" }
       ];
       hearts.forEach(h => {
         const span = document.createElement("span");
@@ -883,17 +895,21 @@
         span.style.right = h.right || "auto";
         span.style.fontSize = h.size;
         span.style.animationDelay = h.delay;
-        span.style.color = "rgba(255,255,255,0.55)";
+        span.style.color = "rgba(255,255,255,0.65)";
         emailBox.appendChild(span);
       });
     }
 
-    // 3. बटन कलर सिंक
+    // 3. बटन कलर सिंक (OFF या Default होने पर वापस नॉर्मल)
     document.querySelectorAll(".btn-hello, .btn-connect-call").forEach(btn => {
-      if (apply) btn.style.setProperty("background", c.main, "important");
+      if (activeTheme) {
+        btn.style.setProperty("background", activeTheme.main, "important");
+      } else {
+        btn.style.removeProperty("background");
+      }
     });
 
-    // 4. नाम के पास लाइव बैज ग्रुप (VIP/Gold + Boosted + Vibe Tag)
+    // 4. नाम के पास लाइव बैज ग्रुप
     const nameEl = document.querySelector(".user-meta h1, .user-meta h2, h1, h2");
     const oldWrap = document.getElementById("rcFinalLiveBadgeWrap");
     if (oldWrap) oldWrap.remove();
@@ -901,21 +917,23 @@
     if (nameEl) {
       const badges = [];
 
-      // असली प्लान के हिसाब से VIP या GOLD बैज (डिफ़ॉल्ट Free में कुछ नहीं)
-      if (plan === "VIP") {
-        badges.push(`<span class="rc-live-badge-pill" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#2b1800;border:1px solid #fff3b0;">👑 VIP</span>`);
+      // ✅ सिर्फ़ स्विच ON होने पर VIP Theme बैज दिखेगा
+      if (vipOn) {
+        badges.push(`<span class="rc-live-badge-pill" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#2b1800;border:1px solid #fff3b0;">👑 VIP THEME</span>`);
       } else if (plan === "Gold") {
         badges.push(`<span class="rc-live-badge-pill" style="background:linear-gradient(135deg,#fff0c2,#f59e0b);color:#451a03;border:1px solid #f3cb69;">✨ GOLD</span>`);
       }
 
-      // Boosted चालू होने पर ही 🔥 BOOSTED बैज
+      // Boosted चालू होने पर ही
       if (isBoosted) {
         badges.push(`<span class="rc-live-badge-pill" style="background:linear-gradient(135deg,#ff2452,#ff8a00);color:#ffffff;">🔥 BOOSTED</span>`);
       }
 
       // चुना हुआ Vibe / Hot Pack टैग
-      if (isPaid && customTag) {
-        badges.push(`<span class="rc-live-badge-pill" style="background:${c.main};color:${c.text};border:1px solid rgba(255,255,255,0.45);">${customTag}</span>`);
+      if (customTag) {
+        const tagBg = activeTheme ? activeTheme.main : "#ff2e5b";
+        const tagTxt = activeTheme ? activeTheme.text : "#ffffff";
+        badges.push(`<span class="rc-live-badge-pill" style="background:${tagBg};color:${tagTxt};border:1px solid rgba(255,255,255,0.45);">${customTag}</span>`);
       }
 
       if (badges.length) {
@@ -933,7 +951,6 @@
   setTimeout(applyLiveTheme, 300);
 })();
 </script>
-
 
 
 </body>
