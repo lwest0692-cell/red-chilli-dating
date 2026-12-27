@@ -14298,15 +14298,12 @@ const __rcSyncTimer = setInterval(() => {
 
 
 
-  function getLiveCoinBalance() {
-  if (typeof window.coins === "number" && !Number.isNaN(window.coins)) {
-    return Math.max(0, window.coins);
-  }
-  if (typeof coins === "number" && !Number.isNaN(coins)) {
-    return Math.max(0, coins);
-  }
-  return 0;
-}
+ function getLiveCoinBalance() {
+  if (typeof coins === "number" && coins > 0) return coins;
+  const el = document.getElementById("walletBalance") || document.getElementById("coinTop");
+  const parsed = el ? parseInt(el.textContent.replace(/[^\d]/g, ""), 10) : 0;
+  return Number.isFinite(parsed) ? parsed : 0;
+} 
 
 
 function spendCoins(cost, label) {
