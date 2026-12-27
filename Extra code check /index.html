@@ -14274,5 +14274,71 @@ updateNotifyStatusUI();
 
 <script type="module" src="/Extra code check /firebase-backend.js"></script>
 
+
+<script>
+  function getLiveCoinBalance() {
+  if (typeof coins === "number" && coins > 0) return coins;
+  const el = document.getElementById("walletBalance") || document.getElementById("coinTop");
+  const parsed = el ? parseInt(el.textContent.replace(/[^\d]/g, ""), 10) : 0;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function spendCoins(cost, label) {
+  cost = Number(cost) || 0;
+  let currentBalance = getLiveCoinBalance();
+
+  if (currentBalance < cost) {
+    if (typeof toast === "function") {
+      toast(`Not enough coins! Need ${cost} coins.`);
+    }
+    return false;
+  }
+
+  // असली बैलेंस घटाएं
+  coins = currentBalance - cost;
+
+  // ट्रांज़ैक्शन हिस्ट्री में जोड़ें
+  if (typeof transactions !== "undefined" && Array.isArray(transactions)) {
+    transactions.unshift({
+      activity: label,
+      change: "-" + cost,
+      balance: coins,
+      type: "Coin spend"
+    });
+  }
+
+  // डैशबोर्ड, टॉपबार और वॉलेट तीनों जगह अपडेट करें
+  updateCoins();
+
+  // लोकल स्टोरेज में भी सेव रखें ताकि रिफ्रेश पर वापस न बढ़ जाएं
+  try {
+    localStorage.setItem("rc_user_coins_balance", String(coins));
+  } catch (e) {}
+
+  // अगर Firebase लॉगिन है, तो Firestore में भी कॉइन काटें
+  if (typeof firebase !== "undefined" && firebase.auth && firebase.firestore) {
+    const user = firebase.auth().currentUser;
+    if (user && user.uid) {
+      firebase.firestore().collection("users").doc(user.uid).set({
+        coins: coins
+      }, { merge: true }).catch(err => console.warn("Coin sync error:", err));
+    }
+  }
+
+  toast(`${label} used! -${cost} coins deducted.`);
+  return true;
+}
+
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest(".spend");
+  if (!btn) return;
+  const cost = Number(btn.dataset.cost || 0);
+  const label = btn.dataset.label || "Coin feature";
+  if (cost > 0) {
+    spendCoins(cost, label);
+  }
+});
+
+</script>
 </html>
 </body>
