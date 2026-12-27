@@ -14276,32 +14276,6 @@ updateNotifyStatusUI();
 
 
 <script>
-// Firebase से आने वाले window.coins को index.html की स्क्रीन से पक्का जोड़ना
-function syncCoinsFromFirebase() {
-  if (typeof window.coins === "number" && !Number.isNaN(window.coins)) {
-    coins = window.coins;
-    ["#coinTop", "#coinStat", "#walletBalance"].forEach((sel) => {
-      const el = document.querySelector(sel);
-      if (el) el.textContent = sel === "#walletBalance" ? `${coins} Coins` : `${coins} coins`;
-    });
-  }
-}
-
-// पेज लोड होने के बाद और हर आधे सेकंड में (शुरू के 3 सेकंड तक) चेक करें
-syncCoinsFromFirebase();
-let __rcSyncCount = 0;
-const __rcSyncTimer = setInterval(() => {
-  syncCoinsFromFirebase();
-  __rcSyncCount++;
-  if (__rcSyncCount >= 6) clearInterval(__rcSyncTimer);
-}, 500);
-
-setTimeout(() => {
-  alert("window.coins = " + window.coins + " | coins = " + (typeof coins !== "undefined" ? coins : "N/A"));
-}, 3000);
-
-
-
  function getLiveCoinBalance() {
   if (typeof coins === "number" && coins > 0) return coins;
   const el = document.getElementById("walletBalance") || document.getElementById("coinTop");
