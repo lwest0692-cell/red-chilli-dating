@@ -1,13 +1,24 @@
+
 (() => {
   "use strict";
-  // ---- RedChilli Clean Billing: Chilli Coins & Premium Club (Zero Conflict) ----
+  // ---- RedChilli Live Billing: 100% Firebase Firestore (Zero localStorage for Money/Plan) ----
   const RAZORPAY_KEY_ID = "rzp_test_UCgvPiFf19OmvI";
-  const CURRENCY_KEY = "rc_selected_currency_v1";
-  const WALLET_COINS_KEY = "rc_wallet_coins_v1";
-  const TX_HISTORY_KEY = "rc_payment_tx_history_v1";
-
-  const STUDIO_PLAN_KEY = "rc_demo_plan"; // "Free" | "Gold" | "VIP"
+  const CURRENCY_KEY = "rc_selected_currency_v1"; // सिर्फ़ INR/USD पसंद के लिए
   const ADMIN_PLANS_KEY = "rc_admin_premium_plans_v1";
+
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  let currentUser = null;
+  let userState = {
+    coins: 0,
+    plan: "Free", // "Free" | "Gold" | "VIP"
+    vipThemeOn: false,
+    customAccent: "none",
+    customTag: "",
+    boostEndAt: 0
+  };
+  let unsubscribeUser = null;
 
   function detectCurrency() {
     const saved = localStorage.getItem(CURRENCY_KEY);
@@ -34,25 +45,20 @@
   function toUSD(inrVal) {
     return Number(Math.max(0.99, (Number(inrVal) / 30)).toFixed(2));
   }
-
   function formatDisplayPrice(inrVal) {
-    if (currentCurrency === "USD") return "$" + toUSD(inrVal).toFixed(2);
-    return "₹" + Math.round(Number(inrVal));
+    return currentCurrency === "USD" ? "$" + toUSD(inrVal).toFixed(2) : "₹" + Math.round(Number(inrVal));
   }
-
   function getRazorpaySubunits(inrVal) {
-    if (currentCurrency === "USD") return Math.round(toUSD(inrVal) * 100);
-    return Math.round(Number(inrVal) * 100);
+    return currentCurrency === "USD" ? Math.round(toUSD(inrVal) * 100) : Math.round(Number(inrVal) * 100);
   }
 
   function extractBaseINRFromCard(cardEl, priceElement, fallbackINR) {
     if (!cardEl) return fallbackINR;
-    const currentText = (priceElement?.textContent || "");
-    const freshMatch = currentText.match(/₹\s*(\d+(?:\.\d+)?)/);
+    const freshMatch = (priceElement?.textContent || "").match(/₹\s*(\d+(?:\.\d+)?)/);
     if (freshMatch) {
-      const freshINR = Number(freshMatch[1]);
-      cardEl.dataset.rcBaseInr = String(freshINR);
-      return freshINR;
+      const val = Number(freshMatch[1]);
+      cardEl.dataset.rcBaseInr = String(val);
+      return val;
     }
     if (cardEl.dataset.rcBaseInr && !Number.isNaN(Number(cardEl.dataset.rcBaseInr))) {
       return Number(cardEl.dataset.rcBaseInr);
@@ -84,6 +90,27 @@
     return { name: fallbackName, price: fallbackPrice };
   }
 
+  // ✅ Firestore से लाइव डेटा आते ही पूरी ऐप अपडेट करें
+  function applyUserStateToUI() {
+    window.coins = Number(userState.coins || 0);
+    try { if (typeof coins !== "undefined") coins = window.coins; } catch (e) {}
+
+    ["#coinTop", "#coinStat", "#walletBalance"].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.textContent = String(window.coins);
+    });
+
+    if (typeof profileSchema !== "undefined") {
+      profileSchema.plan = (userState.plan || "Free").toLowerCase();
+      profileSchema.isVip = userState.plan === "VIP";
+    }
+
+    syncLiveCardsWithCurrency();
+    if (typeof window.showMyProfileOnDashboardCard === "function") window.showMyProfileOnDashboardCard();
+    if (typeof window.renderDiscover === "function") window.renderDiscover();
+    if (typeof window.syncCallingCards === "function") window.syncCallingCards();
+  }
+
   function syncLiveCardsWithCurrency() {
     updateCurrencyToggleStyles();
 
@@ -94,16 +121,14 @@
       const pEl = card.querySelector("p");
       const btn = card.querySelector(".buy-coins");
       if (!btn || btn.disabled) return;
-
       const baseINR = extractBaseINRFromCard(card, pEl, defaultFallbacks[idx] || 29);
       const displayStr = formatDisplayPrice(baseINR);
-
       if (pEl) pEl.textContent = `${displayStr} · instant top-up`;
       btn.textContent = `Buy for ${displayStr}`;
     });
 
-    // 2. Premium Club कार्ड्स (सिर्फ Gold और VIP)
-    const activeStudioPlan = localStorage.getItem(STUDIO_PLAN_KEY) || "Free";
+    // 2. Premium Club कार्ड्स (Gold & VIP)
+    const activePlan = userState.plan || "Free";
     const goldBtn = document.querySelector('#view-premium .packages .package button[data-plan="Gold"]');
     const vipBtn = document.querySelector('#view-premium .packages .package button[data-plan="VIP"]');
 
@@ -115,75 +140,21 @@
       const card = btn.closest(".package");
       const h3El = card?.querySelector("h3");
       const coinsDiv = card?.querySelector(".coins");
-
       const adminInfo = getAdminPlanDetails(isVip);
-      const customPlanTitle = (h3El?.textContent || adminInfo.name).trim() || adminInfo.name;
-      const baseINR = adminInfo.price;
+      const title = (h3El?.textContent || adminInfo.name).trim() || adminInfo.name;
+      const displayStr = formatDisplayPrice(adminInfo.price);
 
-      if (card) card.dataset.rcBaseInr = String(baseINR);
-      const displayStr = formatDisplayPrice(baseINR);
-
-      if (coinsDiv) {
-        coinsDiv.innerHTML = `${displayStr} <span style="font-size:11px;color:#777">/ month*</span>`;
-      }
-
+      if (coinsDiv) coinsDiv.innerHTML = `${displayStr} <span style="font-size:11px;color:#777">/ month*</span>`;
       if (btn.disabled || btn.dataset.rcPlanStatus === "Inactive") return;
 
-      if (activeStudioPlan === planKey) {
-        btn.textContent = `✓ Active ${customPlanTitle} Plan`;
+      if (activePlan === planKey) {
+        btn.textContent = `✓ Active ${title} Plan`;
         btn.className = "btn-red plan-demo";
       } else {
-        btn.textContent = `Upgrade ${customPlanTitle} · ${displayStr}`;
+        btn.textContent = `Upgrade ${title} · ${displayStr}`;
         btn.className = "btn-outline plan-demo";
       }
     });
-  }
-
-  // ✅ बिना किसी fake click (targetBtn.click) के साफ UI सिंक
-  function activatePaidPlanAcrossEntireApp(exactPlanKey) {
-    const isVip = exactPlanKey === "VIP";
-    localStorage.setItem(STUDIO_PLAN_KEY, exactPlanKey);
-
-    if (typeof profileSchema !== "undefined") {
-      profileSchema.plan = isVip ? "vip" : "gold";
-      profileSchema.isVip = isVip;
-    }
-
-    if (typeof window.showMyProfileOnDashboardCard === "function") {
-      window.showMyProfileOnDashboardCard();
-    }
-    if (typeof window.renderDiscover === "function") {
-      window.renderDiscover();
-    }
-    if (typeof window.syncCallingCards === "function") {
-      window.syncCallingCards();
-    }
-
-    window.dispatchEvent(new Event("storage"));
-    setTimeout(syncLiveCardsWithCurrency, 60);
-  }
-
-  function restoreSavedWalletAndPlan() {
-    const savedCoins = localStorage.getItem(WALLET_COINS_KEY);
-    if (savedCoins !== null && !Number.isNaN(Number(savedCoins))) {
-      window.coins = Number(savedCoins);
-      try { if (typeof coins !== "undefined") coins = Number(savedCoins); } catch (e) {}
-      ["#coinTop", "#coinStat", "#walletBalance"].forEach(sel => {
-        const el = document.querySelector(sel);
-        if (el) el.textContent = savedCoins;
-      });
-    }
-
-    const savedTx = JSON.parse(localStorage.getItem(TX_HISTORY_KEY) || "null");
-    if (Array.isArray(savedTx) && typeof transactions !== "undefined" && Array.isArray(transactions)) {
-      transactions.splice(0, transactions.length, ...savedTx);
-      if (typeof renderTransactions === "function") renderTransactions();
-    }
-
-    const savedPlan = localStorage.getItem(STUDIO_PLAN_KEY);
-    if (savedPlan === "Gold" || savedPlan === "VIP") {
-      activatePaidPlanAcrossEntireApp(savedPlan);
-    }
   }
 
   function injectCurrencyToggleBars() {
@@ -217,28 +188,29 @@
   }
 
   function launchRazorpayCheckout({ title, amountINR, onPaid }) {
+    if (!currentUser) {
+      alert("कृपया पहले Gmail से लॉग इन करें।");
+      return;
+    }
     if (typeof Razorpay === "undefined") {
       alert("Razorpay SDK लोड नहीं हुआ है। कृपया पेज रीलोड करें।");
       return;
     }
-
-    const options = {
+    const rzp = new Razorpay({
       key: RAZORPAY_KEY_ID,
       amount: getRazorpaySubunits(amountINR),
       currency: currentCurrency,
       name: "RED CHILLI",
       description: title,
       prefill: {
-        name: document.getElementById("profileName")?.value?.trim() || "Red Chilli Member",
-        email: document.getElementById("profileEmail")?.value?.trim() || "member@redchilli.app",
+        name: currentUser.displayName || "Red Chilli Member",
+        email: currentUser.email || "member@redchilli.app",
         contact: (document.getElementById("profilePhone")?.value || "").replace(/\D/g, "").slice(-10) || "9999999999"
       },
       theme: { color: "#f21d46" },
-      handler: function (response) { onPaid(response); }
-    };
-
-    const rzp = new Razorpay(options);
-    rzp.on("payment.failed", function (resp) {
+      handler: onPaid
+    });
+    rzp.on("payment.failed", resp => {
       if (typeof window.toast === "function") {
         window.toast("❌ " + (resp?.error?.description || "Payment cancelled or failed."));
       }
@@ -246,23 +218,59 @@
     rzp.open();
   }
 
-  document.addEventListener("click", (e) => {
-    // पेड प्लान एक्टिव होने पर Free बटन से रीसेट होने से बचाएँ
-    const freeBtn = e.target.closest("#view-premium .packages .package button[data-demo]");
-    if (freeBtn) {
-      const currentActive = localStorage.getItem(STUDIO_PLAN_KEY) || "Free";
-      if (currentActive === "Gold" || currentActive === "VIP") {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const activeLabel = getAdminPlanDetails(currentActive === "VIP").name;
-        if (typeof window.toast === "function") {
-          window.toast(`✨ Your ${activeLabel} plan is currently active.`);
-        }
-      }
+  // ✅ हर Gmail लॉग इन पर उसका अपना अलग Firestore रिकॉर्ड लोड होगा
+  auth.onAuthStateChanged(async (user) => {
+    if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
+    currentUser = user;
+
+    if (!user) {
+      userState = { coins: 0, plan: "Free", vipThemeOn: false, customAccent: "none", customTag: "", boostEndAt: 0 };
+      applyUserStateToUI();
       return;
     }
 
-    // A) Chilli Coins Purchase (सिर्फ कॉइन्स अपडेट होंगे)
+    const userRef = db.collection("users").doc(user.uid);
+    const snap = await userRef.get();
+    if (!snap.exists) {
+      await userRef.set({
+        email: user.email || "",
+        coins: 0,
+        plan: "Free",
+        vipThemeOn: false,
+        customAccent: "none",
+        customTag: "",
+        boostEndAt: 0,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    unsubscribeUser = userRef.onSnapshot(doc => {
+      if (doc.exists) {
+        const d = doc.data();
+        userState = {
+          coins: Number(d.coins || 0),
+          plan: d.plan || "Free",
+          vipThemeOn: Boolean(d.vipThemeOn),
+          customAccent: d.customAccent || "none",
+          customTag: d.customTag || "",
+          boostEndAt: Number(d.boostEndAt || 0)
+        };
+        applyUserStateToUI();
+      }
+    });
+  });
+
+  document.addEventListener("click", (e) => {
+    // Free बटन से पेड प्लान रीसेट न हो
+    const freeBtn = e.target.closest("#view-premium .packages .package button[data-demo]");
+    if (freeBtn && (userState.plan === "Gold" || userState.plan === "VIP")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (typeof window.toast === "function") window.toast(`✨ Your ${userState.plan} plan is currently active.`);
+      return;
+    }
+
+    // A) Chilli Coins Purchase -> सिर्फ़ Firestore में coins बढ़ेंगे
     const coinBtn = e.target.closest("#view-coins .buy-coins");
     if (coinBtn) {
       if (coinBtn.disabled) return;
@@ -278,31 +286,19 @@
       launchRazorpayCheckout({
         title: `${liveTitle} (${liveCoins} Coins)`,
         amountINR: baseINR,
-        onPaid: (resp) => {
-          const current = Number(localStorage.getItem(WALLET_COINS_KEY) ?? (typeof coins === "number" ? coins : 0));
-          const updated = current + liveCoins;
-          localStorage.setItem(WALLET_COINS_KEY, String(updated));
-          window.coins = updated;
-          try { coins = updated; } catch (err) {}
-
-          if (typeof transactions !== "undefined" && Array.isArray(transactions)) {
-            transactions.unshift({
-              activity: `${liveTitle}: +${liveCoins} Coins (${resp.razorpay_payment_id})`,
-              change: "+" + liveCoins,
-              balance: updated,
-              type: "Paid (" + currentCurrency + ")"
-            });
-            localStorage.setItem(TX_HISTORY_KEY, JSON.stringify(transactions));
-          }
-
-          if (typeof updateCoins === "function") updateCoins();
-          else {
-            ["#coinTop", "#coinStat", "#walletBalance"].forEach(sel => {
-              const el = document.querySelector(sel);
-              if (el) el.textContent = String(updated);
-            });
-          }
-
+        onPaid: async (resp) => {
+          const userRef = db.collection("users").doc(currentUser.uid);
+          await userRef.update({
+            coins: firebase.firestore.FieldValue.increment(liveCoins)
+          });
+          await userRef.collection("transactions").add({
+            type: "coins",
+            title: liveTitle,
+            amountCoins: liveCoins,
+            paymentId: resp.razorpay_payment_id,
+            currency: currentCurrency,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
           if (typeof window.toast === "function") {
             window.toast(`✅ Payment Successful! +${liveCoins} Chilli Coins added.`);
           }
@@ -311,7 +307,7 @@
       return;
     }
 
-    // B) Premium Club (Gold / VIP) Purchase (सिर्फ प्लान अपडेट होगा, कॉइन्स नहीं छूए जाएँगे)
+    // B) Gold / VIP Purchase -> सिर्फ़ Firestore में plan अपडेट होगा (कॉइन्स को नहीं छुएगा)
     const planBtn = e.target.closest("#view-premium .packages .package button[data-plan]");
     if (planBtn) {
       if (planBtn.disabled || planBtn.dataset.rcPlanStatus === "Inactive") return;
@@ -320,42 +316,36 @@
 
       const isVip = /vip/i.test(planBtn.getAttribute("data-plan") || "");
       const exactPlanKey = isVip ? "VIP" : "Gold";
-      const currentActive = localStorage.getItem(STUDIO_PLAN_KEY) || "Free";
       const adminInfo = getAdminPlanDetails(isVip);
-      const customPlanTitle = (planBtn.closest(".package")?.querySelector("h3")?.textContent || adminInfo.name).trim() || adminInfo.name;
+      const title = (planBtn.closest(".package")?.querySelector("h3")?.textContent || adminInfo.name).trim() || adminInfo.name;
 
-      if (currentActive === exactPlanKey) {
-        if (typeof window.toast === "function") window.toast(`👑 Your ${customPlanTitle} plan is already active!`);
+      if (userState.plan === exactPlanKey) {
+        if (typeof window.toast === "function") window.toast(`👑 Your ${title} plan is already active!`);
         return;
       }
-      if (currentActive === "VIP" && exactPlanKey === "Gold") {
-        if (typeof window.toast === "function") {
-          window.toast(`✨ You are already on the top ${getAdminPlanDetails(true).name} plan.`);
-        }
+      if (userState.plan === "VIP" && exactPlanKey === "Gold") {
+        if (typeof window.toast === "function") window.toast(`✨ You are already on the top VIP plan.`);
         return;
       }
 
       launchRazorpayCheckout({
-        title: `RED CHILLI ${customPlanTitle} Membership (1 Month)`,
+        title: `RED CHILLI ${title} Membership (1 Month)`,
         amountINR: adminInfo.price,
-        onPaid: (resp) => {
-          const currentBal = Number(localStorage.getItem(WALLET_COINS_KEY) ?? (typeof coins === "number" ? coins : 0));
-
-          if (typeof transactions !== "undefined" && Array.isArray(transactions)) {
-            transactions.unshift({
-              activity: `${customPlanTitle} Membership Activated (${resp.razorpay_payment_id})`,
-              change: "Plan",
-              balance: currentBal,
-              type: customPlanTitle
-            });
-            localStorage.setItem(TX_HISTORY_KEY, JSON.stringify(transactions));
-            if (typeof renderTransactions === "function") renderTransactions();
-          }
-
-          activatePaidPlanAcrossEntireApp(exactPlanKey);
-
+        onPaid: async (resp) => {
+          const userRef = db.collection("users").doc(currentUser.uid);
+          await userRef.update({
+            plan: exactPlanKey,
+            vipThemeOn: exactPlanKey === "VIP"
+          });
+          await userRef.collection("transactions").add({
+            type: "plan",
+            plan: exactPlanKey,
+            paymentId: resp.razorpay_payment_id,
+            currency: currentCurrency,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
           if (typeof window.toast === "function") {
-            window.toast(`👑 Welcome to RED CHILLI ${customPlanTitle}! Membership activated.`);
+            window.toast(`👑 Welcome to RED CHILLI ${title}! Membership activated.`);
           }
         }
       });
@@ -364,10 +354,8 @@
 
   function initRedChilliBilling() {
     injectCurrencyToggleBars();
-    restoreSavedWalletAndPlan();
     setTimeout(syncLiveCardsWithCurrency, 180);
-    setTimeout(syncLiveCardsWithCurrency, 700);
-    document.addEventListener("click", (e) => {
+    document.addEventListener("click", e => {
       if (e.target.closest("[data-view='coins'], [data-view='premium'], #rcPlanSaveBtn")) {
         setTimeout(syncLiveCardsWithCurrency, 90);
       }
@@ -377,3 +365,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initRedChilliBilling);
   else initRedChilliBilling();
 })();
+
