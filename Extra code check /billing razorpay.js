@@ -1,9 +1,8 @@
-
 (() => {
   "use strict";
-  // ---- RedChilli Live Billing: 100% Firebase Firestore (Zero localStorage for Money/Plan) ----
+  // ---- RedChilli Live Billing: Direct Razorpay + Firebase Firestore ----
   const RAZORPAY_KEY_ID = "rzp_test_UCgvPiFf19OmvI";
-  const CURRENCY_KEY = "rc_selected_currency_v1"; // सिर्फ़ INR/USD पसंद के लिए
+  const CURRENCY_KEY = "rc_selected_currency_v1";
   const ADMIN_PLANS_KEY = "rc_admin_premium_plans_v1";
 
   const auth = firebase.auth();
@@ -90,7 +89,6 @@
     return { name: fallbackName, price: fallbackPrice };
   }
 
-  // ✅ Firestore से लाइव डेटा आते ही पूरी ऐप अपडेट करें
   function applyUserStateToUI() {
     window.coins = Number(userState.coins || 0);
     try { if (typeof coins !== "undefined") coins = window.coins; } catch (e) {}
@@ -187,15 +185,13 @@
     });
   }
 
+  // ✅ बिना लॉग-इन पॉप-अप के सीधा Razorpay खुलेगा
   function launchRazorpayCheckout({ title, amountINR, onPaid }) {
-    if (!currentUser) {
-      alert("कृपया पहले Gmail से लॉग इन करें।");
-      return;
-    }
     if (typeof Razorpay === "undefined") {
       alert("Razorpay SDK लोड नहीं हुआ है। कृपया पेज रीलोड करें।");
       return;
     }
+    const activeUser = currentUser || auth.currentUser;
     const rzp = new Razorpay({
       key: RAZORPAY_KEY_ID,
       amount: getRazorpaySubunits(amountINR),
@@ -203,8 +199,8 @@
       name: "RED CHILLI",
       description: title,
       prefill: {
-        name: currentUser.displayName || "Red Chilli Member",
-        email: currentUser.email || "member@redchilli.app",
+        name: activeUser?.displayName || document.getElementById("profileName")?.value?.trim() || "Red Chilli Member",
+        email: activeUser?.email || document.getElementById("profileEmail")?.value?.trim() || "member@redchilli.app",
         contact: (document.getElementById("profilePhone")?.value || "").replace(/\D/g, "").slice(-10) || "9999999999"
       },
       theme: { color: "#f21d46" },
@@ -218,7 +214,6 @@
     rzp.open();
   }
 
-  // ✅ हर Gmail लॉग इन पर उसका अपना अलग Firestore रिकॉर्ड लोड होगा
   auth.onAuthStateChanged(async (user) => {
     if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
     currentUser = user;
@@ -270,7 +265,7 @@
       return;
     }
 
-    // A) Chilli Coins Purchase -> सिर्फ़ Firestore में coins बढ़ेंगे
+    // A) Chilli Coins Purchase -> सिर्फ़ coins बढ़ेंगे
     const coinBtn = e.target.closest("#view-coins .buy-coins");
     if (coinBtn) {
       if (coinBtn.disabled) return;
@@ -287,18 +282,24 @@
         title: `${liveTitle} (${liveCoins} Coins)`,
         amountINR: baseINR,
         onPaid: async (resp) => {
-          const userRef = db.collection("users").doc(currentUser.uid);
-          await userRef.update({
-            coins: firebase.firestore.FieldValue.increment(liveCoins)
-          });
-          await userRef.collection("transactions").add({
-            type: "coins",
-            title: liveTitle,
-            amountCoins: liveCoins,
-            paymentId: resp.razorpay_payment_id,
-            currency: currentCurrency,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
+          const activeUser = currentUser || auth.currentUser;
+          if (activeUser) {
+            const userRef = db.collection("users").doc(activeUser.uid);
+            await userRef.update({
+              coins: firebase.firestore.FieldValue.increment(liveCoins)
+            });
+            await userRef.collection("transactions").add({
+              type: "coins",
+              title: liveTitle,
+              amountCoins: liveCoins,
+              paymentId: resp.razorpay_payment_id,
+              currency: currentCurrency,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          } else {
+            userState.coins = Number(userState.coins || 0) + liveCoins;
+            applyUserStateToUI();
+          }
           if (typeof window.toast === "function") {
             window.toast(`✅ Payment Successful! +${liveCoins} Chilli Coins added.`);
           }
@@ -307,7 +308,7 @@
       return;
     }
 
-    // B) Gold / VIP Purchase -> सिर्फ़ Firestore में plan अपडेट होगा (कॉइन्स को नहीं छुएगा)
+    // B) Gold / VIP Purchase -> सिर्फ़ plan अपडेट होगा
     const planBtn = e.target.closest("#view-premium .packages .package button[data-plan]");
     if (planBtn) {
       if (planBtn.disabled || planBtn.dataset.rcPlanStatus === "Inactive") return;
@@ -332,18 +333,25 @@
         title: `RED CHILLI ${title} Membership (1 Month)`,
         amountINR: adminInfo.price,
         onPaid: async (resp) => {
-          const userRef = db.collection("users").doc(currentUser.uid);
-          await userRef.update({
-            plan: exactPlanKey,
-            vipThemeOn: exactPlanKey === "VIP"
-          });
-          await userRef.collection("transactions").add({
-            type: "plan",
-            plan: exactPlanKey,
-            paymentId: resp.razorpay_payment_id,
-            currency: currentCurrency,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
+          const activeUser = currentUser || auth.currentUser;
+          if (activeUser) {
+            const userRef = db.collection("users").doc(activeUser.uid);
+            await userRef.update({
+              plan: exactPlanKey,
+              vipThemeOn: exactPlanKey === "VIP"
+            });
+            await userRef.collection("transactions").add({
+              type: "plan",
+              plan: exactPlanKey,
+              paymentId: resp.razorpay_payment_id,
+              currency: currentCurrency,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          } else {
+            userState.plan = exactPlanKey;
+            userState.vipThemeOn = exactPlanKey === "VIP";
+            applyUserStateToUI();
+          }
           if (typeof window.toast === "function") {
             window.toast(`👑 Welcome to RED CHILLI ${title}! Membership activated.`);
           }
@@ -365,4 +373,3 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initRedChilliBilling);
   else initRedChilliBilling();
 })();
-
