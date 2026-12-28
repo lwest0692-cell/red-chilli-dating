@@ -272,19 +272,28 @@ async function loadOtherUsersForCards(currentUid) {
         ? d.interests.split(",").map((t) => t.trim()).filter(Boolean)
         : (Array.isArray(d.interests) ? d.interests : []);
 
-      otherUsers.push({
+            otherUsers.push({
         id: docSnap.id,
         name: d.name || "Member",
         age: d.age || "",
         gender: d.gender || "",
         city: d.city || "",
         bio: d.bio || "Good conversations & new vibes",
+        cover: d.coverPhoto || "",
         photo: mainPhoto,
-        photos: mainPhoto ? [mainPhoto] : [],
+        photos: d.photos
+          ? Object.values(d.photos).filter(Boolean)
+          : (mainPhoto ? [mainPhoto] : []),
         tags: tags.slice(0, 3),
+        intent: d.relationshipGoal || "",
+        pronouns: d.pronouns || "",
+        details: d.profileDetails || {},
         verified: Boolean(d.verified),
-        plan: d.plan || "",
-        isVip: d.plan === "vip",
+        plan: d.plan || "Free",
+        isVip: d.plan === "VIP" || d.plan === "vip",
+        vipThemeOn: Boolean(d.vipThemeOn),
+        customAccent: d.customAccent || "none",
+        customTag: d.customTag || "",
         isBoosted: Boolean(d.isBoosted)
       });
     });
