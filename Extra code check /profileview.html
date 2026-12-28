@@ -802,12 +802,14 @@ if (typeof window.syncStandaloneProfileTheme === "function") {
     };
 
     window.syncStandaloneProfileTheme = function (data = {}) {
-      const plan = String(data.plan || "Free").trim();
-      const vipOn = plan === "VIP" && Boolean(data.vipThemeOn);
+            const plan = String(data.plan || "Free").trim();
+      const planLower = plan.toLowerCase();
+      const isPaid = planLower === "gold" || planLower === "vip" || Boolean(data.isBoosted);
+      const vipOn = planLower === "vip" && Boolean(data.vipThemeOn);
       const accentKey = data.customAccent || "none";
-      const customTag = data.customTag || "";
-      const isPaid = plan === "Gold" || plan === "VIP";
+      const customTag = data.customTag || (data.isBoosted ? "⚡ BOOSTED" : "");
       const accent = ACCENTS[accentKey] || ACCENTS.none;
+
 
       document.body.setAttribute("data-rc-plan", plan);
       document.body.setAttribute("data-rc-vip-theme", vipOn ? "on" : "off");
