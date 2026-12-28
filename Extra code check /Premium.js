@@ -1623,6 +1623,12 @@ function autoFetchProfileData() {
   profileSchema.details.workout = sel("Workout");
   profileSchema.details.socialMedia = sel("Social Media");
 
+  profileSchema.vipThemeOn = document.body.getAttribute("data-rc-vip-theme") === "on";
+  profileSchema.customTag = document.getElementById("rcCustomTagSelect")?.value || "";
+  profileSchema.customAccent = document.getElementById("rcCustomAccentSelect")?.value || "none";
+  profileSchema.plan = (document.body.getAttribute("data-rc-plan") || "").toLowerCase();
+  profileSchema.isVip = profileSchema.plan === "vip";
+
   return { ...profileSchema };
 }
 
