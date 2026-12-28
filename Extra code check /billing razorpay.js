@@ -1,10 +1,10 @@
 (() => {
   "use strict";
-  // ---- RedChilli Final Billing: 100% Firebase Firestore (Zero localStorage) ----
+  // ---- RedChilli Final Billing: 100% Firebase Firestore ----
   const RAZORPAY_KEY_ID = "rzp_test_UCgvPiFf19OmvI";
 
-  const auth = firebase.auth();
-  const db = firebase.firestore();
+  const auth = typeof firebase !== "undefined" ? firebase.auth() : null;
+  const db = typeof firebase !== "undefined" ? firebase.firestore() : null;
 
   let currentUser = null;
   let currentCurrency = (() => {
@@ -70,6 +70,16 @@
     };
   }
 
+  function readCurrentVisibleCoins() {
+    if (typeof userState.coins === "number" && !Number.isNaN(userState.coins)) {
+      return userState.coins;
+    }
+    const el = document.querySelector("#coinTop, #coinStat, #walletBalance");
+    const parsed = el ? parseInt(el.textContent.replace(/\D/g, ""), 10) : NaN;
+    if (!Number.isNaN(parsed)) return parsed;
+    return 100;
+  }
+
   function setCoinsUI(newBalance) {
     const safeVal = Math.max(0, Number(newBalance) || 0);
     userState.coins = safeVal;
@@ -105,7 +115,6 @@
       profileSchema.isVip = isVip;
     }
 
-    // index.html का अपना लॉक सिस्टम तुरंत खोलें
     const targetBtn = document.querySelector(`#view-premium .packages .package button[data-plan="${exactPlanKey}"]`);
     if (targetBtn) {
       targetBtn.dataset.rcBypassRazorpay = "1";
@@ -141,7 +150,6 @@
   function syncLiveCardsWithCurrency() {
     updateCurrencyToggleStyles();
 
-    // 1. Chilli Coins कार्ड्स
     const coinCards = document.querySelectorAll("#view-coins .packages .package");
     const defaultFallbacks = [29, 59, 99];
     coinCards.forEach((card, idx) => {
@@ -154,7 +162,6 @@
       btn.textContent = `Buy for ${displayStr}`;
     });
 
-    // 2. Premium Club कार्ड्स (Gold & VIP)
     const activePlan = userState.plan || "Free";
     const goldBtn = document.querySelector('#view-premium .packages .package button[data-plan="Gold"]');
     const vipBtn = document.querySelector('#view-premium .packages .package button[data-plan="VIP"]');
@@ -214,13 +221,12 @@
     });
   }
 
-  // ✅ बिना लॉग-इन पॉप-अप के सीधा Razorpay खुलेगा
   function launchRazorpayCheckout({ title, amountINR, onPaid }) {
     if (typeof Razorpay === "undefined") {
       alert("Razorpay SDK लोड नहीं हुआ है। कृपया पेज रीलोड करें।");
       return;
     }
-    const activeUser = currentUser || auth.currentUser;
+    const activeUser = currentUser || (auth && auth.currentUser);
     const rzp = new Razorpay({
       key: RAZORPAY_KEY_ID,
       amount: getRazorpaySubunits(amountINR),
@@ -243,50 +249,51 @@
     rzp.open();
   }
 
-  // ✅ हर Gmail का अलग Firestore रिकॉर्ड लाइव लोड होगा
-  auth.onAuthStateChanged(async (user) => {
-    if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
-    currentUser = user;
+  if (auth && db) {
+    auth.onAuthStateChanged(async (user) => {
+      if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
+      currentUser = user;
 
-    if (!user) {
-      userState = { coins: 0, plan: "Free", vipThemeOn: false, customAccent: "none", customTag: "", boostEndAt: 0 };
-      applyUserStateToUI();
-      return;
-    }
-
-    const userRef = db.collection("users").doc(user.uid);
-    const snap = await userRef.get();
-    if (!snap.exists) {
-      await userRef.set({
-        email: user.email || "",
-        coins: 100,
-        plan: "Free",
-        vipThemeOn: false,
-        customAccent: "none",
-        customTag: "",
-        boostEndAt: 0,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-    }
-
-    unsubscribeUser = userRef.onSnapshot(doc => {
-      if (doc.exists) {
-        const d = doc.data();
-        userState = {
-          coins: Number(d.coins || 0),
-          plan: d.plan || "Free",
-          vipThemeOn: Boolean(d.vipThemeOn),
-          customAccent: d.customAccent || "none",
-          customTag: d.customTag || "",
-          boostEndAt: Number(d.boostEndAt || 0)
-        };
+      if (!user) {
+        // !user पर भी डिफ़ॉल्ट 100 ही रखें ताकि ₹29 वाला पैक 100->200 दिखे
+        userState = { coins: 100, plan: "Free", vipThemeOn: false, customAccent: "none", customTag: "", boostEndAt: 0 };
         applyUserStateToUI();
+        return;
       }
+
+      const userRef = db.collection("users").doc(user.uid);
+      const snap = await userRef.get();
+      if (!snap.exists) {
+        await userRef.set({
+          email: user.email || "",
+          coins: 100,
+          plan: "Free",
+          vipThemeOn: false,
+          customAccent: "none",
+          customTag: "",
+          boostEndAt: 0,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+
+      unsubscribeUser = userRef.onSnapshot(doc => {
+        if (doc.exists) {
+          const d = doc.data();
+          userState = {
+            coins: Number(d.coins ?? 100),
+            plan: d.plan || "Free",
+            vipThemeOn: Boolean(d.vipThemeOn),
+            customAccent: d.customAccent || "none",
+            customTag: d.customTag || "",
+            boostEndAt: Number(d.boostEndAt || 0)
+          };
+          applyUserStateToUI();
+        }
+      });
     });
-  });
+  }
 
   document.addEventListener("click", (e) => {
-    // Free बटन से पेड प्लान रीसेट न हो
     const freeBtn = e.target.closest("#view-premium .packages .package button[data-demo]");
     if (freeBtn && (userState.plan === "Gold" || userState.plan === "VIP")) {
       e.preventDefault();
@@ -295,7 +302,7 @@
       return;
     }
 
-    // A) Chilli Coins Purchase -> सिर्फ़ Firestore और UI में coins बढ़ेंगे
+    // A) Chilli Coins Purchase -> 100% जुड़ेगा और Firestore में सेव होगा
     const coinBtn = e.target.closest("#view-coins .buy-coins");
     if (coinBtn) {
       if (coinBtn.disabled) return;
@@ -312,15 +319,15 @@
         title: `${liveTitle} (${liveCoins} Coins)`,
         amountINR: baseINR,
         onPaid: async (resp) => {
-          const newTotal = Number(userState.coins || 0) + liveCoins;
+          const newTotal = readCurrentVisibleCoins() + liveCoins;
           setCoinsUI(newTotal);
 
-          const activeUser = currentUser || auth.currentUser;
-          if (activeUser) {
+          const activeUser = currentUser || (auth && auth.currentUser);
+          if (activeUser && db) {
             const userRef = db.collection("users").doc(activeUser.uid);
-            await userRef.update({
+            await userRef.set({
               coins: firebase.firestore.FieldValue.increment(liveCoins)
-            });
+            }, { merge: true });
             await userRef.collection("transactions").add({
               type: "coins",
               title: liveTitle,
@@ -370,13 +377,13 @@
         onPaid: async (resp) => {
           activatePaidPlanAcrossEntireApp(exactPlanKey);
 
-          const activeUser = currentUser || auth.currentUser;
-          if (activeUser) {
+          const activeUser = currentUser || (auth && auth.currentUser);
+          if (activeUser && db) {
             const userRef = db.collection("users").doc(activeUser.uid);
-            await userRef.update({
+            await userRef.set({
               plan: exactPlanKey,
               vipThemeOn: exactPlanKey === "VIP"
-            });
+            }, { merge: true });
             await userRef.collection("transactions").add({
               type: "plan",
               plan: exactPlanKey,

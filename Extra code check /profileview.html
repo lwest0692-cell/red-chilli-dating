@@ -537,8 +537,7 @@
 
     // 1. कवर बैनर
     const coverEl = document.querySelector(".profile-cover");
-    const savedCover = userData.cover || "";
-
+    
     if (coverEl && savedCover) {
       coverEl.style.backgroundImage =
         savedCover.startsWith("url(") || savedCover.startsWith("linear-gradient")
@@ -926,25 +925,12 @@
     }
   }
 
-    function checkAndApplyUser(user) {
+  firebase.auth().onAuthStateChanged(user => {
     if (!user) return applyLiveTheme(null);
     firebase.firestore().collection("users").doc(user.uid).onSnapshot(doc => {
-      if (doc.exists) {
-        applyLiveTheme(doc.data());
-      } else {
-        applyLiveTheme(null);
-      }
-    }, err => {
-      console.error("ProfileView Firestore sync error:", err);
+      applyLiveTheme(doc.exists ? doc.data() : null);
     });
-  }
-
-  if (typeof firebase !== "undefined" && firebase.auth) {
-    firebase.auth().onAuthStateChanged(checkAndApplyUser);
-    if (firebase.auth().currentUser) {
-      checkAndApplyUser(firebase.auth().currentUser);
-    }
-  }
+  });
 })();
 </script>
 
