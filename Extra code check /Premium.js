@@ -97,7 +97,8 @@
   function getBoostRemainingMs() {
     const plan = getSavedPlan();
     if (!PLAN_CONFIG[plan]?.canBoost) return 0;
-    const endAt = Number(localStorage.getItem(BOOST_END_KEY) || 0);
+    const endAt = Number(window.profileSchema?.boostUntil || 0);
+
     return Math.max(0, endAt - Date.now());
   }
 
@@ -1257,7 +1258,9 @@ window.profileSchema.boostUntil = 0;
     }
 
     const endAt = Date.now() + 30 * 60 * 1000;
-    localStorage.setItem(BOOST_END_KEY, String(endAt));
+    window.profileSchema.isBoosted = true;
+window.profileSchema.boostUntil = endAt;
+
     window.__rcBoostMovedToFront = false;
     window.__rcActiveBoostedName = getActiveBoostedUserName();
     renderBoostState(plan);
@@ -5734,7 +5737,8 @@ New likes profile strength auto fetch
 
   function isCallingBoostActive() {
     const plan = getActiveCallingPlan();
-    const endAt = Number(localStorage.getItem(BOOST_END_KEY) || 0);
+    const endAt = Number(window.profileSchema?.boostUntil || 0);
+
     const demoBoost = (plan === "gold" || plan === "vip") && endAt > Date.now();
     const schemaBoost =
       Boolean(window.profileSchema?.isBoosted) &&
@@ -6250,7 +6254,8 @@ New likes profile strength auto fetch
       customTag: fetched.customTag || window.profileSchema?.customTag || "",
    
         isBoosted: boosted,
-        boostUntil: Number(localStorage.getItem(BOOST_END_KEY) || window.profileSchema?.boostUntil || 0)
+       boostUntil: Number(window.profileSchema?.boostUntil || 0)
+
       },
       window.profileSchema || {}
     );
