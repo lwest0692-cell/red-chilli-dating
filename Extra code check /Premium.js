@@ -583,8 +583,9 @@ function isVipThemeEnabled() {
   function applyProfileCustomizationVisuals(plan) {
     injectPremiumStyles();
     const allowed = Boolean(PLAN_CONFIG[plan]?.canCustomize);
-    const savedTag = allowed ? (localStorage.getItem(CUSTOM_TAG_KEY) || "") : "";
-    const savedAccentKey = allowed ? (localStorage.getItem(CUSTOM_ACCENT_KEY) || "none") : "none";
+        const savedTag = allowed ? (window.profileSchema?.customTag || localStorage.getItem(CUSTOM_TAG_KEY) || "") : "";
+    const savedAccentKey = allowed ? (window.profileSchema?.customAccent || localStorage.getItem(CUSTOM_ACCENT_KEY) || "none") : "none";
+
     const accentObj = CUSTOM_ACCENTS[savedAccentKey] || CUSTOM_ACCENTS.none;
     const vipActive = plan === "VIP" && isVipThemeEnabled();
 
@@ -683,6 +684,8 @@ function isVipThemeEnabled() {
         notify("Profile customization is unlocked in Gold & VIP preview.");
         return;
       }
+            window.profileSchema = window.profileSchema || {};
+      window.profileSchema.customTag = e.target.value;
       localStorage.setItem(CUSTOM_TAG_KEY, e.target.value);
       applyProfileCustomizationVisuals(plan);
       notify(e.target.value ? `Spotlight tag set: ${e.target.value}` : "Spotlight tag cleared");
@@ -695,6 +698,8 @@ function isVipThemeEnabled() {
         notify("Profile customization is unlocked in Gold & VIP preview.");
         return;
       }
+            window.profileSchema = window.profileSchema || {};
+      window.profileSchema.customAccent = e.target.value;
       localStorage.setItem(CUSTOM_ACCENT_KEY, e.target.value);
       applyProfileCustomizationVisuals(plan);
       notify(`Profile color & stars: ${CUSTOM_ACCENTS[e.target.value]?.label || "Default"}`);
