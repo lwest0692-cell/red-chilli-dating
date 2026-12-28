@@ -14010,7 +14010,17 @@ updateNotifyStatusUI();
     const send = () => {
       try {
         frame.contentWindow.postMessage(
-          { type: "OPEN_PROFILE_VIEW", mode: mode, user: Object.assign({}, window.profileSchema || {}, mergedData), userData: Object.assign({}, window.profileSchema || {}, mergedData) } ,
+         {
+  type: "OPEN_PROFILE_VIEW",
+  mode: mode,
+  user: Object.assign({}, mergedData, window.profileSchema || {}, {
+    details: Object.assign({}, (mergedData && mergedData.details) || {}, (window.profileSchema && window.profileSchema.details) || {})
+  }),
+  userData: Object.assign({}, mergedData, window.profileSchema || {}, {
+    details: Object.assign({}, (mergedData && mergedData.details) || {}, (window.profileSchema && window.profileSchema.details) || {})
+  })
+},
+ 
 
           "*"
         );
@@ -14170,7 +14180,7 @@ updateNotifyStatusUI();
 
     document.querySelectorAll("iframe").forEach((frame) => {
       const src = frame.getAttribute("src") || "";
-      if (src.toLowerCase().includes("profile") || frame.closest(".modal, .overlay, [id*='profile'], [id*='Profile']")) {
+      if (src.toLowerCase().include.s("profile") || frame.closest(".modal, .overlay, [id*='profile'], [id*='Profile']")) {
         const container = frame.closest(".modal, .overlay, [id*='profile'], [id*='Profile']");
         if (container) {
           container.classList.remove("open", "active", "show");
