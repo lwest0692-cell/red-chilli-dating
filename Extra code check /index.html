@@ -13927,37 +13927,65 @@ updateNotifyStatusUI();
       (myNameLower && clickedNameLower && myNameLower === clickedNameLower);
 
     // अगर अपनी प्रोफ़ाइल है तो हमेशा ताज़ा myLatest डेटा ओवरराइट होगा (पुरानी डिफ़ॉल्ट नहीं दिखेगी)
-        const mergedData = isMyOwn
-      ? Object.assign({}, profile, myLatest, {
-          photo: myLatest.photo || profile.photo || "",
-          photos: myLatest.photos.length ? myLatest.photos : (profile.photos || []),
-          cover: myLatest.cover || profile.cover || ""
+    const cleanName = String(profile.name || "").replace(/\b(VIP|GOLD|BOOSTED)\b/gi, "").trim().toLowerCase();
+    const allLiveProfiles =
+      typeof getCombinedDashboardProfiles === "function"
+        ? getCombinedDashboardProfiles()
+        : Array.isArray(window.rcFirebaseProfiles)
+          ? window.rcFirebaseProfiles
+          : [];
+
+    const fullMatched = allLiveProfiles.find((p) => {
+      if (profile.id && p.id && String(p.id) === String(profile.id)) return true;
+      const pClean = String(p.name || "").replace(/\b(VIP|GOLD|BOOSTED)\b/gi, "").trim().toLowerCase();
+      return cleanName && pClean === cleanName;
+    }) || {};
+
+    const mergedSource = Object.assign({}, fullMatched, profile, {
+      details: Object.assign({}, fullMatched.details || {}, profile.details || {}),
+      photos: (Array.isArray(profile.photos) && profile.photos.length)
+        ? profile.photos
+        : (Array.isArray(fullMatched.photos) ? fullMatched.photos : []),
+      plan: profile.plan || fullMatched.plan || "Free",
+      vipThemeOn: Boolean(profile.vipThemeOn ?? fullMatched.vipThemeOn),
+      customAccent: profile.customAccent || fullMatched.customAccent || "none",
+      customTag: profile.customTag || fullMatched.customTag || "",
+      isBoosted: Boolean(profile.isBoosted ?? fullMatched.isBoosted)
+    });
+
+    // 2. अब mergedData बनाएं
+    const mergedData = isMyOwn
+      ? Object.assign({}, mergedSource, myLatest, {
+          photo: myLatest.photo || mergedSource.photo || "",
+          photos: myLatest.photos.length ? myLatest.photos : (mergedSource.photos || []),
+          cover: myLatest.cover || mergedSource.cover || ""
         })
       : {
-          id: profile.id || "",
-          name: profile.name || "Member",
-          age: profile.age || "",
-          city: profile.city || "",
-          gender: profile.gender || "",
-          pronouns: profile.pronouns || "",
-          intent: profile.intent || "",
-          bio: profile.bio || "",
-          tags: Array.isArray(profile.tags) ? profile.tags : [],
-          verified: !!profile.verified,
+          id: mergedSource.id || "",
+          name: mergedSource.name || "Member",
+          age: mergedSource.age || "",
+          city: mergedSource.city || "",
+          gender: mergedSource.gender || "",
+          pronouns: mergedSource.pronouns || "",
+          intent: mergedSource.intent || "",
+          bio: mergedSource.bio || "",
+          tags: Array.isArray(mergedSource.tags) ? mergedSource.tags : [],
+          verified: !!mergedSource.verified,
           online: true,
-          status: profile.status || "online",
-          photo: profile.photo || "",
-          photos: Array.isArray(profile.photos) && profile.photos.length
-            ? profile.photos
-            : (profile.photo ? [profile.photo] : []),
-          cover: profile.cover || myLatest.cover || "",
-          details: profile.details || {},
-          plan: profile.plan || "Free",
-          vipThemeOn: Boolean(profile.vipThemeOn),
-          customAccent: profile.customAccent || "none",
-          customTag: profile.customTag || "",
-          isBoosted: Boolean(profile.isBoosted)
+          status: mergedSource.status || "online",
+          photo: mergedSource.photo || "",
+          photos: Array.isArray(mergedSource.photos) && mergedSource.photos.length
+            ? mergedSource.photos
+            : (mergedSource.photo ? [mergedSource.photo] : []),
+          cover: mergedSource.cover || myLatest.cover || "",
+          details: mergedSource.details || {},
+          plan: mergedSource.plan || "Free",
+          vipThemeOn: Boolean(mergedSource.vipThemeOn),
+          customAccent: mergedSource.customAccent || "none",
+          customTag: mergedSource.customTag || "",
+          isBoosted: Boolean(mergedSource.isBoosted)
         };
+
 
 
 
