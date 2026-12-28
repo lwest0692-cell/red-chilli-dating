@@ -792,56 +792,80 @@ if (typeof window.syncStandaloneProfileTheme === "function") {
 <!--VIP Theme, Custom Accent Color और Custom Tag वाला स्क्रिप्ट है। -->
 <script>
   (function () {
-    "use strict";
+  "use strict";
 
-    const ACCENTS = {
-      none:   { border: "#eab308", glow: "0 10px 28px rgba(234,179,8,0.22)", badgeBg: "linear-gradient(135deg,#fde047,#f59e0b)", text: "#2b1800" },
-      rose:   { border: "#ff2452", glow: "0 14px 32px rgba(255,36,82,0.28)", badgeBg: "linear-gradient(135deg,#ff1e56,#ff6b8b)", text: "#fff" },
-      gold:   { border: "#f59e0b", glow: "0 14px 32px rgba(245,158,11,0.30)", badgeBg: "linear-gradient(135deg,#f59e0b,#fbbf24)", text: "#2b1800" },
-      violet: { border: "#7c3aed", glow: "0 14px 32px rgba(124,58,237,0.28)", badgeBg: "linear-gradient(135deg,#7c3aed,#a855f7)", text: "#fff" }
-    };
+  const ACCENTS = {
+    none:   { border: "#eab308", bg: "linear-gradient(180deg, #fffdf5 0%, #ffffff 30%)", glow: "0 10px 28px rgba(234,179,8,0.22)", badgeBg: "linear-gradient(135deg,#fde047,#f59e0b)", text: "#2b1800" },
+    rose:   { border: "#ff2452", bg: "linear-gradient(180deg, #ffe4ea 0%, #ffffff 30%)", glow: "0 14px 32px rgba(255,36,82,0.28)", badgeBg: "linear-gradient(135deg,#ff1e56,#ff6b8b)", text: "#fff" },
+    gold:   { border: "#f59e0b", bg: "linear-gradient(180deg, #fef3c7 0%, #ffffff 30%)", glow: "0 14px 32px rgba(245,158,11,0.30)", badgeBg: "linear-gradient(135deg,#f59e0b,#fbbf24)", text: "#2b1800" },
+    violet: { border: "#7c3aed", bg: "linear-gradient(180deg, #ede9fe 0%, #ffffff 30%)", glow: "0 14px 32px rgba(124,58,237,0.28)", badgeBg: "linear-gradient(135deg,#7c3aed,#a855f7)", text: "#fff" }
+  };
 
-    window.syncStandaloneProfileTheme = function (data = {}) {
-            const plan = String(data.plan || "Free").trim();
-      const planLower = plan.toLowerCase();
-      const isPaid = planLower === "gold" || planLower === "vip" || Boolean(data.isBoosted);
-      const vipOn = planLower === "vip" && Boolean(data.vipThemeOn);
-      const accentKey = data.customAccent || "none";
-      const customTag = data.customTag || (data.isBoosted ? "⚡ BOOSTED" : "");
-      const accent = ACCENTS[accentKey] || ACCENTS.none;
+  window.syncStandaloneProfileTheme = function (data = {}) {
+    // 1. Live parent/opener schema fallback (Zero localStorage)
+    const target = (window.parent && window.parent !== window)
+      ? window.parent
+      : (window.opener && !window.opener.closed ? window.opener : null);
+    const liveSchema = target?.profileSchema || window.profileSchema || {};
 
+    const rawPlan = String(data.plan || liveSchema.plan || "").trim().toLowerCase();
+    const isVip = Boolean(data.isVip || liveSchema.isVip || rawPlan === "vip");
+    const isGold = !isVip && (rawPlan === "gold");
+    const isBoosted = Boolean(data.isBoosted ?? liveSchema.isBoosted);
+    const vipOn = Boolean(isVip && (data.vipThemeOn ?? liveSchema.vipThemeOn));
+    const accentKey = String(data.customAccent || liveSchema.customAccent || "none").toLowerCase();
+    const customTag = String(data.customTag || liveSchema.customTag || "").trim();
 
-      document.body.setAttribute("data-rc-plan", plan);
-      document.body.setAttribute("data-rc-vip-theme", vipOn ? "on" : "off");
+    const isPaid = isVip || isGold || isBoosted || accentKey !== "none" || Boolean(customTag);
+    const accent = ACCENTS[accentKey] || ACCENTS.none;
 
-      const nameEl = document.querySelector(".user-meta h1") || document.querySelector("h1, h2");
-      const mainCard = document.querySelector(".profile-wrapper");
+    const planLabel = isVip ? "VIP" : isGold ? "Gold" : "Free";
+    document.body.setAttribute("data-rc-plan", planLabel);
+    document.body.setAttribute("data-rc-vip-theme", vipOn ? "on" : "off");
 
-      if (mainCard) {
-        if (isPaid && (accentKey !== "none" || vipOn)) {
-          mainCard.style.setProperty("border", `3px solid ${accent.border}`, "important");
-          mainCard.style.setProperty("box-shadow", accent.glow, "important");
-        } else {
-          mainCard.style.removeProperty("border");
-          mainCard.style.removeProperty("box-shadow");
-        }
+    // 2. कार्ड बॉर्डर, ग्लो और हल्का कलर टोन
+    const mainCard = document.querySelector(".profile-wrapper") || document.body;
+    if (mainCard) {
+      if (isPaid) {
+        mainCard.style.setProperty("border", `3px solid ${accent.border}`, "important");
+        mainCard.style.setProperty("box-shadow", accent.glow, "important");
+        mainCard.style.setProperty("background", accent.bg, "important");
+      } else {
+        mainCard.style.removeProperty("border");
+        mainCard.style.removeProperty("box-shadow");
+        mainCard.style.removeProperty("background");
       }
+    }
 
-      document.getElementById("rcLiveSyncedTag")?.remove();
-      if (nameEl && isPaid && (customTag || vipOn)) {
-        const badge = document.createElement("span");
-        badge.id = "rcLiveSyncedTag";
-        badge.textContent = customTag || "👑 VIP THEME";
-        badge.style.cssText = `
-          display:inline-flex;align-items:center;gap:4px;
-          margin-left:8px;padding:4px 10px;border-radius:999px;
-          font-size:11px;font-weight:800;vertical-align:middle;
-          background:${accent.badgeBg};color:${accent.text};
-        `;
-        nameEl.appendChild(badge);
+    // 3. नाम के आगे सारे लाइव बैज (VIP / GOLD / Boosted / Spotlight Tag)
+    const nameEl = document.querySelector(".user-meta h1") || document.querySelector("h1, h2");
+    document.getElementById("rcLiveSyncedTag")?.remove();
+
+    if (nameEl && isPaid) {
+      const wrap = document.createElement("span");
+      wrap.id = "rcLiveSyncedTag";
+      wrap.style.cssText = "display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:8px;vertical-align:middle;";
+
+      const addBadge = (text, bg, color) => {
+        const b = document.createElement("span");
+        b.textContent = text;
+        b.style.cssText = `display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:${bg};color:${color};line-height:1.2;`;
+        wrap.appendChild(b);
+      };
+
+      if (isVip) addBadge(vipOn ? "👑 VIP THEME" : "👑 VIP", "linear-gradient(135deg,#fde047,#f59e0b)", "#2b1800");
+      else if (isGold) addBadge("✨ GOLD", "#fff0c2", "#7a4b00");
+
+      if (isBoosted) addBadge("🔥 BOOSTED", "linear-gradient(135deg,#ff2452,#ff8a00)", "#fff");
+      if (customTag) addBadge(customTag, accent.badgeBg, accent.text);
+
+      if (wrap.children.length > 0) {
+        nameEl.appendChild(wrap);
       }
-    };
-  })();
+    }
+  };
+})();
+
 </script>
 
 </body>
