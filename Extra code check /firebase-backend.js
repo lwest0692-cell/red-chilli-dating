@@ -398,6 +398,10 @@ async function loadUserProfile(user) {
 
     window.currentUserProfile = data;
     window.rcCurrentUser = user;
+    
+if (typeof window.syncStandaloneProfileTheme === "function") {
+  window.syncStandaloneProfileTheme(data);
+}
 
     updateProfileStrengthUI(data);
     await loadOtherUsersForCards(user.uid);
@@ -530,3 +534,31 @@ window.rcLoadOtherUsers = () => auth.currentUser && loadOtherUsersForCards(auth.
 
 
 
+// 100% Firestore (No localStorage)
+async function saveUserThemeSettings({ plan, vipThemeOn, customAccent, customTag } = {}) {
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const payload = {};
+  if (plan !== undefined) payload.plan = String(plan).trim();
+  if (vipThemeOn !== undefined) payload.vipThemeOn = Boolean(vipThemeOn);
+  if (customAccent !== undefined) payload.customAccent = String(customAccent).trim();
+  if (customTag !== undefined) payload.customTag = String(customTag).trim();
+
+  if (Object.keys(payload).length === 0) return;
+
+  try {
+    payload.updatedAt = serverTimestamp();
+    await setDoc(doc(db, "users", user.uid), payload, { merge: true });
+    window.currentUserProfile = { ...(window.currentUserProfile || {}), ...payload };
+
+    if (typeof window.syncStandaloneProfileTheme === "function") {
+      window.syncStandaloneProfileTheme(window.currentUserProfile);
+    }
+    console.log("[RedChilli] Theme saved to Firestore:", payload);
+  } catch (err) {
+    console.error("Error saving theme settings:", err);
+  }
+}
+
+window.rcSaveThemeSettings = saveUserThemeSettings;
