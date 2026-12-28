@@ -1278,7 +1278,7 @@ window.profileSchema.boostUntil = endAt;
     notify("🔥 30-minute demo Profile Boost started!");
   }
 
-  function handleVipThemeClick() {
+    function handleVipThemeClick() {
     const plan = getSavedPlan();
     const cfg = PLAN_CONFIG[plan] || PLAN_CONFIG.Free;
     if (!cfg.canVipTheme) {
@@ -1286,10 +1286,13 @@ window.profileSchema.boostUntil = endAt;
       return;
     }
     const nextState = !isVipThemeEnabled();
-    localStorage.setItem(VIP_THEME_KEY, String(nextState));
+    window.profileSchema = window.profileSchema || {};
+    window.profileSchema.vipThemeOn = nextState;
+    document.body.setAttribute("data-rc-vip-theme", nextState ? "on" : "off");
     renderVipThemeState(plan);
     notify(nextState ? "👑 VIP Profile Theme turned ON (demo)" : "VIP Profile Theme turned OFF");
   }
+
 
   function handlePrioritySupportClick() {
     const plan = getSavedPlan();

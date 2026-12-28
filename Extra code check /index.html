@@ -13868,7 +13868,8 @@ updateNotifyStatusUI();
       const frame = document.getElementById("profileViewFrame");
       if (frame && frame.style.display === "block" && frame.contentWindow) {
         frame.contentWindow.postMessage(
-          { type: "OPEN_PROFILE_VIEW", mode: "chat", user: fresh, userData: fresh },
+          { type: "OPEN_PROFILE_VIEW", mode: "chat", user: Object.assign({}, window.profileSchema || {}, fresh), userData: Object.assign({}, window.profileSchema || {}, fresh) },
+
           "*"
         );
       }
@@ -14009,7 +14010,8 @@ updateNotifyStatusUI();
     const send = () => {
       try {
         frame.contentWindow.postMessage(
-          { type: "OPEN_PROFILE_VIEW", mode: mode, user: mergedData, userData: mergedData },
+          { type: "OPEN_PROFILE_VIEW", mode: mode, user: Object.assign({}, window.profileSchema || {}, mergedData), userData: Object.assign({}, window.profileSchema || {}, mergedData) } ,
+
           "*"
         );
       } catch (e) {
