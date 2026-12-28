@@ -4,25 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile View</title>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-<script>
-  const dashboardFirebaseConfig = {
-    apiKey: "AIzaSyDjpID10AEaSFhhr_dF3v2rl6EwD9RlCsI",
-    authDomain: "redchilli-online-dating.firebaseapp.com",
-    projectId: "redchilli-online-dating",
-    storageBucket: "redchilli-online-dating.firebasestorage.app",
-    messagingSenderId: "581259008314",
-    appId: "1:581259008314:web:1d4a5eed339bfe5bd45803"
-  };
-
-  if (typeof firebase !== "undefined" && !firebase.apps.length) {
-    firebase.initializeApp(dashboardFirebaseConfig);
-  }
-</script>
-
-
 <style>
   * {
     box-sizing: border-box;
@@ -537,7 +518,7 @@
 
     // 1. कवर बैनर
     const coverEl = document.querySelector(".profile-cover");
-    
+    const savedCover = userData.cover || localStorage.getItem("rc_shared_cover_123_v1");
     if (coverEl && savedCover) {
       coverEl.style.backgroundImage =
         savedCover.startsWith("url(") || savedCover.startsWith("linear-gradient")
@@ -803,133 +784,81 @@
   });
 </script>
 
-
-
 <script>
-(function () {
-  if (!document.getElementById("rcLoveFxStyle")) {
-    const st = document.createElement("style");
-    st.id = "rcLoveFxStyle";
-    st.textContent = `
-      @keyframes rcFloatHeart {
-        0%, 100% { transform: translateY(0px) scale(1); opacity: 0.35; }
-        50% { transform: translateY(-9px) scale(1.18); opacity: 0.72; }
-      }
-      @keyframes rcBadgePulse {
-        0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
-        50% { box-shadow: 0 4px 16px rgba(255,255,255,0.45); }
-      }
-      .rc-email-heart-fx {
-        position: absolute; pointer-events: none; user-select: none; z-index: 0;
-        animation: rcFloatHeart 3.2s infinite ease-in-out;
-      }
-      .rc-live-badge-pill {
-        display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
-        border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.1;
-        letter-spacing: 0.3px; vertical-align: middle; animation: rcBadgePulse 2.5s infinite ease-in-out;
-      }
-    `;
-    document.head.appendChild(st);
-  }
+  (function () {
+  "use strict";
 
-  function applyLiveTheme(data) {
-    const plan = (data?.plan || "Free").trim();
+  const PLAN_KEY = "rc_demo_plan";
+  const VIP_THEME_KEY = "rc_demo_vip_theme_on";
+  const CUSTOM_TAG_KEY = "rc_demo_custom_tag";
+  const CUSTOM_ACCENT_KEY = "rc_demo_custom_accent";
+
+  const ACCENTS = {
+    none: { border: "#eab308", glow: "0 10px 28px rgba(234,179,8,0.22)", badgeBg: "linear-gradient(135deg,#fde047,#f59e0b)", text: "#2b1800" },
+    rose: { border: "#ff2452", glow: "0 14px 32px rgba(255,36,82,0.28)", badgeBg: "linear-gradient(135deg,#ff1e56,#ff6b8b)", text: "#fff" },
+    gold: { border: "#f59e0b", glow: "0 14px 32px rgba(245,158,11,0.30)", badgeBg: "linear-gradient(135deg,#f59e0b,#fbbf24)", text: "#2b1800" },
+    violet: { border: "#7c3aed", glow: "0 14px 32px rgba(124,58,237,0.28)", badgeBg: "linear-gradient(135deg,#7c3aed,#a855f7)", text: "#fff" }
+  };
+
+  function syncStandaloneProfileTheme() {
+    const plan = (localStorage.getItem(PLAN_KEY) || "Free").trim();
+    const vipOn = plan === "VIP" && localStorage.getItem(VIP_THEME_KEY) === "true";
+    const accentKey = localStorage.getItem(CUSTOM_ACCENT_KEY) || "none";
+    const customTag = localStorage.getItem(CUSTOM_TAG_KEY) || "";
     const isPaid = plan === "Gold" || plan === "VIP";
-    const vipOn = plan === "VIP" && Boolean(data?.vipThemeOn);
-    const accentKey = isPaid ? (data?.customAccent || "none") : "none";
-    const customTag = isPaid ? (data?.customTag || "").trim() : "";
-    const isBoosted = isPaid && Number(data?.boostEndAt || 0) > Date.now();
+    const accent = ACCENTS[accentKey] || ACCENTS.none;
 
-    const colors = {
-      rose:   { main: "#ff2452", border: "#ff2452", grad: "linear-gradient(135deg, #4c0519, #be123c, #ff2452)", text: "#ffffff" },
-      gold:   { main: "#f59e0b", border: "#f59e0b", grad: "linear-gradient(135deg, #451a03, #d97706, #fbbf24)", text: "#2b1800" },
-      violet: { main: "#7c3aed", border: "#7c3aed", grad: "linear-gradient(135deg, #2e1065, #6d28d9, #a855f7)", text: "#ffffff" },
-      vipDef: { main: "#eab308", border: "#eab308", grad: "linear-gradient(135deg, #451a03, #b45309, #f59e0b)", text: "#2b1800" }
-    };
+    // 1. Body attribute set करें
+    document.body.setAttribute("data-rc-plan", plan);
+    document.body.setAttribute("data-rc-vip-theme", vipOn ? "on" : "off");
 
-    let activeTheme = null;
-    if (accentKey !== "none" && colors[accentKey]) activeTheme = colors[accentKey];
-    else if (vipOn) activeTheme = colors.vipDef;
+    // 2. नाम वाले हेडिंग (जैसे Logan West या #view-profile .welcome h1) को पकड़ें
+    const nameEl =
+      document.querySelector("#view-profile .welcome h1") ||
+      document.querySelector("h1, h2");
 
-    const cover = document.querySelector(".profile-cover, header, .cover");
-    if (cover) {
-      if (activeTheme) cover.style.setProperty("border-bottom", `4px solid ${activeTheme.border}`, "important");
-      else cover.style.removeProperty("border-bottom");
-    }
+    // 3. मेन कार्ड / प्रोफाइल पैनल को बॉर्डर और ग्लो दें
+    const mainCard =
+      document.querySelector("#view-profile .panel") ||
+      document.querySelector(".profile-card, .panel, main");
 
-    const emailBox = document.querySelector(".email-love-box");
-    if (emailBox) {
-      if (activeTheme) {
-        emailBox.style.setProperty("background", activeTheme.grad, "important");
-        emailBox.style.setProperty("border-color", activeTheme.border, "important");
+    if (mainCard) {
+      if (isPaid && (accentKey !== "none" || vipOn)) {
+        mainCard.style.setProperty("border", `2.5px solid ${accent.border}`, "important");
+        mainCard.style.setProperty("box-shadow", accent.glow, "important");
       } else {
-        emailBox.style.removeProperty("background");
-        emailBox.style.removeProperty("border-color");
+        mainCard.style.removeProperty("border");
+        mainCard.style.removeProperty("box-shadow");
       }
-      if (getComputedStyle(emailBox).position === "static") emailBox.style.position = "relative";
-      emailBox.style.overflow = "hidden";
-      emailBox.querySelectorAll(".rc-email-heart-fx").forEach(el => el.remove());
-
-      [
-        { glyph: "♥", top: "10%", right: "16%", size: "24px", delay: "0s" },
-        { glyph: "💕", bottom: "12%", right: "27%", size: "21px", delay: "0.6s" },
-        { glyph: "♥", top: "18%", left: "43%", size: "19px", delay: "1.1s" },
-        { glyph: "💗", bottom: "8%", left: "24%", size: "20px", delay: "1.6s" },
-        { glyph: "♥", top: "45%", right: "39%", size: "16px", delay: "2.1s" }
-      ].forEach(h => {
-        const span = document.createElement("span");
-        span.className = "rc-email-heart-fx";
-        span.textContent = h.glyph;
-        span.style.top = h.top || "auto";
-        span.style.bottom = h.bottom || "auto";
-        span.style.left = h.left || "auto";
-        span.style.right = h.right || "auto";
-        span.style.fontSize = h.size;
-        span.style.animationDelay = h.delay;
-        span.style.color = "rgba(255,255,255,0.65)";
-        emailBox.appendChild(span);
-      });
     }
 
-    document.querySelectorAll(".btn-hello, .btn-connect-call").forEach(btn => {
-      if (activeTheme) btn.style.setProperty("background", activeTheme.main, "important");
-      else btn.style.removeProperty("background");
-    });
-
-    const nameEl = document.querySelector(".user-meta h1, .user-meta h2, h1, h2");
-    const oldWrap = document.getElementById("rcFinalLiveBadgeWrap");
-    if (oldWrap) oldWrap.remove();
-
-    if (nameEl) {
-      const badges = [];
-      if (vipOn) {
-        badges.push(`<span class="rc-live-badge-pill" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#2b1800;border:1px solid #fff3b0;">👑 VIP THEME</span>`);
-      } else if (plan === "Gold") {
-        badges.push(`<span class="rc-live-badge-pill" style="background:linear-gradient(135deg,#fff0c2,#f59e0b);color:#451a03;border:1px solid #f3cb69;">✨ GOLD</span>`);
-      }
-      if (isBoosted) {
-        badges.push(`<span class="rc-live-badge-pill" style="background:linear-gradient(135deg,#ff2452,#ff8a00);color:#ffffff;">🔥 BOOSTED</span>`);
-      }
-      if (customTag) {
-        const tagBg = activeTheme ? activeTheme.main : "#ff2e5b";
-        const tagTxt = activeTheme ? activeTheme.text : "#ffffff";
-        badges.push(`<span class="rc-live-badge-pill" style="background:${tagBg};color:${tagTxt};border:1px solid rgba(255,255,255,0.45);">${customTag}</span>`);
-      }
-      if (badges.length) {
-        const wrap = document.createElement("span");
-        wrap.id = "rcFinalLiveBadgeWrap";
-        wrap.style.cssText = "display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:8px;vertical-align:middle;";
-        wrap.innerHTML = badges.join("");
-        nameEl.appendChild(wrap);
-      }
+    // 4. VIP / Custom Tag Badge को लाइव अपडेट करें
+    document.getElementById("rcLiveSyncedTag")?.remove();
+    if (nameEl && isPaid && (customTag || vipOn)) {
+      const badge = document.createElement("span");
+      badge.id = "rcLiveSyncedTag";
+      badge.textContent = customTag || "👑 VIP THEME";
+      badge.style.cssText = `
+        display:inline-flex;align-items:center;gap:4px;
+        margin-left:8px;padding:4px 10px;border-radius:999px;
+        font-size:11px;font-weight:800;vertical-align:middle;
+        background:${accent.badgeBg};color:${accent.text};
+      `;
+      nameEl.appendChild(badge);
     }
   }
 
-  firebase.auth().onAuthStateChanged(user => {
-    if (!user) return applyLiveTheme(null);
-    firebase.firestore().collection("users").doc(user.uid).onSnapshot(doc => {
-      applyLiveTheme(doc.exists ? doc.data() : null);
-    });
+  // पेज लोड होने पर और दूसरे टैब में बदलाव होने पर तुरंत सिंक करें
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncStandaloneProfileTheme);
+  } else {
+    syncStandaloneProfileTheme();
+  }
+
+  window.addEventListener("storage", (e) => {
+    if ([PLAN_KEY, VIP_THEME_KEY, CUSTOM_TAG_KEY, CUSTOM_ACCENT_KEY].includes(e.key)) {
+      syncStandaloneProfileTheme();
+    }
   });
 })();
 </script>
