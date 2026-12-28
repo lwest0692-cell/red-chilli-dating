@@ -1245,7 +1245,9 @@
     }
 
     if (getBoostRemainingMs() > 0) {
-      localStorage.removeItem(BOOST_END_KEY);
+      window.profileSchema.isBoosted = false;
+window.profileSchema.boostUntil = 0;
+
       window.__rcBoostMovedToFront = false;
       window.__rcActiveBoostedName = "";
       lastBoostActiveState = false;
@@ -1294,11 +1296,16 @@
      6. PLAN BUTTONS & MASTER UI SYNC
      ========================================================= */
   function updateButtonsAndStudio(activePlan) {
-    document.body.setAttribute("data-rc-plan", activePlan);
+        document.body.setAttribute("data-rc-plan", activePlan);
+    window.profileSchema = window.profileSchema || {};
+    window.profileSchema.plan = String(activePlan || "").toLowerCase();
+    window.profileSchema.isVip = window.profileSchema.plan === "vip";
 
     if (!PLAN_CONFIG[activePlan]?.canBoost) {
-      localStorage.removeItem(BOOST_END_KEY);
+      window.profileSchema.isBoosted = false;
+      window.profileSchema.boostUntil = 0;
     }
+
 
     const freeBtn = document.querySelector('.packages .package button[data-demo]');
     const goldBtn = document.querySelector('.packages .package button[data-plan="Gold"]');
@@ -1338,14 +1345,14 @@
     if (planBtn) {
       const chosen = planBtn.getAttribute("data-plan");
       if (!PLAN_CONFIG[chosen]) return;
-      localStorage.setItem(PLAN_KEY, chosen);
+      
       updateButtonsAndStudio(chosen);
       return;
     }
 
     const freeBtn = e.target.closest(".packages .package button[data-demo]");
     if (freeBtn) {
-      localStorage.setItem(PLAN_KEY, "Free");
+      
       updateButtonsAndStudio("Free");
       return;
     }
