@@ -13927,7 +13927,7 @@ updateNotifyStatusUI();
       (myNameLower && clickedNameLower && myNameLower === clickedNameLower);
 
     // अगर अपनी प्रोफ़ाइल है तो हमेशा ताज़ा myLatest डेटा ओवरराइट होगा (पुरानी डिफ़ॉल्ट नहीं दिखेगी)
-    const mergedData = isMyOwn
+        const mergedData = isMyOwn
       ? Object.assign({}, profile, myLatest, {
           photo: myLatest.photo || profile.photo || "",
           photos: myLatest.photos.length ? myLatest.photos : (profile.photos || []),
@@ -13951,7 +13951,11 @@ updateNotifyStatusUI();
             ? profile.photos
             : (profile.photo ? [profile.photo] : []),
           cover: profile.cover || myLatest.cover || "",
-          details: profile.details || {}
+          details: profile.details || {},
+          plan: profile.plan || "Free",
+          vipThemeOn: Boolean(profile.vipThemeOn),
+          customAccent: profile.customAccent || "none",
+          customTag: profile.customTag || ""
         };
 
 
@@ -14089,16 +14093,23 @@ updateNotifyStatusUI();
     };
 
     // 3. अगर previewProfiles में पूरा डेटा मौजूद है तो वहाँ से मिला लें
-    if (typeof previewProfiles !== "undefined" && Array.isArray(previewProfiles)) {
-      const found = previewProfiles.find(
-        p => String(p.name || "").trim().toLowerCase() === cleanName.toLowerCase()
-      );
-      if (found) {
-        Object.assign(userData, found, {
-          photo: userData.photo || found.photo || ""
-        });
-      }
+        // 3. Firebase और previewProfiles दोनों में पूरा डेटा ढूँढें
+    const allSources = [
+      ...(Array.isArray(window.rcFirebaseProfiles) ? window.rcFirebaseProfiles : []),
+      ...(typeof previewProfiles !== "undefined" && Array.isArray(previewProfiles) ? previewProfiles : [])
+    ];
+    const cleanNameLower = cleanName.toLowerCase();
+    const found = allSources.find(p => {
+      const pName = String(p.name || "").trim().toLowerCase();
+      return pName && (pName === cleanNameLower || cleanNameLower.includes(pName) || pName.includes(cleanNameLower));
+    });
+    if (found) {
+      Object.assign(userData, found, {
+        photo: found.photo || userData.photo || "",
+        photos: Array.isArray(found.photos) && found.photos.length ? found.photos : (userData.photo ? [userData.photo] : [])
+      });
     }
+
 
     // 4. सीधे iframe में Audio या Video मोड के साथ खोलें
     if (typeof window.openUnifiedProfileView === "function") {
