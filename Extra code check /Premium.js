@@ -5869,6 +5869,10 @@ New likes profile strength auto fetch
       verified: fetched.verified !== false,
       plan: activePlan,
       isVip: activePlan === "vip",
+            vipThemeOn: Boolean(fetched.vipThemeOn ?? window.profileSchema?.vipThemeOn),
+      customAccent: fetched.customAccent || window.profileSchema?.customAccent || "none",
+      customTag: fetched.customTag || window.profileSchema?.customTag || "",
+
       isBoosted: boosted,
       isOnline: isOnlineNow,
       audioAvailable: true,
@@ -6228,6 +6232,10 @@ New likes profile strength auto fetch
         verified: fetched.verified !== false,
         plan: activePlan,
         isVip: activePlan === "vip",
+           vipThemeOn: Boolean(fetched.vipThemeOn ?? window.profileSchema?.vipThemeOn),
+      customAccent: fetched.customAccent || window.profileSchema?.customAccent || "none",
+      customTag: fetched.customTag || window.profileSchema?.customTag || "",
+   
         isBoosted: boosted,
         boostUntil: Number(localStorage.getItem(BOOST_END_KEY) || window.profileSchema?.boostUntil || 0)
       },
