@@ -86,13 +86,24 @@
   let swipeHistory = [];
 
   function getSavedPlan() {
-    const saved = localStorage.getItem(PLAN_KEY);
-    return PLAN_CONFIG[saved] ? saved : "Free";
-  }
+  const raw = String(
+    window.profileSchema?.plan ||
+    document.body.getAttribute("data-rc-plan") ||
+    "Free"
+  ).trim().toLowerCase();
 
-  function isVipThemeEnabled() {
-    return localStorage.getItem(VIP_THEME_KEY) === "true";
+  if (raw === "vip") return "VIP";
+  if (raw === "gold") return "Gold";
+  return "Free";
+}
+
+function isVipThemeEnabled() {
+  if (typeof window.profileSchema?.vipThemeOn === "boolean") {
+    return window.profileSchema.vipThemeOn;
   }
+  return document.body.getAttribute("data-rc-vip-theme") === "on";
+}
+
 
   function getBoostRemainingMs() {
     const plan = getSavedPlan();
