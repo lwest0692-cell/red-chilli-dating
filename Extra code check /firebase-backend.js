@@ -446,18 +446,31 @@ async function saveUserProfile(e, isAutoSync = false) {
 
   try {
     // 1. सभी 6 फ़ोटो Cloudinary पर अपलोड करें (Fallback: Compress to Firestore)
-    const photos = {};
+        const photoPromises = [];
     for (let i = 1; i <= 6; i++) {
       const slotId = `photoSlot${i}`;
       const rawImg = readImageFromSlot(slotId);
       if (rawImg) {
-        const readyImg = await uploadPhotoSmart(slotId, rawImg, 480, 0.58);
-        if (readyImg) photos[slotId] = readyImg;
+        photoPromises.push(
+          uploadPhotoSmart(slotId, rawImg, 480, 0.58).then((readyImg) => ({ slotId, readyImg }))
+        );
       }
     }
 
     const rawCover = readCoverPhoto();
-    const coverPhoto = rawCover ? await uploadPhotoSmart("coverPhoto", rawCover, 720, 0.58) : "";
+    const coverPromise = rawCover
+      ? uploadPhotoSmart("coverPhoto", rawCover, 720, 0.58)
+      : Promise.resolve("");
+
+    const [uploadedPhotos, coverPhoto] = await Promise.all([
+      Promise.all(photoPromises),
+      coverPromise
+    ]);
+
+    const photos = {};
+    uploadedPhotos.forEach(({ slotId, readyImg }) => {
+      if (readyImg) photos[slotId] = readyImg;
+    });
 
     // 2. सारा डेटा इकट्ठा करें
     const profileDetailsData = window.profileSelections && typeof window.profileSelections === "object"
