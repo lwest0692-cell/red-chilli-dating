@@ -442,6 +442,13 @@ async function loadUserProfile(user) {
       }
 
       updateProfileStrengthUI(data);
+            if (data.profileCompleted) {
+        const pModal = document.getElementById("profilePromptModal");
+        if (pModal) {
+          pModal.style.display = "none";
+          pModal.classList.remove("show", "active", "open");
+        }
+      }
     });
 
     await loadOtherUsersForCards(user.uid);
@@ -618,6 +625,19 @@ async function saveUserThemeSettings({ plan, vipThemeOn, customAccent, customTag
 
 window.rcSaveThemeSettings = saveUserThemeSettings;
 
+window.rcSaveCoins = async function(newCoins) {
+  const user = auth.currentUser;
+  if (!user || typeof newCoins !== "number") return;
+  try {
+    await setDoc(doc(db, "users", user.uid), {
+      coins: newCoins,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    if (window.currentUserProfile) window.currentUserProfile.coins = newCoins;
+  } catch (err) {
+    console.error("Error saving coins:", err);
+  }
+};
 
 // =========================================================
 // 6. REAL FIREBASE ONLINE / OFFLINE PRESENCE SYNC

@@ -6195,7 +6195,8 @@ function savePinnedProfiles(){
 [{activity:"Welcome demo balance",change:"+100",balance:100,type:"Demo"}],matches=[profiles[0],profiles[2]],likes=[profiles[1],profiles[4]],chatName="Aanya";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove("show"),2600)}
-function updateCoins(){["#coinTop","#coinStat","#walletBalance"].forEach(s=>{const e=$(s);if(e)e.textContent=coins});renderTransactions()}
+function updateCoins(){["#coinTop","#coinStat","#walletBalance"].forEach(s=>{const e=$(s);if(e)e.textContent=coins});renderTransactions();if(typeof window.rcSaveCoins==="function")window.rcSaveCoins(coins);}
+
 function setView(name){$$(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));$$("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));window.scrollTo({top:0,behavior:"smooth"});if(name==="discover")renderDiscover();if(name==="likes")renderConnections()}
 $$("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.go)));
