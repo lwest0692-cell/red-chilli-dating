@@ -10,6 +10,7 @@ import {
   setDoc,
   collection,
   getDocs,
+  onSnapshot,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -258,9 +259,15 @@ function updateProfileStrengthUI(data) {
 }
 
 // 2. Dashboard पर सिर्फ़ दूसरे यूज़र्स के कार्ड दिखाएं
-async function loadOtherUsersForCards(currentUid) {
-  try {
-    const snap = await getDocs(collection(db, "users"));
+let unsubscribeUsersCards = null;
+
+function loadOtherUsersForCards(currentUid) {
+  if (unsubscribeUsersCards) {
+    unsubscribeUsersCards();
+    unsubscribeUsersCards = null;
+  }
+
+  unsubscribeUsersCards = onSnapshot(collection(db, "users"), (snap) => {
     const otherUsers = [];
 
     snap.forEach((docSnap) => {
@@ -272,7 +279,9 @@ async function loadOtherUsersForCards(currentUid) {
         ? d.interests.split(",").map((t) => t.trim()).filter(Boolean)
         : (Array.isArray(d.interests) ? d.interests : []);
 
-            otherUsers.push({
+      const isOnline = Boolean(d.isOnline || String(d.status || "").toLowerCase() === "online");
+
+      otherUsers.push({
         id: docSnap.id,
         name: d.name || "Member",
         age: d.age || "",
@@ -295,9 +304,8 @@ async function loadOtherUsersForCards(currentUid) {
         customAccent: d.customAccent || "none",
         customTag: d.customTag || "",
         isBoosted: Boolean(d.isBoosted),
-                        isOnline: Boolean(d.isOnline || String(d.status || "").toLowerCase() === "online"),
-        status: (d.isOnline || String(d.status || "").toLowerCase() === "online") ? "online" : "offline",
-
+        isOnline,
+        status: isOnline ? "online" : "offline"
       });
     });
 
@@ -321,10 +329,11 @@ async function loadOtherUsersForCards(currentUid) {
         }
       }
     }
-  } catch (err) {
-    console.error("Error loading other users:", err);
-  }
+  }, (err) => {
+    console.error("Error listening to other users:", err);
+  });
 }
+
 
 // 3. अपना प्रोफ़ाइल Firebase से लोड करें
 async function loadUserProfile(user) {
