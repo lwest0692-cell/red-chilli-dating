@@ -626,7 +626,8 @@ try{moreState={...moreState,...JSON.parse(localStorage.getItem(MORE_STATE_KEY)||
 
 
 function saveMoreState(){try{localStorage.setItem(MORE_STATE_KEY,JSON.stringify(moreState))}catch(e){}}
-function syncMoreStateUI(){ $('muteMenuLabel').textContent=moreState.muted?'Unmute notifications':'Mute notifications';$('pinMenuLabel').textContent=moreState.pinned?'Unpin chat':'Pin chat';$('archiveMenuLabel').textContent=moreState.archived?'Unarchive chat':'Archive chat';$('blockMenuLabel').textContent=moreState.blocked?'Unblock user':'Block user';$('pinnedBanner').classList.toggle('show',moreState.pinned);$('contactSub').textContent=moreState.muted?'Notifications muted':(moreState.archived?'Chat archived':'Message'); }
+function syncMoreStateUI(){ $('muteMenuLabel').textContent=moreState.muted?'Unmute notifications':'Mute notifications';$('pinMenuLabel').textContent=moreState.pinned?'Unpin chat':'Pin chat';$('archiveMenuLabel').textContent=moreState.archived?'Unarchive chat':'Archive chat';$('blockMenuLabel').textContent=moreState.blocked?'Unblock user':'Block user';$('pinnedBanner').classList.toggle('show',moreState.pinned);$('contactSub').textContent=moreState.muted?'Notifications muted':(moreState.archived?'Chat archived':((new URLSearchParams(window.location.search).get('status')||'').toLowerCase()==='online'?'● Online':'○ Offline')
+); }
 syncMoreStateUI();
 function closeMoreMenu(){$('moreMenu').classList.remove('open')}
 function showChatDialog(title,description,buttons){$('chatDialogTitle').textContent=title;$('chatDialogText').textContent=description;const area=$('chatDialogActions');area.innerHTML='';buttons.forEach(item=>{const b=document.createElement('button');b.textContent=item.label;if(item.className)b.className=item.className;b.onclick=()=>{closeChatDialog();item.onClick&&item.onClick()};area.appendChild(b)});$('chatDialogShade').classList.add('open')}
@@ -1541,6 +1542,39 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     });
   }
 })();
+</script>
+
+<!-- Real-Time Firebase Online/Offline Status Sync -->
+<script type="module">
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
+    authDomain: "redchilli-online-dating.firebaseapp.com",
+    projectId: "redchilli-online-dating"
+  };
+
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const params = new URLSearchParams(window.location.search);
+  const targetUid = (params.get("userId") || params.get("uid") || params.get("id") || "").trim();
+  const subEl = document.getElementById("contactSub");
+
+  if (targetUid && subEl) {
+    onSnapshot(doc(db, "users", targetUid), (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() || {};
+      const isOnline = d.isOnline === true || String(d.status || "").toLowerCase() === "online";
+
+      // अगर चैट म्यूट/आर्काइव नहीं है तो लाइव Online/Offline दिखाएं
+      subEl.textContent = isOnline ? "● Online" : "○ Offline";
+      subEl.style.color = isOnline ? "#00a884" : "#667781";
+    }, (err) => {
+      console.warn("[RedChilli Chat] Status listener error:", err);
+    });
+  }
 </script>
 
 </body>
