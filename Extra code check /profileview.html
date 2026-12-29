@@ -853,7 +853,32 @@ if (typeof window.syncStandaloneProfileTheme === "function") {
     const mainCard = document.querySelector(".profile-wrapper") || document.body;
     if (mainCard) {
       if (isPaid) {
-      //  mainCard.style.setProperty("border", `3px solid ${accent.border}`, "important");
+// थीम/एक्सेंट कलर के हिसाब से कवर बैनर और ईमेल बॉक्स का कलर अपने-आप बदलें
+const coverEl = document.querySelector(".profile-cover");
+const emailBox = document.querySelector(".email-love-box");
+
+if (isPaid) {
+  if (coverEl) {
+    coverEl.style.setProperty("border-bottom", `4px solid ${accent.border}`, "important");
+    coverEl.style.setProperty("box-shadow", accent.glow, "important");
+  }
+  if (emailBox) {
+    emailBox.style.setProperty("background", accent.badgeBg, "important");
+    emailBox.style.setProperty("border", `1.5px solid ${accent.border}`, "important");
+    emailBox.style.setProperty("box-shadow", accent.glow, "important");
+  }
+} else {
+  if (coverEl) {
+    coverEl.style.removeProperty("border-bottom");
+    coverEl.style.removeProperty("box-shadow");
+  }
+  if (emailBox) {
+    emailBox.style.removeProperty("background");
+    emailBox.style.removeProperty("border");
+    emailBox.style.removeProperty("box-shadow");
+  }
+}
+
         mainCard.style.setProperty("box-shadow", accent.glow, "important");
         mainCard.style.setProperty("background", accent.bg, "important");
       } else {
