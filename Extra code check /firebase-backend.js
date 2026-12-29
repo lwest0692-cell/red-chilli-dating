@@ -294,7 +294,10 @@ async function loadOtherUsersForCards(currentUid) {
         vipThemeOn: Boolean(d.vipThemeOn),
         customAccent: d.customAccent || "none",
         customTag: d.customTag || "",
-        isBoosted: Boolean(d.isBoosted)
+        isBoosted: Boolean(d.isBoosted),
+                        isOnline: Boolean(d.isOnline || String(d.status || "").toLowerCase() === "online"),
+        status: (d.isOnline || String(d.status || "").toLowerCase() === "online") ? "online" : "offline",
+
       });
     });
 
@@ -571,3 +574,52 @@ async function saveUserThemeSettings({ plan, vipThemeOn, customAccent, customTag
 }
 
 window.rcSaveThemeSettings = saveUserThemeSettings;
+
+
+// =========================================================
+// 6. REAL FIREBASE ONLINE / OFFLINE PRESENCE SYNC
+// =========================================================
+async function setUserOnlineStatus(isOnline) {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await setDoc(doc(db, "users", user.uid), {
+      isOnline: Boolean(isOnline),
+      status: isOnline ? "online" : "offline",
+      lastSeen: serverTimestamp()
+    }, { merge: true });
+
+    if (window.currentUserProfile) {
+      window.currentUserProfile.isOnline = Boolean(isOnline);
+      window.currentUserProfile.status = isOnline ? "online" : "offline";
+    }
+    if (window.profileSchema) {
+      window.profileSchema.isOnline = Boolean(isOnline);
+      window.profileSchema.status = isOnline ? "online" : "offline";
+    }
+  } catch (err) {
+    console.warn("[RedChilli] Presence update failed:", err);
+  }
+}
+
+window.rcSetOnlineStatus = setUserOnlineStatus;
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    setUserOnlineStatus(true);
+  }
+});
+
+// जब टैब बैकग्राउंड में जाए या वापस आए
+document.addEventListener("visibilitychange", () => {
+  if (!auth.currentUser) return;
+  setUserOnlineStatus(document.visibilityState === "visible");
+});
+
+// जब पेज बंद हो या रिफ्रेश हो
+window.addEventListener("beforeunload", () => {
+  if (auth.currentUser) setUserOnlineStatus(false);
+});
+window.addEventListener("pagehide", () => {
+  if (auth.currentUser) setUserOnlineStatus(false);
+});

@@ -6424,8 +6424,13 @@ New likes profile strength auto fetch
     if (toggleOnlineBtn && !toggleOnlineBtn.dataset.rcToggleBound) {
       toggleOnlineBtn.dataset.rcToggleBound = "true";
       toggleOnlineBtn.addEventListener("click", () => {
-        setTimeout(syncOnlineStatusOnly, 30);
-      });
+  setTimeout(() => {
+    syncOnlineStatusOnly();
+    if (typeof window.rcSetOnlineStatus === "function") {
+      window.rcSetOnlineStatus(isProviderOnlineMode());
+    }
+  }, 30);
+});
     }
 
     ["serviceAudio", "serviceVideo", "serviceChat"].forEach((id) => {
