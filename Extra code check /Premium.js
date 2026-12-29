@@ -5894,6 +5894,8 @@ New likes profile strength auto fetch
         (provId ? `ID: ${provId}` : "Available for live sessions")
       ).trim(),
       tags: interestsList,
+      details: fetched.details || window.profileSchema?.details || {},
+
       photo:
         document.getElementById("providerProfilePhoto")?.currentSrc ||
         document.getElementById("providerProfilePhoto")?.src ||
