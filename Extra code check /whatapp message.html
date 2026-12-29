@@ -1560,17 +1560,26 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
   const params = new URLSearchParams(window.location.search);
   const targetUid = (params.get("userId") || params.get("uid") || params.get("id") || "").trim();
+  const urlStatus = (params.get("status") || "offline").toLowerCase();
   const subEl = document.getElementById("contactSub");
 
-  if (targetUid && subEl) {
+  function setStatus(isOnline) {
+    if (!subEl) return;
+    subEl.textContent = isOnline ? "● Online" : "○ Offline";
+    subEl.style.color = isOnline ? "#00a884" : "#667781";
+    subEl.style.fontWeight = isOnline ? "600" : "400";
+  }
+
+  // 1) पेज खुलते ही URL स्टेटस को सही रंग के साथ दिखा दो
+  setStatus(urlStatus === "online");
+
+  // 2) अगर userId मौजूद है तो Firebase से लाइव अपडेट करो
+  if (targetUid) {
     onSnapshot(doc(db, "users", targetUid), (snap) => {
       if (!snap.exists()) return;
       const d = snap.data() || {};
       const isOnline = d.isOnline === true || String(d.status || "").toLowerCase() === "online";
-
-      // अगर चैट म्यूट/आर्काइव नहीं है तो लाइव Online/Offline दिखाएं
-      subEl.textContent = isOnline ? "● Online" : "○ Offline";
-      subEl.style.color = isOnline ? "#00a884" : "#667781";
+      setStatus(isOnline);
     }, (err) => {
       console.warn("[RedChilli Chat] Status listener error:", err);
     });
