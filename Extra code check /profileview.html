@@ -423,26 +423,29 @@
     cursor: pointer;
   }
   
-  /* VIP / Custom Theme के लिए बैनर और ईमेल बॉक्स का सही कलर */
-body[data-rc-vip-theme="on"] .profile-banner,
-body[data-rc-vip-theme="on"] .hero-banner {
-  border-bottom: 3px solid #eab308;
-  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.25);
+/* VIP / Custom Theme के लिए सही बैनर और ईमेल बॉक्स कलर */
+body[data-rc-vip-theme="on"] .profile-cover {
+  border-bottom: 4px solid #eab308;
+  box-shadow: 0 10px 26px rgba(234, 179, 8, 0.28);
 }
 
-body[data-rc-vip-theme="on"] .email-banner,
-body[data-rc-vip-theme="on"] .send-email-card {
+body[data-rc-vip-theme="on"] .email-love-box {
   background: linear-gradient(135deg, #b45309 0%, #eab308 55%, #f59e0b 100%) !important;
   border: 1.5px solid #fef08a !important;
-  box-shadow: 0 10px 26px rgba(234, 179, 8, 0.3) !important;
+  box-shadow: 0 10px 26px rgba(234, 179, 8, 0.30) !important;
+}
+
+body[data-rc-vip-theme="on"] .toggle-switch input:checked + .toggle-slider::before {
+  background: #b45309;
 }
 
 /* बैज आपस में चिपकें नहीं */
-.badge-row, .profile-badges {
-  display: flex;
+#rcLiveSyncedTag {
+  display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-left: 8px;
 }
 
 </style>
@@ -850,7 +853,7 @@ if (typeof window.syncStandaloneProfileTheme === "function") {
     const mainCard = document.querySelector(".profile-wrapper") || document.body;
     if (mainCard) {
       if (isPaid) {
-        mainCard.style.setProperty("border", `3px solid ${accent.border}`, "important");
+      //  mainCard.style.setProperty("border", `3px solid ${accent.border}`, "important");
         mainCard.style.setProperty("box-shadow", accent.glow, "important");
         mainCard.style.setProperty("background", accent.bg, "important");
       } else {

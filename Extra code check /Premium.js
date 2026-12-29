@@ -1496,7 +1496,7 @@ if (document.readyState === "loading") {
   document.head.appendChild(style);
 })();
 
-const profileSchema = {
+window.profileSchema = window.profileSchema || {
   id: "my-profile",
   name: "",
   age: null,
@@ -1658,7 +1658,10 @@ function autoFetchProfileData() {
   profileSchema.plan = (document.body.getAttribute("data-rc-plan") || "").toLowerCase();
   profileSchema.isVip = profileSchema.plan === "vip";
 
-  return { ...profileSchema };
+  return {
+  ...window.profileSchema,
+  details: { ...(window.profileSchema.details || {}) }
+};
 }
 
 function showMyProfileOnDashboardCard(overrideProfile) {
