@@ -192,7 +192,10 @@ async function uploadPhotoSmart(pathName, dataUrl, maxWidth = 480, quality = 0.5
   }
 
   // [Step 1] Cloudinary Upload
-  try {
+    try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
     const formData = new FormData();
     formData.append("file", finalFile);
     formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
@@ -200,8 +203,10 @@ async function uploadPhotoSmart(pathName, dataUrl, maxWidth = 480, quality = 0.5
 
     const res = await fetch(
       `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-      { method: "POST", body: formData }
+      { method: "POST", body: formData, signal: controller.signal }
     );
+    clearTimeout(timeoutId);
+
     const json = await res.json();
 
     if (json && json.secure_url) {
@@ -211,7 +216,7 @@ async function uploadPhotoSmart(pathName, dataUrl, maxWidth = 480, quality = 0.5
       console.warn(`[RedChilli] Cloudinary rejected ${pathName}, using Firestore fallback:`, json);
     }
   } catch (err) {
-    console.warn(`[RedChilli] Cloudinary failed for ${pathName}, using Firestore fallback:`, err);
+    console.warn(`[RedChilli] Cloudinary failed/timeout for ${pathName}, using Firestore fallback:`, err);
   }
 
   // [Step 2] Fallback: Compress करके सीधे Firestore में सेव करें ताकि photos: {} खाली न रहे

@@ -6595,7 +6595,7 @@ $("#saveProfile").onclick=()=>{const age=Number($("#profileAge").value);if(age<1
 
 if (typeof window.syncProfileToAdminProviders === "function") { window.syncProfileToAdminProviders(window.rcCurrentUser || { name: $("#profileName")?.value?.trim() || "", age: $("#profileAge")?.value?.trim() || "", email: $("#profileEmail")?.value?.trim() || "" }); }
 
-toast("Profile saved in this browser preview. Server sync is not connected.")};
+};
 
 
 
