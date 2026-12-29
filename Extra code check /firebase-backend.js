@@ -340,101 +340,116 @@ function loadOtherUsersForCards(currentUid) {
 }
 
 
-// 3. अपना प्रोफ़ाइल Firebase से लोड करें
+// 3. अपना प्रोफ़ाइल Firebase से लोड करें (Real-Time onSnapshot के साथ)
+let unsubscribeMyProfile = null;
+
 async function loadUserProfile(user) {
   if (!user) return;
   try {
     const userRef = doc(db, "users", user.uid);
     const snap = await getDoc(userRef);
 
-    let data = {};
-    if (snap.exists()) {
-      data = snap.data();
-    } else {
-      data = {
+    // अगर बिल्कुल नया यूज़र है तो Firestore में नई एंट्री बनाएं
+    if (!snap.exists()) {
+      const newData = {
         uid: user.uid,
         name: user.displayName || "New User",
         email: user.email || "",
         photoURL: user.photoURL || "",
         coins: 100,
+        plan: "Free",
+        profileCompleted: false, // नया यूज़र -> पॉप-अप दिखेगा
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       };
-      await setDoc(userRef, data, { merge: true });
+      await setDoc(userRef, newData, { merge: true });
     }
 
-    // [1] Profile Customization & Basic Info
-    setFirstVal(EXTRA_FIELD_MAP.vibeTag, data.vibeTag);
-    setFirstVal(EXTRA_FIELD_MAP.cardFrame, data.cardFrame);
-    setVal("profileName", data.name || user.displayName || "");
-    setVal("profileEmail", data.email || user.email || "");
-    setVal("profileAge", data.age || "");
-    setFirstVal(EXTRA_FIELD_MAP.pronouns, data.pronouns);
-    setFirstVal(EXTRA_FIELD_MAP.relationshipGoal, data.relationshipGoal);
-    setVal("profileCity", data.city || "");
-    setVal("profileBio", data.bio || "");
-    setFirstVal(EXTRA_FIELD_MAP.interests, data.interests);
-    setVal("profileGender", data.gender || "");
-    setVal("profilePhone", data.phone || "");
-
-    // [2] Cover Photo & 6 Photos
-    if (data.coverPhoto) applyCoverPhoto(data.coverPhoto);
-    if (data.photos && typeof data.photos === "object") {
-      PHOTO_SLOT_IDS.forEach((slotId) => {
-        if (data.photos[slotId]) applyImageToSlot(slotId, data.photos[slotId]);
-      });
-    } else if (data.photoURL || user.photoURL) {
-      applyImageToSlot("photoSlot1", data.photoURL || user.photoURL);
+    // अपनी प्रोफ़ाइल पर रियल-टाइम onSnapshot लगाएं (VIP/Coins/Profile तुरंत अपडेट होंगे)
+    if (unsubscribeMyProfile) {
+      unsubscribeMyProfile();
+      unsubscribeMyProfile = null;
     }
 
-    // [3] Header Profile Photo Icon
-    const mainPhoto = data.photoURL || (data.photos && data.photos.photoSlot1) || user.photoURL || "";
-    if (typeof window.updateHeaderProfilePhoto === "function") {
-      window.updateHeaderProfilePhoto(mainPhoto);
-    } else {
-      const headerPhoto = getEl("headerProfilePhoto");
-      const headerInitials = getEl("headerProfileInitials");
-      if (headerPhoto && mainPhoto) {
-        headerPhoto.src = mainPhoto;
-        headerPhoto.style.display = "block";
-        if (headerInitials) headerInitials.style.display = "none";
+    unsubscribeMyProfile = onSnapshot(userRef, (docSnap) => {
+      if (!docSnap.exists()) return;
+      const data = docSnap.data() || {};
+
+      // [1] Profile Customization & Basic Info
+      setFirstVal(EXTRA_FIELD_MAP.vibeTag, data.vibeTag);
+      setFirstVal(EXTRA_FIELD_MAP.cardFrame, data.cardFrame);
+      setVal("profileName", data.name || user.displayName || "");
+      setVal("profileEmail", data.email || user.email || "");
+      setVal("profileAge", data.age || "");
+      setFirstVal(EXTRA_FIELD_MAP.pronouns, data.pronouns);
+      setFirstVal(EXTRA_FIELD_MAP.relationshipGoal, data.relationshipGoal);
+      setVal("profileCity", data.city || "");
+      setVal("profileBio", data.bio || "");
+      setFirstVal(EXTRA_FIELD_MAP.interests, data.interests);
+      setVal("profileGender", data.gender || "");
+      setVal("profilePhone", data.phone || "");
+
+      // [2] Cover Photo & 6 Photos
+      if (data.coverPhoto) applyCoverPhoto(data.coverPhoto);
+      if (data.photos && typeof data.photos === "object") {
+        PHOTO_SLOT_IDS.forEach((slotId) => {
+          if (data.photos[slotId]) applyImageToSlot(slotId, data.photos[slotId]);
+        });
+      } else if (data.photoURL || user.photoURL) {
+        applyImageToSlot("photoSlot1", data.photoURL || user.photoURL);
       }
-    }
 
-    // [4] Profile Details
-    if (data.profileDetails && typeof data.profileDetails === "object") {
-      window.profileSelections = window.profileSelections || {};
-      Object.keys(data.profileDetails).forEach((key) => {
-        const val = data.profileDetails[key];
-        window.profileSelections[key] = Array.isArray(val) ? val : String(val).split(",").map((s) => s.trim()).filter(Boolean);
-      });
-      if (typeof window.renderProfileOptions === "function") {
-        window.renderProfileOptions();
+      // [3] Header Profile Photo Icon
+      const mainPhoto = data.photoURL || (data.photos && data.photos.photoSlot1) || user.photoURL || "";
+      if (typeof window.updateHeaderProfilePhoto === "function") {
+        window.updateHeaderProfilePhoto(mainPhoto);
+      } else {
+        const headerPhoto = getEl("headerProfilePhoto");
+        const headerInitials = getEl("headerProfileInitials");
+        if (headerPhoto && mainPhoto) {
+          headerPhoto.src = mainPhoto;
+          headerPhoto.style.display = "block";
+          if (headerInitials) headerInitials.style.display = "none";
+        }
       }
-    }
 
-    // [5] Coins
-    if (typeof data.coins === "number") {
-      window.coins = data.coins;
-      ["#coinTop", "#coinStat", "#walletBalance"].forEach((s) => {
-        const e = document.querySelector(s);
-        if (e) e.textContent = data.coins;
-      });
-    }
+      // [4] Profile Details
+      if (data.profileDetails && typeof data.profileDetails === "object") {
+        window.profileSelections = window.profileSelections || {};
+        Object.keys(data.profileDetails).forEach((key) => {
+          const val = data.profileDetails[key];
+          window.profileSelections[key] = Array.isArray(val) ? val : String(val).split(",").map((s) => s.trim()).filter(Boolean);
+        });
+        if (typeof window.renderProfileOptions === "function") {
+          window.renderProfileOptions();
+        }
+      }
 
-    window.currentUserProfile = data;
-    window.rcCurrentUser = user;
-    
-if (typeof window.syncStandaloneProfileTheme === "function") {
-  window.syncStandaloneProfileTheme(data);
-}
+      // [5] Coins
+      if (typeof data.coins === "number") {
+        window.coins = data.coins;
+        ["#coinTop", "#coinStat", "#walletBalance"].forEach((s) => {
+          const e = document.querySelector(s);
+          if (e) e.textContent = data.coins;
+        });
+      }
 
-    updateProfileStrengthUI(data);
+      window.currentUserProfile = data;
+      window.rcCurrentUser = user;
+
+      if (typeof window.syncStandaloneProfileTheme === "function") {
+        window.syncStandaloneProfileTheme(data);
+      }
+
+      updateProfileStrengthUI(data);
+    });
+
     await loadOtherUsersForCards(user.uid);
   } catch (err) {
     console.error("Error loading profile:", err);
   }
 }
+
 
 // 4. सब कुछ Cloudinary + Firestore में सेव करें
 async function saveUserProfile(e, isAutoSync = false) {
@@ -505,6 +520,7 @@ async function saveUserProfile(e, isAutoSync = false) {
       },
       profileDetails: profileDetailsData,
       uid: user.uid,
+     profileCompleted: true,
       updatedAt: serverTimestamp()
     };
 

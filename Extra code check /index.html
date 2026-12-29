@@ -11143,6 +11143,7 @@ console.log("LOCAL USER:", localStorage.getItem("rc_google_user"));
   const goBtn = document.getElementById("goToProfileFromPrompt");
   const closeBtn = document.getElementById("closeProfilePrompt");
   if (!modal) return;
+if (window.currentUserProfile && window.currentUserProfile.profileCompleted) return;
 
   const DISMISS_KEY = "rc_profile_prompt_dismissed_at";
   const DISMISS_COUNT_KEY = "rc_profile_prompt_dismiss_count";
