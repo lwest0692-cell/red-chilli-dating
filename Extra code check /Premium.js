@@ -6343,7 +6343,11 @@ New likes profile strength auto fetch
       if (!root) return;
 
       const list = getSortedDatingProfiles();
-      root.innerHTML = list.map((p) => personCard(p, "discover")).join("");
+      root.innerHTML = list.map((p) => {
+        const uid = p.id || "";
+        return personCard(p, "discover").replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="dashboard"`);
+      }).join("");
+
       if (typeof bindCards === "function") {
         bindCards(root);
       }
@@ -6683,8 +6687,8 @@ New likes profile strength auto fetch
     const me = buildUserProfile();
     saveJson(STORAGE_KEYS.profile, me);
 
-    const defaultLikes = Array.isArray(profiles) ? [profiles[1], profiles[4]].filter(Boolean) : [];
-    const defaultMatches = Array.isArray(profiles) ? [profiles[0], profiles[2]].filter(Boolean) : [];
+   const defaultLikes = [];
+  const defaultMatches = [];
 
     const hasLikes = localStorage.getItem(STORAGE_KEYS.likes) !== null;
     const hasMatches = localStorage.getItem(STORAGE_KEYS.matches) !== null;
