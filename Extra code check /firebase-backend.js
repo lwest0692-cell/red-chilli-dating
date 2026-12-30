@@ -11,6 +11,8 @@ import {
   collection,
   getDocs,
   onSnapshot,
+  query,
+  where,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -761,7 +763,8 @@ function listenToMyLikesAndMatches(myUid) {
   if (unsubMyMatches) unsubMyMatches();
 
   // 1. जिन्होंने मुझे Like किया है (toUid === myUid)
-  unsubMyLikes = onSnapshot(collection(db, "likes"), (snap) => {
+  unsubMyLikes = onSnapshot(query(collection(db, "likes"), where("toUid", "==", myUid)), (snap) => {
+
     const incomingLikes = [];
     const allProfiles = Array.isArray(window.rcFirebaseProfiles) ? window.rcFirebaseProfiles : [];
 
@@ -798,7 +801,8 @@ function listenToMyLikesAndMatches(myUid) {
   });
 
   // 2. मेरे असली Matches (users array में मेरा uid हो)
-  unsubMyMatches = onSnapshot(collection(db, "matches"), (snap) => {
+  unsubMyMatches = onSnapshot(query(collection(db, "matches"), where("users", "array-contains", myUid)), (snap) => {
+
     const myMatches = [];
     const allProfiles = Array.isArray(window.rcFirebaseProfiles) ? window.rcFirebaseProfiles : [];
 
