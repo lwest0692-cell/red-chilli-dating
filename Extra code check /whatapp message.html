@@ -1544,10 +1544,21 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 })();
 </script>
 
-<!-- Real-Time Firebase Online/Offline Status Sync -->
+<!-- Real-Time Firebase Online/Offline Status + LIVE 1-to-1 Chat Sync -->
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    setDoc,
+    addDoc,
+    collection,
+    query,
+    orderBy,
+    onSnapshot,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDjpDD10AEaSFhhr_dF3v2rl6EwD9RlCsI",
@@ -1556,10 +1567,14 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   };
 
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
   const db = getFirestore(app);
 
   const params = new URLSearchParams(window.location.search);
   const targetUid = (params.get("userId") || params.get("uid") || params.get("id") || "").trim();
+  const targetName = (params.get("name") || "Member").trim();
+  const targetAge = (params.get("age") || "").trim();
+  const targetPhoto = (params.get("photo") || "").trim();
   const urlStatus = (params.get("status") || "offline").toLowerCase();
   const subEl = document.getElementById("contactSub");
 
@@ -1570,21 +1585,123 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     subEl.style.fontWeight = isOnline ? "600" : "400";
   }
 
-  // 1) पेज खुलते ही URL स्टेटस को सही रंग के साथ दिखा दो
+  // 1) Online/Offline लाइव स्टेटस
   setStatus(urlStatus === "online");
-
-  // 2) अगर userId मौजूद है तो Firebase से लाइव अपडेट करो
   if (targetUid) {
     onSnapshot(doc(db, "users", targetUid), (snap) => {
       if (!snap.exists()) return;
       const d = snap.data() || {};
       const isOnline = d.isOnline === true || String(d.status || "").toLowerCase() === "online";
       setStatus(isOnline);
-    }, (err) => {
-      console.warn("[RedChilli Chat] Status listener error:", err);
     });
   }
+
+  // 2) LIVE Firebase 1-to-1 Chat
+  let myUid = null;
+  let chatId = null;
+  let unsubMessages = null;
+  const renderedIds = new Set();
+
+  function formatPreview(text, kind) {
+    if (text && !text.startsWith("http")) return text.trim();
+    if (kind === "giphy_gif") return "🎞️ GIF";
+    if (kind === "giphy_sticker") return "💟 Sticker";
+    if (kind === "image") return "📷 Photo";
+    if (kind === "audio") return "🎤 Voice message";
+    return "Message";
+  }
+
+  // Firestore में मैसेज सेव करें
+  async function sendToFirestore(text, kind) {
+    if (!myUid || !targetUid || !chatId) return;
+    if (!text) return; // अभी सिर्फ़ टेक्स्ट, इमोजी और GIPHY URL लाइव होंगे
+
+    try {
+      const msgRef = await addDoc(collection(db, "chats", chatId, "messages"), {
+        senderId: myUid,
+        receiverId: targetUid,
+        text: String(text),
+        kind: kind || "text",
+        createdAt: serverTimestamp(),
+        timestamp: new Date().toISOString()
+      });
+      renderedIds.add(msgRef.id);
+
+      // मुख्य chat डॉक्यूमेंट अपडेट करें (Messages लिस्ट के लिए)
+      await setDoc(doc(db, "chats", chatId), {
+        users: [myUid, targetUid],
+        lastMessage: formatPreview(text, kind),
+        lastSenderId: myUid,
+        updatedAt: serverTimestamp(),
+        participants: {
+          [myUid]: {
+            name: window.currentUserProfile?.name || auth.currentUser?.displayName || "Member",
+            photo: window.currentUserProfile?.photoURL || auth.currentUser?.photoURL || ""
+          },
+          [targetUid]: {
+            name: targetName,
+            age: targetAge,
+            photo: targetPhoto
+          }
+        }
+      }, { merge: true });
+    } catch (err) {
+      console.error("[RedChilli Chat] Send error:", err);
+    }
+  }
+
+  // पुराने addMessage को हुक करें ताकि भेजा गया मैसेज तुरंत Firestore में जाए
+  if (typeof window.addMessage === "function") {
+    const prevAddMessage = window.addMessage;
+    window.addMessage = function (text = "", file = null, kind = "text", opts = {}) {
+      const el = prevAddMessage.apply(this, arguments);
+      if (
+        (!opts || !opts.noSave) &&
+        (!opts || opts.direction !== "received") &&
+        !file &&
+        text &&
+        myUid &&
+        targetUid
+      ) {
+        sendToFirestore(text, kind);
+      }
+      return el;
+    };
+  }
+
+  // लॉगिन होते ही Firestore से लाइव मैसेज सुनना शुरू करें
+  onAuthStateChanged(auth, (user) => {
+    if (!user || !targetUid) return;
+    myUid = user.uid;
+    chatId = [myUid, targetUid].sort().join("_");
+
+    if (unsubMessages) unsubMessages();
+    const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
+
+    unsubMessages = onSnapshot(q, (snap) => {
+      snap.docChanges().forEach((change) => {
+        if (change.type !== "added") return;
+        const id = change.doc.id;
+        if (renderedIds.has(id)) return;
+        renderedIds.add(id);
+
+        const d = change.doc.data() || {};
+        const direction = d.senderId === myUid ? "sent" : "received";
+        if (typeof window.addMessage === "function") {
+          window.addMessage(d.text || "", null, d.kind || "text", {
+            timestamp: d.timestamp || new Date().toISOString(),
+            direction,
+            status: "read",
+            noSave: true
+          });
+        }
+      });
+    }, (err) => {
+      console.warn("[RedChilli Chat] Live messages error:", err);
+    });
+  });
 </script>
+
 
 </body>
 </html>

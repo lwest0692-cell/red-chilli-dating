@@ -13026,13 +13026,14 @@ document.addEventListener("click", function (e) {
 
 
 <!--ye WhatsApp ke chat ke ander connectivity karne par message card me sow hona -->
-<script>
-(function () {
-  const THREADS_KEY = "rc_recent_chats_v1";
+<!-- Firebase Live Messages List (Using existing rcDb & rcAuth) -->
+<script type="module">
+  import { collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
   function formatWATime(ts) {
     if (!ts) return "";
-    const d = new Date(ts);
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
     const now = new Date();
     if (d.toDateString() === now.toDateString()) {
       return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -13043,19 +13044,11 @@ document.addEventListener("click", function (e) {
     return d.toLocaleDateString([], { day: "2-digit", month: "short" });
   }
 
-  function renderWhatsAppList() {
+  function renderFirebaseChats(threads) {
     const listEl = document.getElementById("chatContactsList");
     if (!listEl) return;
 
-    let threads = [];
-    try {
-      threads = JSON.parse(localStorage.getItem(THREADS_KEY) || "[]");
-      if (!Array.isArray(threads)) threads = [];
-    } catch (_) {
-      threads = [];
-    }
-
-    threads.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    threads.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
 
     if (!threads.length) {
       listEl.innerHTML =
@@ -13074,13 +13067,12 @@ document.addEventListener("click", function (e) {
         : letter;
 
       const tickHtml = t.lastSender === "me"
-        ? `<span style="color:${t.lastStatus === "read" ? "#34b7f1" : "#87949a"};font-weight:700;margin-right:4px;">${t.lastStatus === "sent" ? "✓" : "✓✓"}</span>`
+        ? `<span style="color:#87949a;font-weight:700;margin-right:4px;">✓✓</span>`
         : "";
 
-      const unread = Number(t.unreadCount || 0);
-      const rightBadge = unread > 0
-        ? `<span style="background:#25d366;color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;">${unread}</span>`
-        : (t.status === "online" ? `<i class="online-dot" title="Online"></i>` : `<small>offline</small>`);
+      const rightBadge = t.status === "online"
+        ? `<i class="online-dot" title="Online"></i>`
+        : `<small>offline</small>`;
 
       return `
         <div class="chat-contact"
@@ -13093,7 +13085,7 @@ document.addEventListener("click", function (e) {
           <div class="contact-copy">
             <div class="contact-top">
               <strong>${name}${ageLabel}</strong>
-              <span style="color:${unread > 0 ? "#25d366" : ""};font-weight:${unread > 0 ? "700" : "400"};">${formatWATime(t.updatedAt)}</span>
+              <span>${formatWATime(t.updatedAt)}</span>
             </div>
             <div class="contact-bottom">
               <span>${tickHtml}${t.lastMessage || ""}</span>
@@ -13116,14 +13108,52 @@ document.addEventListener("click", function (e) {
     if (typeof updateArchiveSystem === "function") updateArchiveSystem();
   }
 
-  document.addEventListener("DOMContentLoaded", renderWhatsAppList);
-  window.addEventListener("storage", (e) => {
-    if (e.key === THREADS_KEY) renderWhatsAppList();
-  });
-  window.addEventListener("focus", renderWhatsAppList);
-  setInterval(renderWhatsAppList, 2000);
-})();
+  let unsubChats = null;
+  function startChatsListener() {
+    if (!window.rcDb || !window.rcAuth) {
+      setTimeout(startChatsListener, 300);
+      return;
+    }
+    onAuthStateChanged(window.rcAuth, (user) => {
+      if (!user) return;
+      const myUid = user.uid;
+
+      if (unsubChats) unsubChats();
+      const q = query(collection(window.rcDb, "chats"), where("users", "array-contains", myUid));
+
+      unsubChats = onSnapshot(q, (snap) => {
+        const threads = [];
+        const allProfiles = Array.isArray(window.rcFirebaseProfiles) ? window.rcFirebaseProfiles : [];
+
+        snap.forEach((docSnap) => {
+          const d = docSnap.data() || {};
+          const otherUid = Array.isArray(d.users) ? d.users.find((u) => u !== myUid) : "";
+          if (!otherUid) return;
+
+          const savedInfo = (d.participants && d.participants[otherUid]) || {};
+          const liveProfile = allProfiles.find((p) => p.id === otherUid) || {};
+
+          threads.push({
+            userId: otherUid,
+            name: liveProfile.name || savedInfo.name || "Member",
+            age: liveProfile.age || savedInfo.age || "",
+            photo: liveProfile.photo || savedInfo.photo || "",
+            status: liveProfile.status || "offline",
+            lastMessage: d.lastMessage || "",
+            lastSender: d.lastSenderId === myUid ? "me" : "them",
+            updatedAt: d.updatedAt || null,
+            updatedAtMs: d.updatedAt?.toMillis ? d.updatedAt.toMillis() : 0
+          });
+        });
+
+        renderFirebaseChats(threads);
+      });
+    });
+  }
+
+  startChatsListener();
 </script>
+
 
 
 
