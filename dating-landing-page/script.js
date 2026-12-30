@@ -790,7 +790,10 @@ const publicPages = {
             <h2>3. Subscription Cancellation</h2>
             <p>You may choose not to renew your membership at any time. Cancelling stops future charges, but does not refund the amount already paid for the current billing cycle.</p>
 
-            <h2>4. Contact for Billing Support</h2>
+<h2>4. Account Violations</h2>
+<p>Accounts permanently banned or suspended due to violations of our Community Guidelines or Terms of Service are <strong>not eligible for refunds</strong> of remaining coins or active subscriptions.</p>
+
+            <h2>5. Contact for Billing Support</h2>
             <p>For any payment or refund queries, please email us at <a href="mailto:toonnova.official@gmail.com" style="color:#e11d48; font-weight:bold;">toonnova.official@gmail.com</a>.</p>
         `
     }
