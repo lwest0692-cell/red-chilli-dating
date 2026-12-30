@@ -796,6 +796,22 @@ const publicPages = {
             <h2>5. Contact for Billing Support</h2>
             <p>For any payment or refund queries, please email us at <a href="mailto:toonnova.official@gmail.com" style="color:#e11d48; font-weight:bold;">toonnova.official@gmail.com</a>.</p>
         `
+    },
+    
+        Pricing: {
+        title: "Plans & Coin Pricing",
+        content: `
+            <h2>Coin Packs (Virtual Credits)</h2>
+            <p><strong>Starter Pack:</strong> ₹29 (for instant chats & calls)</p>
+            <p><strong>Hot Pack:</strong> ₹59</p>
+            <p><strong>Big Spark Pack:</strong> ₹99</p>
+
+            <h2>Premium Memberships</h2>
+            <p><strong>Gold Membership:</strong> ₹299 / month</p>
+            <p><strong>VIP Membership:</strong> ₹599 / month</p>
+
+            <p style="margin-top:20px; color:#555;"><em>All prices are in Indian Rupees (INR). To purchase coins or activate a membership, please log in or sign up on RED CHILLI.</em></p>
+        `
     }
 };
 
