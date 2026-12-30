@@ -456,7 +456,35 @@ function addMessage(text='',file=null,kind='text',opts={}){
 
 
 function updateStoredStatus(timestamp,status){if(chatDB){chatDB.transaction('messages','readwrite').objectStore('messages').getAll().onsuccess=function(e){const tx=chatDB.transaction('messages','readwrite'),st=tx.objectStore('messages');(e.target.result||[]).filter(r=>r.timestamp===timestamp).forEach(r=>{r.status=status;st.put(r)})}}else{try{const a=JSON.parse(localStorage.getItem(CHAT_STORE)||'[]');a.forEach(r=>{if(r.timestamp===timestamp)r.status=status});localStorage.setItem(CHAT_STORE,JSON.stringify(a))}catch(e){}}}
-async function restoreChat(){await openChatDB();const records=await readChatRecords();records.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));restoringChat=true;messages.innerHTML='';lastRenderedDay='';for(const r of records){try{addMessage(r.text||'',r.file||null,r.kind||'text',{timestamp:r.timestamp,direction:r.direction||'sent',status:r.status||'sent',noSave:true})}catch(e){console.warn('Could not restore a chat message',e)}}restoringChat=false;messages.scrollTop=messages.scrollHeight}
+
+
+async function restoreChat(){
+  await openChatDB();
+  const records = await readChatRecords();
+  records.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+  restoringChat = true;
+  messages.innerHTML = '';
+  lastRenderedDay = '';
+  for (const r of records) {
+    // अगर टेक्स्ट या GIPHY है, तो वह Firebase से लाइव आएगा — इसे लोकल से दोबारा न दिखाएँ!
+    if (!r.file && (r.kind === 'text' || r.kind === 'giphy_gif' || r.kind === 'giphy_sticker' || r.kind === 'sticker')) {
+      continue;
+    }
+    try {
+      addMessage(r.text||'', r.file||null, r.kind||'text', {
+        timestamp: r.timestamp,
+        direction: r.direction||'sent',
+        status: r.status||'sent',
+        noSave: true
+      });
+    } catch(e) {
+      console.warn('Could not restore a chat message', e);
+    }
+  }
+  restoringChat = false;
+  messages.scrollTop = messages.scrollHeight;
+}
+
 // For backend integration later: render a received message on the left in a white bubble.
 function addIncomingMessage(text='',file=null,kind='text',timestamp=new Date().toISOString()){return addMessage(text,file,kind,{timestamp,direction:'received',status:'received'})}
 window.addIncomingMessage=addIncomingMessage;
@@ -1544,7 +1572,8 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 })();
 </script>
 
-<!-- Real-Time Firebase Online/Offline Status + LIVE 1-to-1 Chat Sync -->
+
+<!-- Real-Time Firebase Online/Offline Status + LIVE 1-to-1 Chat + Cloudinary Media (Photo/Video/Voice/File) -->
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1552,7 +1581,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     getFirestore,
     doc,
     setDoc,
-    addDoc,
     collection,
     query,
     orderBy,
@@ -1565,6 +1593,10 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     authDomain: "redchilli-online-dating.firebaseapp.com",
     projectId: "redchilli-online-dating"
   };
+
+  // ✅ Cloudinary Settings (बिल्कुल FREE)
+  const CLOUDINARY_CLOUD_NAME = "deeysqlz";
+  const CLOUDINARY_UPLOAD_PRESET = "Euk5uuf1";
 
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -1596,47 +1628,146 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     });
   }
 
-  // 2) LIVE Firebase 1-to-1 Chat
+  // 2) Cloudinary पर फाइल (Photo/Video/Voice/File) अपलोड करने वाला फंक्शन
+  async function uploadToCloudinary(file) {
+    const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+    const res = await fetch(url, { method: "POST", body: formData });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || "Cloudinary upload failed");
+    }
+    const data = await res.json();
+    return data.secure_url;
+  }
+
+  // 3) LIVE Firebase 1-to-1 Chat + Media
   let myUid = null;
   let chatId = null;
   let unsubMessages = null;
   const renderedIds = new Set();
 
-  function formatPreview(text, kind) {
+  function formatPreview(text, kind, fileName) {
     if (text && !text.startsWith("http")) return text.trim();
     if (kind === "giphy_gif") return "🎞️ GIF";
     if (kind === "giphy_sticker") return "💟 Sticker";
     if (kind === "image") return "📷 Photo";
+    if (kind === "video") return "🎥 Video";
     if (kind === "audio") return "🎤 Voice message";
+    if (kind === "file") return "📄 " + (fileName || "File");
     return "Message";
   }
 
-  // Firestore में मैसेज सेव करें (बिना डबल हुए!)
-  async function sendToFirestore(text, kind) {
+  // रिसीव हुए मीडिया URL को बबल में रेंडर करें
+  function renderRemoteMedia(data, direction) {
+    const stamp = data.timestamp || new Date().toISOString();
+    const el = document.createElement("div");
+    el.className = "msg" + (direction === "received" ? " received" : "");
+    el.dataset.timestamp = stamp;
+    el.dataset.direction = direction;
+    el.dataset.status = "read";
+    el.dataset.fileUrl = data.mediaUrl || "";
+    el.dataset.fileName = data.fileName || "file";
+    el.dataset.fileType = data.fileType || "";
+
+    if (data.kind === "image" || (data.fileType || "").startsWith("image/")) {
+      const img = document.createElement("img");
+      img.className = "media";
+      img.src = data.mediaUrl;
+      img.alt = data.fileName || "Photo";
+      img.loading = "lazy";
+      img.onclick = () => typeof openMedia === "function" && openMedia(data.mediaUrl, img.alt, el);
+      el.appendChild(img);
+    } else if (data.kind === "video" || (data.fileType || "").startsWith("video/")) {
+      const video = document.createElement("video");
+      video.className = "media";
+      video.src = data.mediaUrl;
+      video.controls = true;
+      video.playsInline = true;
+      el.appendChild(video);
+    } else if (data.kind === "audio" || (data.fileType || "").startsWith("audio/")) {
+      el.classList.add("audio");
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.src = data.mediaUrl;
+      el.appendChild(audio);
+    } else {
+      const card = document.createElement("div");
+      card.className = "filecard";
+      card.innerHTML = `<div class="fileico">📄</div><div style="min-width:0"><div class="filename">${data.fileName || "File"}</div><div class="filesize">Tap to open</div></div>`;
+      card.onclick = () => window.open(data.mediaUrl, "_blank", "noopener,noreferrer");
+      el.appendChild(card);
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const tm = document.createElement("span");
+    tm.textContent = new Date(stamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    meta.appendChild(tm);
+    if (direction === "sent") {
+      const ticks = document.createElement("span");
+      ticks.className = "ticks read";
+      ticks.textContent = "✓✓";
+      meta.appendChild(ticks);
+    }
+    el.appendChild(meta);
+
+    const box = document.getElementById("messages");
+    if (box) {
+      if (typeof ensureDayDivider === "function") ensureDayDivider(stamp);
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+    if (typeof wireMessageActions === "function") wireMessageActions(el);
+  }
+
+  // Firestore (+ Cloudinary अगर फाइल हो) में मैसेज सेव करें
+  async function sendToFirestore(text, file, kind) {
     if (!myUid || !targetUid || !chatId) return;
-    if (!text) return;
 
     try {
-      // पहले से ही ID बना लो ताकि onSnapshot उसे दोबारा न बनाए!
       const newMsgRef = doc(collection(db, "chats", chatId, "messages"));
       renderedIds.add(newMsgRef.id);
+
+      let mediaUrl = "";
+      let fileName = "";
+      let fileType = "";
+      let finalKind = kind || "text";
+
+      if (file) {
+        if (typeof toast === "function") toast("Uploading...");
+        fileName = file.name || `file_${Date.now()}`;
+        fileType = file.type || "application/octet-stream";
+        if (fileType.startsWith("video/")) finalKind = "video";
+        else if (fileType.startsWith("audio/")) finalKind = "audio";
+        else if (fileType.startsWith("image/") && kind === "image") finalKind = "image";
+        else finalKind = "file";
+
+        mediaUrl = await uploadToCloudinary(file);
+        if (typeof toast === "function") toast("Sent!");
+      }
 
       await setDoc(newMsgRef, {
         senderId: myUid,
         receiverId: targetUid,
-        text: String(text),
-        kind: kind || "text",
+        text: file ? "" : String(text || ""),
+        kind: finalKind,
+        mediaUrl,
+        fileName,
+        fileType,
         createdAt: serverTimestamp(),
         timestamp: new Date().toISOString()
       });
 
-      // असली फ़ोटो URL निकालें
       const headerImg = document.querySelector("#contactAvatar img");
       const realTargetPhoto = (headerImg && !headerImg.src.startsWith("blob:") ? headerImg.src : "") || targetPhoto || "";
 
       await setDoc(doc(db, "chats", chatId), {
         users: [myUid, targetUid],
-        lastMessage: formatPreview(text, kind),
+        lastMessage: formatPreview(text, finalKind, fileName),
         lastSenderId: myUid,
         updatedAt: serverTimestamp(),
         participants: {
@@ -1652,12 +1783,12 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         }
       }, { merge: true });
     } catch (err) {
-      console.error("[RedChilli Chat] Send error:", err);
+      console.error("[RedChilli Chat] Send/Upload error:", err);
+      if (typeof toast === "function") toast("Send failed: " + (err.message || "error"));
     }
   }
 
-
-  // पुराने addMessage को हुक करें ताकि भेजा गया मैसेज तुरंत Firestore में जाए
+  // पुराने addMessage को हुक करें
   if (typeof window.addMessage === "function") {
     const prevAddMessage = window.addMessage;
     window.addMessage = function (text = "", file = null, kind = "text", opts = {}) {
@@ -1665,12 +1796,11 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       if (
         (!opts || !opts.noSave) &&
         (!opts || opts.direction !== "received") &&
-        !file &&
-        text &&
+        (text || file) &&
         myUid &&
         targetUid
       ) {
-        sendToFirestore(text, kind);
+        sendToFirestore(text, file, kind);
       }
       return el;
     };
@@ -1694,7 +1824,10 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
         const d = change.doc.data() || {};
         const direction = d.senderId === myUid ? "sent" : "received";
-        if (typeof window.addMessage === "function") {
+
+        if (d.mediaUrl) {
+          renderRemoteMedia(d, direction);
+        } else if (typeof window.addMessage === "function") {
           window.addMessage(d.text || "", null, d.kind || "text", {
             timestamp: d.timestamp || new Date().toISOString(),
             direction,
@@ -1708,7 +1841,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     });
   });
 </script>
-
 
 </body>
 </html>
