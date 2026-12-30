@@ -6661,11 +6661,23 @@ New likes profile strength auto fetch
     }
   }
 
-  function getCardsPool() {
-    const base = Array.isArray(profiles) ? profiles.filter(p => p.id !== "my-profile") : [];
+    function getCardsPool() {
+    const fbList = Array.isArray(window.rcFirebaseProfiles) ? window.rcFirebaseProfiles : [];
+    const demoList = Array.isArray(profiles) ? profiles : [];
     const me = buildUserProfile();
-    return [me, ...base];
+
+    const combined = [...fbList, ...demoList].filter(p => p && p.id !== "my-profile");
+    const uniqueMap = new Map();
+    combined.forEach(p => {
+      const key = getUid(p);
+      if (key && !uniqueMap.has(key)) {
+        uniqueMap.set(key, p);
+      }
+    });
+
+    return [me, ...Array.from(uniqueMap.values())];
   }
+
 
   function syncStateLists() {
     const me = buildUserProfile();
@@ -6766,29 +6778,48 @@ New likes profile strength auto fetch
       };
     });
 
-    root.querySelectorAll("[data-like]").forEach(btn => {
+        root.querySelectorAll("[data-like]").forEach(btn => {
       btn.onclick = () => {
         const pool = getCardsPool();
         const card = btn.closest(".person");
         const uid = card?.dataset.profileId || "";
-        const likeName = String(btn.dataset.like || "").trim().toLowerCase();
-        const me = pool[0]; // hamesha my-profile
+        const likeName = String(btn.dataset.like || "").trim();
+        const likeNameLower = likeName.toLowerCase();
+        const me = pool[0];
 
         let person =
-          pool.find(p => getUid(p) === uid) ||
-          pool.find(p => String(p.name || "").trim().toLowerCase() === likeName);
+          (uid ? pool.find(p => getUid(p) === uid) : null) ||
+          (likeNameLower ? pool.find(p => String(p.name || "").trim().toLowerCase() === likeNameLower) : null);
 
-        // Agar card par user ka apna naam ya "my-profile" hai toh fresh `me` lo
-        if (uid === "my-profile" || (me && likeName === String(me.name || "").trim().toLowerCase())) {
+        if (uid === "my-profile" || (me && likeNameLower && likeNameLower === String(me.name || "").trim().toLowerCase())) {
           person = me;
         }
 
+        // अगर किसी भी वजह से pool में न मिले (जैसे नाम अधूरा हो या Member लिखा हो), तब भी कार्ड से डेटा उठाकर लाइक करो
+        if (!person && card) {
+          const heading = (card.querySelector(".person-body strong")?.textContent || card.querySelector(".person-name")?.textContent || likeName || "Member").trim();
+          const parts = heading.split(",");
+          const fallbackName = (parts[0] || likeName || "Member").trim();
+          const fallbackAge = Number((parts[1] || "").replace(/\D/g, "")) || 25;
+          person = {
+            id: uid || fallbackName.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now(),
+            name: fallbackName,
+            age: fallbackAge,
+            bio: (card.querySelector(".person-body p")?.textContent || "Good conversations & new vibes").trim(),
+            photo: "",
+            verified: Boolean(card.querySelector(".verified"))
+          };
+        }
+
         if (person) {
-  handleLikeProfile(person);
-  if (typeof window.rcSendLike === "function") window.rcSendLike(person);
+          handleLikeProfile(person);
+          if (typeof window.rcSendLike === "function") window.rcSendLike(person);
         }
       };
     });
+
+
+
 
     root.querySelectorAll("[data-message]").forEach(btn => {
       btn.onclick = () => {
