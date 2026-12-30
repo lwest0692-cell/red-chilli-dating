@@ -651,26 +651,27 @@ body[data-rc-vip-theme="on"] .toggle-switch input:checked + .toggle-slider::befo
       return "";
     };
 
-    const detailsMap = {
-      "Relationship goal": userData.intent || userData.goal || getDetail(["Relationship goal"]),
-      "Pronouns": userData.pronouns || getDetail(["Pronouns"]),
-      "City": userData.city || getDetail(["City"]),
-      "Gender": userData.gender || getDetail(["Gender"]),
-      "Interest": Array.isArray(userData.tags) && userData.tags.length ? userData.tags.join(", ") : (userData.interests || getDetail(["Interests", "Interest"])),
-      "Looking For": userData.lookingFor || getDetail(["Looking for", "Looking For"]),
-      "Open to": userData.openTo || getDetail(["Open to...", "Open to"]),
-      "Add Language": userData.languages || getDetail(["Add languages", "Add Language", "Languages"]),
-      "Zodiac": userData.zodiac || getDetail(["Zodiac"]),
-      "Education": userData.education || getDetail(["Education"]),
-      "Family plans": userData.familyPlans || getDetail(["Family Plans", "Family plans"]),
-      "Communication Style": userData.communicationStyle || getDetail(["Communication Style"]),
-      "Love Style": userData.loveStyle || getDetail(["Love Style"]),
-      "Pets": userData.pets || getDetail(["Pets"]),
-      "Drinking": userData.drinking || getDetail(["Drinking"]),
-      "Smoking": userData.smoking || getDetail(["Smoking"]),
-      "Workout": userData.workout || getDetail(["Workout"]),
-      "Social media": userData.socialMedia || getDetail(["Social Media", "Social media", "Social"])
+        const detailsMap = {
+      "Relationship goal": userData.intent || userData.goal || getDetail(["Relationship goal", "intent", "goal"]),
+      "Pronouns": userData.pronouns || getDetail(["Pronouns", "pronouns"]),
+      "City": userData.city || getDetail(["City", "city"]),
+      "Gender": userData.gender || getDetail(["Gender", "gender"]),
+      "Interest": Array.isArray(userData.tags) && userData.tags.length ? userData.tags.join(", ") : (userData.interests || getDetail(["Interests", "Interest", "interests"])),
+      "Looking For": userData.lookingFor || getDetail(["lookingFor", "Looking for", "Looking For"]),
+      "Open to": userData.openTo || getDetail(["openTo", "Open to...", "Open to"]),
+      "Add Language": userData.languages || getDetail(["languages", "Add languages", "Add Language", "Languages"]),
+      "Zodiac": userData.zodiac || getDetail(["zodiac", "Zodiac"]),
+      "Education": userData.education || getDetail(["education", "Education"]),
+      "Family plans": userData.familyPlans || getDetail(["familyPlans", "Family Plans", "Family plans"]),
+      "Communication Style": userData.communicationStyle || getDetail(["communicationStyle", "Communication Style"]),
+      "Love Style": userData.loveStyle || getDetail(["loveStyle", "Love Style"]),
+      "Pets": userData.pets || getDetail(["pets", "Pets"]),
+      "Drinking": userData.drinking || getDetail(["drinking", "Drinking"]),
+      "Smoking": userData.smoking || getDetail(["smoking", "Smoking"]),
+      "Workout": userData.workout || getDetail(["workout", "Workout"]),
+      "Social media": userData.socialMedia || getDetail(["socialMedia", "Social Media", "Social media", "Social"])
     };
+
 
     document.querySelectorAll(".detail-row").forEach((row) => {
       const labelEl = row.querySelector(".detail-label");

@@ -87,6 +87,7 @@
 
   function getSavedPlan() {
   const raw = String(
+    window.currentUserProfile?.plan ||
     window.profileSchema?.plan ||
     document.body.getAttribute("data-rc-plan") ||
     "Free"
@@ -1628,6 +1629,8 @@ function autoFetchProfileData() {
   profileSchema.name = val("profileName") || profileSchema.name || "Chilli";
   profileSchema.age = Number(val("profileAge")) || profileSchema.age || 25;
   profileSchema.gender = val("profileGender");
+    profileSchema.pronouns = val("profilePronouns");
+
   profileSchema.city = fetchedCity || profileSchema.city || "";
   profileSchema.intent = val("profileIntent");
   profileSchema.bio = val("profileBio");
