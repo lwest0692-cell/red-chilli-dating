@@ -6350,75 +6350,9 @@ New likes profile strength auto fetch
     };
   }
 
-  if (typeof renderDiscover === "function" || document.getElementById("discoverCard")) {
-    renderDiscover = function () {
-      const cardEl = document.getElementById("discoverCard");
-      const list = getSortedDatingProfiles();
-      if (!cardEl || !list.length) return;
+ 
 
-      const idx = ((Number(currentIndex) || 0) % list.length + list.length) % list.length;
-      const p = list[idx];
-      const hasPhoto = Boolean(p.photo);
-      const artStyle = hasPhoto
-        ? `background:url('${escCalling(p.photo)}') center/cover no-repeat;`
-        : `background:${escCalling(p.color || "#f3f4f6")};`;
-      const badgeHtml = typeof getPlanBadgeHtml === "function" ? getPlanBadgeHtml(p) : "";
 
-      const metaParts = [
-        p.city ? `📍 ${escCalling(p.city)}` : "",
-        p.gender ? escCalling(p.gender) : "",
-        p.tags?.[0] ? `${escCalling(p.tags[0])} lover` : ""
-      ].filter(Boolean);
-
-      const goalLine = p.relationshipGoal
-        ? `<div class="rc-discover-goal" style="font-size:12px;font-weight:700;color:#b91c1c;margin:4px 0;">💘 ${escCalling(p.relationshipGoal)}</div>`
-        : "";
-
-      cardEl.innerHTML = `
-        <div class="hero-art ${hasPhoto ? "has-photo" : ""}" style="position:relative;${artStyle}">
-          ${hasPhoto ? "" : '<div class="silhouette"></div>'}
-        </div>
-        <div class="hero-bio rc-discover-white-details" style="background:#ffffff;color:#111827;padding:14px 16px;text-align:left;">
-          <div class="rc-discover-header" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-            <h2 style="margin:0;font-size:20px;font-weight:800;color:#111827;line-height:1.2;">
-              ${escCalling(p.name)}${p.age ? `, ${escCalling(p.age)}` : ""}
-            </h2>
-            ${p.verified ? '<span class="verified" style="position:static;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;">✓</span>' : ""}
-            ${badgeHtml}
-          </div>
-          ${metaParts.length ? `<p class="rc-discover-meta" style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#4b5563;">${metaParts.join(" · ")}</p>` : ""}
-          ${goalLine}
-          <p class="rc-discover-bio-text" style="margin:6px 0 10px 0;font-size:13px;color:#374151;line-height:1.45;">${escCalling(p.bio || "")}</p>
-          <div class="tags" style="margin-bottom:12px;">
-            ${(p.tags || []).map((t) => `<span class="tag">${escCalling(t)}</span>`).join("")}
-          </div>
-        </div>
-        <div class="swipe-actions">
-          <button class="pass" id="passCurrent" aria-label="Pass">×</button>
-          <button class="star" id="superCurrent" aria-label="Super like">★</button>
-          <button class="like" id="likeCurrent" aria-label="Like">♥</button>
-        </div>
-      `;
-
-      document.getElementById("passCurrent").onclick = () => {
-        currentIndex = (idx + 1) % list.length;
-        renderDiscover();
-        toast("Next profile (demo)");
-      };
-      document.getElementById("likeCurrent").onclick = () => {
-        currentIndex = (idx + 1) % list.length;
-        renderDiscover();
-        toast(`You liked ${p.name} (demo) ❤️`);
-      };
-      document.getElementById("superCurrent").onclick = () => {
-        if (typeof spendCoins === "function" && spendCoins(25, "Super Like")) {
-          currentIndex = (idx + 1) % list.length;
-          renderDiscover();
-          toast(`Super Like sent to ${p.name} (demo)`);
-        }
-      };
-    };
-  }
 
   function bindCallingSyncListeners() {
     const syncDatingAndAutoFetch = () => {
@@ -6849,7 +6783,10 @@ New likes profile strength auto fetch
           person = me;
         }
 
-        if (person) handleLikeProfile(person);
+        if (person) {
+  handleLikeProfile(person);
+  if (typeof window.rcSendLike === "function") window.rcSendLike(person);
+        }
       };
     });
 
@@ -6935,6 +6872,7 @@ New likes profile strength auto fetch
       const freshList = getCardsPool();
       const picked = freshList[currentIndex % freshList.length];
       handleLikeProfile(picked);
+    if (typeof window.rcSendLike === "function") window.rcSendLike(picked);
       currentIndex++;
       window.renderDiscover();
     };
@@ -6944,6 +6882,7 @@ New likes profile strength auto fetch
       const picked = freshList[currentIndex % freshList.length];
       if (typeof spendCoins === "function" && spendCoins(25, "Super Like")) {
         handleLikeProfile(picked);
+     if (typeof window.rcSendLike === "function") window.rcSendLike(picked);
         currentIndex++;
         window.renderDiscover();
         if (typeof toast === "function") toast(`Super Like sent to ${picked.name} ⭐`);

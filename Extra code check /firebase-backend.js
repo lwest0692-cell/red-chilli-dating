@@ -695,3 +695,134 @@ window.addEventListener("beforeunload", () => {
 window.addEventListener("pagehide", () => {
   if (auth.currentUser) setUserOnlineStatus(false);
 });
+
+
+
+// =========================================================
+// 7. REAL FIREBASE LIKES & MATCHES SYNC
+// =========================================================
+
+// [A] किसी यूज़र को Like करने का असली फ़ंक्शन
+window.rcSendLike = async function (targetUser) {
+  const user = auth.currentUser;
+  if (!user || !targetUser || !targetUser.id) return;
+
+  const myUid = user.uid;
+  const targetUid = String(targetUser.id).trim();
+  if (myUid === targetUid) return; // खुद को लाइक नहीं कर सकते
+
+  try {
+    // 1. Firestore के 'likes' कलेक्शन में अपना लाइक सेव करें
+    const likeId = `${myUid}_${targetUid}`;
+    await setDoc(doc(db, "likes", likeId), {
+      fromUid: myUid,
+      toUid: targetUid,
+      fromName: window.currentUserProfile?.name || user.displayName || "Member",
+      fromPhoto: window.currentUserProfile?.photoURL || user.photoURL || "",
+      createdAt: serverTimestamp()
+    }, { merge: true });
+
+    // 2. चेक करें कि क्या सामने वाले (targetUid) ने भी पहले से हमें Like किया हुआ है?
+    const reverseLikeId = `${targetUid}_${myUid}`;
+    const reverseSnap = await getDoc(doc(db, "likes", reverseLikeId));
+
+    if (reverseSnap.exists()) {
+      // 🎉 दोनों ने एक-दूसरे को लाइक किया -> असली MATCH बन गया!
+      const matchId = [myUid, targetUid].sort().join("_");
+      await setDoc(doc(db, "matches", matchId), {
+        users: [myUid, targetUid],
+        createdAt: serverTimestamp(),
+        lastMessage: "",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      if (typeof window.toast === "function") {
+        window.toast(`🎉 It's a Match with ${targetUser.name || "them"}!`);
+      }
+      console.log("[RedChilli] REAL MATCH created:", matchId);
+    } else {
+      if (typeof window.toast === "function") {
+        window.toast(`❤️ Liked ${targetUser.name || "profile"}!`);
+      }
+    }
+  } catch (err) {
+    console.error("[RedChilli] Error sending like:", err);
+  }
+};
+
+// [B] रियल-टाइम में अपने असली Likes और Matches लोड करें
+let unsubMyLikes = null;
+let unsubMyMatches = null;
+
+function listenToMyLikesAndMatches(myUid) {
+  if (!myUid) return;
+
+  if (unsubMyLikes) unsubMyLikes();
+  if (unsubMyMatches) unsubMyMatches();
+
+  // 1. जिन्होंने मुझे Like किया है (toUid === myUid)
+  unsubMyLikes = onSnapshot(collection(db, "likes"), (snap) => {
+    const incomingLikes = [];
+    const allProfiles = Array.isArray(window.rcFirebaseProfiles) ? window.rcFirebaseProfiles : [];
+
+    snap.forEach((docSnap) => {
+      const d = docSnap.data() || {};
+      if (d.toUid === myUid) {
+        const foundProfile = allProfiles.find((p) => p.id === d.fromUid);
+        if (foundProfile) {
+          incomingLikes.push(foundProfile);
+        } else {
+          incomingLikes.push({
+            id: d.fromUid,
+            name: d.fromName || "Member",
+            photo: d.fromPhoto || "",
+            age: "",
+            city: "",
+            bio: "Liked your profile",
+            tags: []
+          });
+        }
+      }
+    });
+
+    window.likes = incomingLikes;
+    try { localStorage.setItem("rc_final_likes_v1", JSON.stringify(incomingLikes)); } catch (_) {}
+
+    // डैशबोर्ड पर Likes का नंबर अपडेट करें
+    document.querySelectorAll("#likeStat, .like-count").forEach((el) => {
+      el.textContent = incomingLikes.length;
+    });
+    if (typeof window.renderDashboard === "function") window.renderDashboard();
+  });
+
+  // 2. मेरे असली Matches (users array में मेरा uid हो)
+  unsubMyMatches = onSnapshot(collection(db, "matches"), (snap) => {
+    const myMatches = [];
+    const allProfiles = Array.isArray(window.rcFirebaseProfiles) ? window.rcFirebaseProfiles : [];
+
+    snap.forEach((docSnap) => {
+      const d = docSnap.data() || {};
+      if (Array.isArray(d.users) && d.users.includes(myUid)) {
+        const otherUid = d.users.find((u) => u !== myUid);
+        const foundProfile = allProfiles.find((p) => p.id === otherUid);
+        if (foundProfile) myMatches.push(foundProfile);
+      }
+    });
+
+    window.matches = myMatches;
+    try { localStorage.setItem("rc_final_matches_v1", JSON.stringify(myMatches)); } catch (_) {}
+
+    // डैशबोर्ड पर Matches का नंबर अपडेट करें
+    document.querySelectorAll("#matchStat, .match-count").forEach((el) => {
+      el.textContent = myMatches.length;
+    });
+    if (typeof window.renderDashboard === "function") window.renderDashboard();
+  });
+}
+
+// लॉग इन होते ही Likes & Matches सुनना शुरू करें
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    setTimeout(() => listenToMyLikesAndMatches(user.uid), 1000);
+  }
+});
