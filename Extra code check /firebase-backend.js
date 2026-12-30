@@ -442,6 +442,10 @@ async function loadUserProfile(user) {
       }
 
       updateProfileStrengthUI(data);
+       if (typeof window.calculateAndRenderProfileStrength === "function") {
+        window.calculateAndRenderProfileStrength(data);
+      }
+     
             if (data.profileCompleted) {
         const pModal = document.getElementById("profilePromptModal");
         if (pModal) {
@@ -538,8 +542,13 @@ async function saveUserProfile(e, isAutoSync = false) {
       window.updateHeaderProfilePhoto(finalMainPhoto);
     }
     updateProfileStrengthUI(window.currentUserProfile);
+       if (typeof window.calculateAndRenderProfileStrength === "function") {
+      window.calculateAndRenderProfileStrength(window.currentUserProfile);
+    }
+ 
 
-    if (!isAutoSync) {
+
+ if (!isAutoSync) {
       if (typeof window.toast === "function") window.toast("✅ Profile & all 6 photos saved!");
       else alert("✅ Your complete profile and all 6 photos have been saved!");
     }

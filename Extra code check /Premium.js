@@ -5280,41 +5280,66 @@ New likes profile strength auto fetch
     return readLocalArray(STORAGE_KEYS.matches, []);
   }
 
-  // 1. 26 बॉक्सेस की सटीक गिनती और प्रतिशत कैलकुलेशन
-  window.calculateAndRenderProfileStrength = function () {
+  // 1. 26 बॉक्सेस की सटीक गिनती और प्रतिशत कैलकुलेशन (Cloud + Form दोनों से)
+  window.calculateAndRenderProfileStrength = function (cloudProfile) {
+    // अगर बाहर से क्लाउड डेटा पास हो तो वो लो, वरना window/local से उठाओ
+    const p = cloudProfile || window.currentUserProfile || window.myProfile || {};
     let filledCount = 0;
 
+    // मददगार फ़ंक्शन: पहले इनपुट देखेगा, खाली हो तो क्लाउड डेटा (p) देखेगा
+    const getVal = (id, ...keys) => {
+      const elVal = document.getElementById(id)?.value?.trim();
+      if (elVal) return elVal;
+      for (const k of keys) {
+        if (p[k] !== undefined && p[k] !== null && String(p[k]).trim() !== "") {
+          return String(p[k]).trim();
+        }
+      }
+      return "";
+    };
+
     const inputChecks = [
-      () => { const v = document.getElementById("profileName")?.value?.trim(); return v && v !== "Chilli"; },
-      () => Boolean(document.getElementById("profileEmail")?.value?.trim()),
-      () => Number(document.getElementById("profileAge")?.value || 0) >= 18,
-      () => { const v = document.getElementById("profilePronouns")?.value; return v && v !== "Prefer not to say"; },
-      () => Boolean(document.getElementById("profileIntent")?.value?.trim()),
-      () => Boolean(document.getElementById("profileCity")?.value?.trim()),
-      () => Boolean(document.getElementById("profileBio")?.value?.trim()),
-      () => Boolean(document.getElementById("profileInterests")?.value?.trim()),
-      () => { const v = document.getElementById("profileGender")?.value; return v && v !== "" && v !== "Choose gender"; },
-      () => Boolean(document.getElementById("profilePhone")?.value?.trim())
+      () => { const v = getVal("profileName", "name", "displayName"); return v && v !== "Chilli" && v !== "Member"; },
+      () => Boolean(getVal("profileEmail", "email")),
+      () => Number(getVal("profileAge", "age") || 0) >= 18,
+      () => { const v = getVal("profilePronouns", "pronouns"); return v && v !== "Prefer not to say"; },
+      () => Boolean(getVal("profileIntent", "intent", "relationshipGoal")),
+      () => Boolean(getVal("profileCity", "city", "location")),
+      () => Boolean(getVal("profileBio", "bio", "about")),
+      () => {
+        const v = getVal("profileInterests", "interests");
+        return Boolean(v) || (Array.isArray(p.interests) && p.interests.length > 0);
+      },
+      () => { const v = getVal("profileGender", "gender"); return v && v !== "" && v !== "Choose gender"; },
+      () => Boolean(getVal("profilePhone", "phone", "mobile"))
     ];
     inputChecks.forEach(fn => { if (fn()) filledCount++; });
 
+    // फ़ोटो गिनती: HTML slot या क्लाउड photos array दोनों से
+    const cloudPhotos = Array.isArray(p.photos) ? p.photos.filter(Boolean) : (p.photoURL ? [p.photoURL] : []);
+    let domPhotos = 0;
     for (let i = 1; i <= 6; i++) {
-      if (document.querySelector(`#photoSlot${i} img`)) {
-        filledCount++;
-      }
+      if (document.querySelector(`#photoSlot${i} img`)) domPhotos++;
     }
+    filledCount += Math.max(domPhotos, Math.min(cloudPhotos.length, 6));
 
+    // डिटेल्स गिनती: profileSelections या क्लाउड details दोनों से
     const detailKeys = [
       "Looking for", "Open to...", "Add languages", "Zodiac", "Education",
       "Family Plans", "Communication Style", "Love Style", "Pets", "Workout"
     ];
-    if (typeof profileSelections !== "undefined") {
-      detailKeys.forEach(key => {
-        if (Array.isArray(profileSelections[key]) && profileSelections[key].length > 0) {
-          filledCount++;
-        }
-      });
-    }
+    const selObj = (typeof profileSelections !== "undefined" && profileSelections) ? profileSelections : {};
+    const cloudDetails = p.details || p.selections || p;
+
+    detailKeys.forEach(key => {
+      const fromDom = Array.isArray(selObj[key]) && selObj[key].length > 0;
+      const fromCloud =
+        (Array.isArray(cloudDetails[key]) && cloudDetails[key].length > 0) ||
+        (typeof cloudDetails[key] === "string" && cloudDetails[key].trim() !== "");
+      if (fromDom || fromCloud) {
+        filledCount++;
+      }
+    });
 
     filledCount = Math.min(filledCount, TOTAL_BOXES);
     const percentage = Math.round((filledCount / TOTAL_BOXES) * 100);
@@ -5338,6 +5363,7 @@ New likes profile strength auto fetch
       }
     }
   };
+
 
   // New likes बॉक्स (अगर पेज में कोई कंटेनर मौजूद हो) को भी सिंक करना
   function renderNewLikesBox(finalLikes) {
