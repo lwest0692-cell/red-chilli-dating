@@ -774,6 +774,25 @@ const publicPages = {
             <p>Response Time: Within 24–48 business hours.</p>
             <p>Support Hours: Monday to Friday, 10:00 AM – 7:00 PM IST.</p>
         `
+    },
+    
+        Refund: {
+        title: "Refund Policy",
+        content: `
+            <h2>1. Digital Goods (No Refund Policy)</h2>
+            <p>All purchases made on RED CHILLI (operated by <strong>Pradip Gupta</strong>), including Coin Packs, Gold Membership, and VIP Membership, are digital goods and services delivered instantly to your account. Therefore, <strong>all sales are final and non-refundable</strong> once credited.</p>
+
+            <h2>2. Failed or Duplicate Transactions</h2>
+            <p>If money is deducted from your bank account/UPI/card due to a technical error and coins or membership are not credited, or if you were charged twice for the same order:</p>
+            <p>• Failed transactions are usually auto-reversed by your bank within <strong>5–7 business days</strong>.</p>
+            <p>• If not reversed, please email us with your <strong>Transaction ID</strong>, <strong>Registered Email</strong>, and <strong>Payment Screenshot</strong>. After verification, any eligible refund will be processed to your original payment method within <strong>5–7 business days</strong>.</p>
+
+            <h2>3. Subscription Cancellation</h2>
+            <p>You may choose not to renew your membership at any time. Cancelling stops future charges, but does not refund the amount already paid for the current billing cycle.</p>
+
+            <h2>4. Contact for Billing Support</h2>
+            <p>For any payment or refund queries, please email us at <a href="mailto:toonnova.official@gmail.com" style="color:#e11d48; font-weight:bold;">toonnova.official@gmail.com</a>.</p>
+        `
     }
 };
 
