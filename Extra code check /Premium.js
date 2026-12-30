@@ -6708,7 +6708,10 @@ New likes profile strength auto fetch
     saveJson(STORAGE_KEYS.profile, freshMe);
 
     const target = getUid(person) === "my-profile" ? { ...freshMe } : { ...person };
-    syncStateLists();
+      if (!Array.isArray(window.likes)) {
+      window.likes = loadJson(STORAGE_KEYS.likes, []);
+    }
+
 
     const uid = getUid(target);
     const existingIdx = window.likes.findIndex(item => getUid(item) === uid);
@@ -6921,15 +6924,24 @@ New likes profile strength auto fetch
     };
   };
 
-  window.renderConnections = function () {
-    syncStateLists();
+    window.renderConnections = function () {
     const mg = document.getElementById("matchesGrid");
     const lg = document.getElementById("likesGrid");
     const countEl = document.getElementById("matchCount");
 
+    const curMatches = Array.isArray(window.matches) && window.matches.length
+      ? window.matches
+      : loadJson(STORAGE_KEYS.matches, []);
+    const curLikes = Array.isArray(window.likes) && window.likes.length
+      ? window.likes
+      : loadJson(STORAGE_KEYS.likes, []);
+
+    window.matches = curMatches;
+    window.likes = curLikes;
+
     if (mg) {
-      mg.innerHTML = window.matches.length
-        ? window.matches.map(p => {
+      mg.innerHTML = curMatches.length
+        ? curMatches.map(p => {
             const uid = getUid(p);
             const html = typeof personCard === "function" ? personCard(p, "match") : "";
             return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="match"`);
@@ -6938,8 +6950,8 @@ New likes profile strength auto fetch
     }
 
     if (lg) {
-      lg.innerHTML = window.likes.length
-        ? window.likes.map(p => {
+      lg.innerHTML = curLikes.length
+        ? curLikes.map(p => {
             const uid = getUid(p);
             const html = typeof personCard === "function" ? personCard(p, "like") : "";
             return html.replace('class="person"', `class="person" data-profile-id="${uid}" data-card-kind="like"`);
@@ -6949,8 +6961,10 @@ New likes profile strength auto fetch
 
     if (mg) window.bindCards(mg);
     if (lg) window.bindCards(lg);
-    if (countEl) countEl.textContent = `${window.matches.length} demo matches · ${window.likes.length} likes`;
+    if (countEl) countEl.textContent = `${curMatches.length} demo matches · ${curLikes.length} likes`;
   };
+
+
 
   function bootAll() {
     const me = buildUserProfile();
