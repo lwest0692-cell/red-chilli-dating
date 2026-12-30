@@ -1574,6 +1574,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     projectId: "redchilli-online-dating"
   };
 
+  // ✅ Cloudinary Settings (Free Plan)
   const CLOUDINARY_CLOUD_NAME = "deeysqlz";
   const CLOUDINARY_UPLOAD_PRESET = "Euk5uuf1";
 
@@ -1589,6 +1590,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   const urlStatus = (params.get("status") || "offline").toLowerCase();
   const subEl = document.getElementById("contactSub");
 
+  // ✅ 1) Online/Offline लाइव स्टेटस (पक्का लॉक)
   function setStatus(isOnline) {
     if (!subEl) return;
     subEl.textContent = isOnline ? "● Online" : "○ Offline";
@@ -1606,44 +1608,36 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     });
   }
 
-  // ✅ 1) Cloudinary पक्का अपलोड (PDF के लिए raw + Auto Retry + साइज लिमिट चेक)
-  async function uploadToCloudinary(file, attempt = 1) {
+  // ✅ 2) Cloudinary पक्का अपलोड (/auto/upload — PDF, Photo, Video, Audio सब के लिए)
+  async function uploadToCloudinary(file) {
     const fileType = file.type || "";
     const fileName = (file.name || "").toLowerCase();
-    const isPdfOrDoc = fileType === "application/pdf" || fileName.endsWith(".pdf") || (!fileType.startsWith("image/") && !fileType.startsWith("video/") && !fileType.startsWith("audio/"));
+    const isPdfOrDoc =
+      fileType === "application/pdf" ||
+      fileName.endsWith(".pdf") ||
+      (!fileType.startsWith("image/") && !fileType.startsWith("video/") && !fileType.startsWith("audio/"));
 
-    // Free Plan Safe Limits चेक करें
+    // Free Plan Safe Limits चेक
     const maxMB = fileType.startsWith("video/") ? 95 : (isPdfOrDoc ? 10 : 20);
     if (file.size > maxMB * 1024 * 1024) {
       throw new Error(`File too large! Max allowed: ${maxMB} MB`);
     }
 
-    const resourceType = isPdfOrDoc ? "raw" : (fileType.startsWith("video/") || fileType.startsWith("audio/") ? "video" : "image");
-    const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
-
+    const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
     const formData = new FormData();
     formData.append("file", file);
     formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
-    try {
-      const res = await fetch(url, { method: "POST", body: formData });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData?.error?.message || "Upload failed");
-      }
-      const data = await res.json();
-      return data.secure_url;
-    } catch (err) {
-      if (attempt < 2) {
-        // मोबाइल नेटवर्क ड्रॉप होने पर 1 बार ऑटो-रिट्राई करें
-        await new Promise((r) => setTimeout(r, 1200));
-        return uploadToCloudinary(file, attempt + 1);
-      }
-      throw new Error(err.message === "Failed to fetch" ? "Network error, please try again" : err.message);
+    const res = await fetch(url, { method: "POST", body: formData });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `Upload failed (${res.status})`);
     }
+    return data.secure_url;
   }
 
-  // ✅ 2) असली WhatsApp जैसा Preview Box (Send से पहले फाइल यहाँ दिखेगी)
+  // ✅ 3) असली WhatsApp जैसा Preview Box (Composer के ठीक ऊपर, बिना इनपुट बॉक्स दबाए)
   let pendingFile = null;
   let pendingKind = null;
   let previewBar = null;
@@ -1651,21 +1645,25 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   function ensurePreviewBar() {
     if (previewBar) return previewBar;
     const composer = document.querySelector(".composer") || document.getElementById("msgInput")?.parentElement;
-    if (!composer) return null;
+    if (!composer || !composer.parentElement) return null;
 
     previewBar = document.createElement("div");
     previewBar.id = "waPreviewBar";
-    previewBar.style.cssText = "display:none;align-items:center;gap:10px;padding:8px 12px;background:#f0f2f5;border-top:1px solid #d9dee2;position:relative;z-index:20;";
+    previewBar.style.cssText =
+      "display:none;width:100%;box-sizing:border-box;align-items:center;gap:10px;padding:8px 12px;background:#f0f2f5;border-top:1px solid #d9dee2;position:relative;z-index:20;";
     previewBar.innerHTML = `
-      <div id="waPrevThumb" style="width:48px;height:48px;border-radius:8px;overflow:hidden;background:#e1e7eb;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"></div>
+      <div id="waPrevThumb" style="width:46px;height:46px;border-radius:8px;overflow:hidden;background:#e1e7eb;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"></div>
       <div style="flex:1;min-width:0;">
         <div id="waPrevName" style="font-size:13px;font-weight:600;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-        <div id="waPrevSub" style="font-size:11px;color:#667781;">Ready to send • Tap Send button</div>
+        <div id="waPrevSub" style="font-size:11px;color:#667781;">Ready to send</div>
       </div>
-      <button id="waPrevSend" type="button" style="background:#00a884;color:#fff;border:none;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;">Send</button>
-      <button id="waPrevClose" type="button" style="background:#e9edef;color:#54656f;border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;">✕</button>
+      <button id="waPrevSend" type="button" style="background:#00a884;color:#fff;border:none;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;">Send</button>
+      <button id="waPrevClose" type="button" style="background:#e9edef;color:#54656f;border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
     `;
-    composer.parentElement.insertBefore(previewBar, composer);
+
+    // Composer के ठीक ऊपर अलग ब्लॉक में रखें ताकि Message बॉक्स कभी न दबे
+    const parent = composer.parentElement;
+    parent.insertBefore(previewBar, composer);
 
     document.getElementById("waPrevClose").onclick = clearPendingPreview;
     document.getElementById("waPrevSend").onclick = sendPendingMedia;
@@ -1723,7 +1721,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     await sendToFirestore(caption, fileToSend, kindToSend);
   }
 
-  // ✅ 3) LIVE Firebase 1-to-1 Chat + Media
+  // ✅ 4) LIVE Firebase 1-to-1 Chat + Media
   let myUid = null;
   let chatId = null;
   let unsubMessages = null;
@@ -1814,6 +1812,9 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
     try {
       const newMsgRef = doc(collection(db, "chats", chatId, "messages"));
+      // ✅ यही 1 लाइन डबल मैसेज रोकती है!
+      renderedIds.add(newMsgRef.id);
+
       let mediaUrl = "";
       let fileName = "";
       let fileType = "";
@@ -1846,6 +1847,11 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
       await setDoc(newMsgRef, payload);
 
+      // अगर मीडिया था (क्योंकि वह Preview Box से आया है और पहले स्क्रीन पर नहीं था), तो अब भेजने वाले की स्क्रीन पर भी 1 बार दिखा दें
+      if (file && mediaUrl) {
+        renderRemoteMedia(payload, "sent");
+      }
+
       const headerImg = document.querySelector("#contactAvatar img");
       const realTargetPhoto = (headerImg && !headerImg.src.startsWith("blob:") ? headerImg.src : "") || targetPhoto || "";
 
@@ -1873,7 +1879,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   }
 
   // पुराने addMessage को हुक करें:
-  // अगर फोटो/PDF/वीडियो है तो सीधे चैट में भेजने की बजाय पहले Preview Box दिखाएं!
   if (typeof window.addMessage === "function") {
     const prevAddMessage = window.addMessage;
     window.addMessage = function (text = "", file = null, kind = "text", opts = {}) {
