@@ -793,6 +793,8 @@ function listenToMyLikesAndMatches(myUid) {
       el.textContent = incomingLikes.length;
     });
     if (typeof window.renderDashboard === "function") window.renderDashboard();
+    
+    if (typeof window.renderConnections === "function") window.renderConnections();
   });
 
   // 2. मेरे असली Matches (users array में मेरा uid हो)
@@ -817,6 +819,8 @@ function listenToMyLikesAndMatches(myUid) {
       el.textContent = myMatches.length;
     });
     if (typeof window.renderDashboard === "function") window.renderDashboard();
+    
+    if (typeof window.renderConnections === "function") window.renderConnections();
   });
 }
 
