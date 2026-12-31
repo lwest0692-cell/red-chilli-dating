@@ -1608,8 +1608,8 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     });
   }
 
-  // ✅ 2) Cloudinary पक्का अपलोड (/auto/upload — PDF, Photo, Video, Audio सब के लिए)
-  async function uploadToCloudinary(file) {
+  // ✅ 2) Cloudinary पक्का अपलोड (/auto/upload + Auto-Retry)
+  async function uploadToCloudinary(file, attempt = 1) {
     const fileType = file.type || "";
     const fileName = (file.name || "").toLowerCase();
     const isPdfOrDoc =
@@ -1617,7 +1617,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       fileName.endsWith(".pdf") ||
       (!fileType.startsWith("image/") && !fileType.startsWith("video/") && !fileType.startsWith("audio/"));
 
-    // Free Plan Safe Limits चेक
     const maxMB = fileType.startsWith("video/") ? 95 : (isPdfOrDoc ? 10 : 20);
     if (file.size > maxMB * 1024 * 1024) {
       throw new Error(`File too large! Max allowed: ${maxMB} MB`);
@@ -1628,13 +1627,20 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     formData.append("file", file);
     formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
-    const res = await fetch(url, { method: "POST", body: formData });
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      throw new Error(data?.error?.message || `Upload failed (${res.status})`);
+    try {
+      const res = await fetch(url, { method: "POST", body: formData });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `Upload failed (${res.status})`);
+      }
+      return data.secure_url;
+    } catch (err) {
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1500));
+        return uploadToCloudinary(file, attempt + 1);
+      }
+      throw new Error(err.message === "Failed to fetch" ? "Network error, please try again" : err.message);
     }
-    return data.secure_url;
   }
 
   // ✅ 3) असली WhatsApp जैसा Preview Box (Composer के ठीक ऊपर, बिना इनपुट बॉक्स दबाए)
@@ -1661,7 +1667,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       <button id="waPrevClose" type="button" style="background:#e9edef;color:#54656f;border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
     `;
 
-    // Composer के ठीक ऊपर अलग ब्लॉक में रखें ताकि Message बॉक्स कभी न दबे
     const parent = composer.parentElement;
     parent.insertBefore(previewBar, composer);
 
@@ -1847,8 +1852,8 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
       await setDoc(newMsgRef, payload);
 
-      // अगर मीडिया था (क्योंकि वह Preview Box से आया है और पहले स्क्रीन पर नहीं था), तो अब भेजने वाले की स्क्रीन पर भी 1 बार दिखा दें
-      if (file && mediaUrl) {
+      // वॉइस नोट पहले ही स्क्रीन पर आ चुका है, इसलिए उसे दोबारा न दिखाएं
+      if (file && mediaUrl && finalKind !== "audio") {
         renderRemoteMedia(payload, "sent");
       }
 
