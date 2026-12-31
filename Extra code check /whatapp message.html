@@ -2410,6 +2410,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   let myUid = auth.currentUser ? auth.currentUser.uid : null;
   let chatId = myUid && targetUid ? [myUid, targetUid].sort().join("_") : null;
   let blockedByMe = false;
+  let blockedByTarget = false;
 
   function ensureIds() {
     if (!myUid && auth.currentUser) myUid = auth.currentUser.uid;
@@ -2421,9 +2422,8 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     return true;
   }
 
-  // Block banner + disable composer when user is blocked
-  function syncBlockComposerUI(isBlocked) {
-    blockedByMe = !!isBlocked;
+  // Block banner + disable composer for BOTH sides
+  function syncBlockComposerUI() {
     const composer = document.querySelector(".composer-area");
     let banner = document.getElementById("rcBlockedBanner");
 
@@ -2432,31 +2432,42 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       banner.id = "rcBlockedBanner";
       banner.style.cssText =
         "display:none;background:#fff3f3;color:#c62828;border-top:1px solid #f5c6c6;text-align:center;padding:12px 14px;font-size:13px;font-weight:600;flex-shrink:0;";
+      composer.parentNode.insertBefore(banner, composer);
+    }
+
+    const isLocked = blockedByMe || blockedByTarget;
+
+    if (composer) composer.style.display = isLocked ? "none" : "block";
+    if (!banner) return;
+
+    if (blockedByMe) {
+      banner.style.display = "block";
       banner.innerHTML =
         'You blocked this user. <button id="rcQuickUnblockBtn" type="button" style="margin-left:8px;border:0;background:#d93025;color:#fff;padding:5px 12px;border-radius:16px;font-size:12px;cursor:pointer;">Unblock</button>';
-      composer.parentNode.insertBefore(banner, composer);
-
       banner.querySelector("#rcQuickUnblockBtn").addEventListener("click", async () => {
         if (!ensureIds()) return;
         await setBlockState(false);
       });
+    } else if (blockedByTarget) {
+      banner.style.display = "block";
+      banner.innerHTML = "You cannot send messages to this user.";
+    } else {
+      banner.style.display = "none";
     }
-
-    if (banner) banner.style.display = blockedByMe ? "block" : "none";
-    if (composer) composer.style.display = blockedByMe ? "none" : "block";
   }
 
   async function setBlockState(next) {
     if (!ensureIds()) return;
+    blockedByMe = !!next;
     if (window.moreState) {
-      window.moreState.blocked = next;
+      window.moreState.blocked = blockedByMe;
       if (typeof window.saveMoreState === "function") window.saveMoreState();
       if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
     }
-    syncBlockComposerUI(next);
-    await saveChatPrefToFirebase({ blocked: next });
+    syncBlockComposerUI();
+    await saveChatPrefToFirebase({ blocked: blockedByMe });
 
-    if (next) {
+    if (blockedByMe) {
       await setDoc(doc(db, "users", myUid, "blocked", targetUid), {
         blockedUid: targetUid,
         name: targetName,
@@ -2466,7 +2477,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       await deleteDoc(doc(db, "users", myUid, "blocked", targetUid)).catch(() => {});
     }
     if (typeof window.toast === "function") {
-      window.toast(next ? "User blocked" : "User unblocked");
+      window.toast(blockedByMe ? "User blocked" : "User unblocked");
     }
   }
 
@@ -2524,25 +2535,33 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     shade.style.display = "flex";
   }
 
-  // Live sync Mute / Pin / Archive / Block from Firestore to UI
+  // Live sync BOTH sides: did I block them OR did they block me?
   onAuthStateChanged(auth, (user) => {
     if (!user) return;
     myUid = user.uid;
     if (!targetUid) return;
     chatId = [myUid, targetUid].sort().join("_");
 
+    // 1. My own chatSettings (Mute, Pin, Archive, Block)
     onSnapshot(doc(db, "users", myUid, "chatSettings", targetUid), (snap) => {
-      if (!snap.exists()) return;
-      const d = snap.data() || {};
+      const d = snap.exists() ? snap.data() || {} : {};
+      blockedByMe = !!d.blocked;
+
       if (window.moreState) {
         window.moreState.muted = !!d.muted;
         window.moreState.pinned = !!d.pinned;
         window.moreState.archived = !!d.archived;
-        window.moreState.blocked = !!d.blocked;
+        window.moreState.blocked = blockedByMe;
         if (typeof window.saveMoreState === "function") window.saveMoreState();
         if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
       }
-      syncBlockComposerUI(!!d.blocked);
+      syncBlockComposerUI();
+    });
+
+    // 2. Target's blocked list (Did they block me?)
+    onSnapshot(doc(db, "users", targetUid, "blocked", myUid), (snap) => {
+      blockedByTarget = snap.exists();
+      syncBlockComposerUI();
     });
   });
 
