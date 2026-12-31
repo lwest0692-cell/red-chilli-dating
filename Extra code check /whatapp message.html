@@ -289,12 +289,6 @@ body{background:#fff}
     <div class="dialog-box"><h3 id="chatDialogTitle">Confirm</h3><p id="chatDialogText"></p><div class="dialog-actions" id="chatDialogActions"></div></div>
   </div>
 
-  <div class="msg-action-menu" id="msgActionMenu" role="menu">
-    <button data-action="reply">↩️ <span>Reply</span></button>
-    <button data-action="copy">📋 <span>Copy</span></button>
-    <button data-action="share">↗️ <span>Share / Forward</span></button>
-    <button data-action="delete" class="danger">🗑️ <span>Delete message</span></button>
-  </div>
   <div class="overlay" id="mediaOverlay" aria-label="Media preview">
     <div class="overlay-top"><button class="round-action" id="closeMedia" aria-label="Close">×</button><button class="round-action" id="shareMedia" aria-label="Share">↗</button></div>
     <img class="preview-image" id="previewImage" alt="Image preview">
@@ -451,7 +445,7 @@ function addMessage(text='',file=null,kind='text',opts={}){
   }
  }
  if(text){const body=document.createElement('div');linkify(text,body);b.appendChild(body)}
- const meta=document.createElement('div');meta.className='meta';const tm=document.createElement('span');tm.textContent=new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});const ticks=document.createElement('span');ticks.className='ticks';if(direction==='sent'){ticks.textContent=status==='sent'?'✓': '✓✓';if(status==='read')ticks.classList.add('read');ticks.title=status==='read'?'पढ़ लिया (डेमो)':status==='delivered'?'डिलीवर (डेमो)':'भेज दिया (डेमो)';ticks.style.cursor='pointer';ticks.addEventListener('click',()=>{const states=['sent','delivered','read'];const next=states[(states.indexOf(b.dataset.status)+1)%states.length];b.dataset.status=next;ticks.textContent=next==='sent'?'✓':'✓✓';ticks.classList.toggle('read',next==='read');ticks.title=next==='read'?'पढ़ लिया (डेमो)':next==='delivered'?'डिलीवर (डेमो)':'भेज दिया (डेमो)';updateStoredStatus(b.dataset.timestamp,next)})}meta.append(tm,ticks);b.appendChild(meta);messages.appendChild(b);messages.scrollTop=messages.scrollHeight;wireMessageActions(b);if(!opts.noSave){storeChatRecord({text,file:file||null,kind,timestamp:stamp,direction,status})}return b;
+ const meta=document.createElement('div');meta.className='meta';const tm=document.createElement('span');tm.textContent=new Date(stamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});const ticks=document.createElement('span');ticks.className='ticks';if(direction==='sent'){ticks.textContent=status==='sent'?'✓': '✓✓';if(status==='read')ticks.classList.add('read');ticks.title=status==='read'?'पढ़ लिया (डेमो)':status==='delivered'?'डिलीवर (डेमो)':'भेज दिया (डेमो)';ticks.style.cursor='pointer';ticks.addEventListener('click',()=>{const states=['sent','delivered','read'];const next=states[(states.indexOf(b.dataset.status)+1)%states.length];b.dataset.status=next;ticks.textContent=next==='sent'?'✓':'✓✓';ticks.classList.toggle('read',next==='read');ticks.title=next==='read'?'पढ़ लिया (डेमो)':next==='delivered'?'डिलीवर (डेमो)':'भेज दिया (डेमो)';updateStoredStatus(b.dataset.timestamp,next)})}meta.append(tm,ticks);b.appendChild(meta);messages.appendChild(b);messages.scrollTop=messages.scrollHeight;if(!opts.noSave){storeChatRecord({text,file:file||null,kind,timestamp:stamp,direction,status})}return b;
 }
 
 
@@ -563,35 +557,6 @@ async function deleteStoredMessage(msg) {
 }
 
 
-
-function wireMessageActions(msg){
- let timer=null,started=false;
- const start=e=>{if(e.target.closest('a,button,audio,video,.filecard') && e.type!=='contextmenu')return;started=false;timer=setTimeout(()=>{started=true;showMessageMenu(msg,e);},520)};
- const cancel=()=>{if(timer)clearTimeout(timer);timer=null};
- msg.addEventListener('touchstart',start,{passive:true});msg.addEventListener('touchend',cancel);msg.addEventListener('touchmove',cancel,{passive:true});
- msg.addEventListener('mousedown',start);msg.addEventListener('mouseup',cancel);msg.addEventListener('mouseleave',cancel);
- msg.addEventListener('contextmenu',e=>{e.preventDefault();showMessageMenu(msg,e)});
-}
-let activeMessage=null;
-function showMessageMenu(msg,e){activeMessage=msg;document.querySelectorAll('.msg.selected').forEach(x=>x.classList.remove('selected'));msg.classList.add('selected');const menu=$('msgActionMenu');menu.classList.add('open');let x=e.clientX||window.innerWidth/2,y=e.clientY||window.innerHeight/2;if(e.changedTouches&&e.changedTouches[0]){x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY}menu.style.left=Math.max(8,Math.min(x,window.innerWidth-195))+'px';menu.style.top=Math.max(8,Math.min(y,window.innerHeight-205))+'px';}
-function closeMessageMenu(){$('msgActionMenu').classList.remove('open');if(activeMessage)activeMessage.classList.remove('selected');activeMessage=null}
-$('msgActionMenu').addEventListener('click',async e=>{const btn=e.target.closest('button[data-action]');if(!btn||!activeMessage)return;const msg=activeMessage,action=btn.dataset.action;const txt=Array.from(msg.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim()||msg.innerText.replace(/\n?\d{1,2}:\d{2}\s*✓✓?$/,'').trim();
- 
- 
- 
- //--- chat ke kisi dta message ko delete karne par hamesa ke liye delete hone wala js--->
- if (action === 'delete') {
-    await deleteStoredMessage(msg);
-    closeMessageMenu();
-    return;
-}
- 
- if(action==='copy'){try{await navigator.clipboard.writeText(txt||msg.dataset.fileName||'');toast('कॉपी हो गया।')}catch(e){toast('कॉपी करने के लिए ब्राउज़र अनुमति चाहिए।')}}
- if(action==='reply'){input.value=(msg.dataset.fileName?'📎 '+msg.dataset.fileName:txt).slice(0,500)+'\n';input.focus();resizeInput();syncSendButton()}
- if(action==='share'){const url=msg.dataset.fileUrl;try{if(navigator.share&&url&&msg.dataset.fileName){const file=await fetch(url).then(r=>r.blob()).then(blob=>new File([blob],msg.dataset.fileName,{type:msg.dataset.fileType}));if(!navigator.canShare||navigator.canShare({files:[file]}))await navigator.share({files:[file],title:msg.dataset.fileName});else await navigator.share({text:txt||msg.dataset.fileName})}else if(navigator.share){await navigator.share({text:txt||msg.dataset.fileName||msg.innerText})}else{await navigator.clipboard.writeText(txt||url||msg.dataset.fileName||'');toast('शेयर सपोर्ट नहीं है — कंटेंट कॉपी किया।')}}catch(err){if(err.name!=='AbortError')toast('इस ब्राउज़र में शेयर उपलब्ध नहीं है।')}}
- closeMessageMenu();
-});
-document.addEventListener('click',e=>{if(!$('msgActionMenu').contains(e.target)&&!e.target.closest('.msg'))closeMessageMenu()});
 function sendText(){const v=input.value.trim();if(!v)return;addMessage(v);input.value='';resizeInput();syncSendButton();setPicker(false)}
 function resizeInput(){input.style.height='40px';input.style.height=Math.min(input.scrollHeight,112)+'px'}
 function syncSendButton(){const has=input.value.trim().length>0;$('sendBtn').classList.toggle('hidden',!has);$('micBtn').classList.toggle('hidden',has)}
@@ -729,7 +694,7 @@ $('micBtn').onclick=async()=>{
  }catch(e){toast(e.name==='NotAllowedError'?'फोन/ब्राउज़र सेटिंग में माइक्रोफोन अनुमति दें।':'माइक उपलब्ध नहीं है। HTTPS पर खोलकर दोबारा कोशिश करें।')}
 };
 document.addEventListener('click',e=>{if(picker.classList.contains('open')&&!picker.contains(e.target)&&e.target!==$('emojiBtn')&&!$('emojiBtn').contains(e.target))setPicker(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMessageMenu();$('closeMedia').click();if($('cameraOverlay').classList.contains('open'))closeCamera();if($('voiceReviewOverlay').classList.contains('open'))resetVoiceReview()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('closeMedia').click();if($('cameraOverlay').classList.contains('open'))closeCamera();if($('voiceReviewOverlay').classList.contains('open'))resetVoiceReview()}});
 restoreChat();
 
 
