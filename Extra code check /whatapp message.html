@@ -2366,5 +2366,208 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   });
 </script>
 
+
+<script>
+    // Live Firebase integration for Three-Dot Menu
+  const oldMoreMenu = document.getElementById("moreMenu");
+  if (oldMoreMenu) {
+    const cleanMoreMenu = oldMoreMenu.cloneNode(true);
+    oldMoreMenu.parentNode.replaceChild(cleanMoreMenu, oldMoreMenu);
+
+    const syncUI = () => {
+      if (typeof syncMoreStateUI === "function") syncMoreStateUI();
+      if (typeof applyStatusText === "function") applyStatusText();
+    };
+
+    // Load Mute / Pin / Archive / Block settings live from Firestore
+    onAuthStateChanged(auth, (user) => {
+      if (!user || !targetUid) return;
+      const prefRef = doc(db, "users", user.uid, "chatSettings", targetUid);
+      onSnapshot(prefRef, (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data() || {};
+        if (typeof moreState === "object") {
+          moreState.muted = !!d.muted;
+          moreState.pinned = !!d.pinned;
+          moreState.archived = !!d.archived;
+          moreState.blocked = !!d.blocked;
+          if (typeof saveMoreState === "function") saveMoreState();
+          syncUI();
+        }
+      });
+    });
+
+    async function saveChatPrefToFirebase(patch) {
+      if (!myUid || !targetUid) return;
+      await setDoc(doc(db, "users", myUid, "chatSettings", targetUid), {
+        ...patch,
+        targetUid,
+        targetName,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    }
+
+    async function deleteAllChatMessagesFromFirebase() {
+      if (!chatId) return;
+      const ids = [...msgElements.keys()];
+      for (const id of ids) {
+        try {
+          await deleteDoc(doc(db, "chats", chatId, "messages", id));
+        } catch (e) {
+          console.warn("Failed to delete msg:", id, e);
+        }
+        const el = msgElements.get(id);
+        if (el) el.remove();
+        msgElements.delete(id);
+      }
+      renderedIds.clear();
+      await setDoc(doc(db, "chats", chatId), {
+        lastMessage: "",
+        updatedAt: serverTimestamp()
+      }, { merge: true }).catch(() => {});
+    }
+
+    cleanMoreMenu.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-more]");
+      if (!b) return;
+      const action = b.dataset.more;
+      if (typeof closeMoreMenu === "function") closeMoreMenu();
+
+      if (action === "search") {
+        if (typeof doSearchChat === "function") doSearchChat();
+        return;
+      }
+
+      if (action === "mute") {
+        moreState.muted = !moreState.muted;
+        if (typeof saveMoreState === "function") saveMoreState();
+        syncUI();
+        await saveChatPrefToFirebase({ muted: moreState.muted });
+        if (typeof toast === "function") toast(moreState.muted ? "Notifications muted" : "Notifications unmuted");
+        return;
+      }
+
+      if (action === "pin") {
+        moreState.pinned = !moreState.pinned;
+        if (typeof saveMoreState === "function") saveMoreState();
+        syncUI();
+        await saveChatPrefToFirebase({ pinned: moreState.pinned });
+        if (typeof toast === "function") toast(moreState.pinned ? "Chat pinned" : "Chat unpinned");
+        return;
+      }
+
+      if (action === "archive") {
+        moreState.archived = !moreState.archived;
+        if (typeof saveMoreState === "function") saveMoreState();
+        syncUI();
+        await saveChatPrefToFirebase({ archived: moreState.archived });
+        if (typeof toast === "function") toast(moreState.archived ? "Chat archived" : "Chat unarchived");
+        return;
+      }
+
+      if (action === "clear") {
+        showChatDialog(
+          "Clear chat?",
+          "Are you sure you want to clear all messages in this chat from Firebase?",
+          [
+            { label: "Cancel" },
+            {
+              label: "Clear chat",
+              className: "danger",
+              onClick: async () => {
+                await deleteAllChatMessagesFromFirebase();
+                if (typeof clearLocalChat === "function") await clearLocalChat();
+                if (typeof toast === "function") toast("Chat cleared");
+              }
+            }
+          ]
+        );
+        return;
+      }
+
+      if (action === "delete") {
+        showChatDialog(
+          "Delete chat?",
+          "This chat and all its messages will be permanently deleted from Firebase.",
+          [
+            { label: "Cancel" },
+            {
+              label: "Delete chat",
+              className: "danger",
+              onClick: async () => {
+                await deleteAllChatMessagesFromFirebase();
+                if (chatId) await deleteDoc(doc(db, "chats", chatId)).catch(() => {});
+                if (typeof clearLocalChat === "function") await clearLocalChat();
+                moreState.archived = false;
+                if (typeof saveMoreState === "function") saveMoreState();
+                syncUI();
+                if (typeof toast === "function") toast("Chat deleted");
+              }
+            }
+          ]
+        );
+        return;
+      }
+
+      if (action === "block") {
+        const next = !moreState.blocked;
+        showChatDialog(
+          next ? "Block this user?" : "Unblock this user?",
+          next ? "This user will be blocked and saved to Firebase." : "Do you want to unblock this user?",
+          [
+            { label: "Cancel" },
+            {
+              label: next ? "Block user" : "Unblock user",
+              className: next ? "danger" : "primary",
+              onClick: async () => {
+                moreState.blocked = next;
+                if (typeof saveMoreState === "function") saveMoreState();
+                syncUI();
+                await saveChatPrefToFirebase({ blocked: next });
+                if (next && myUid && targetUid) {
+                  await setDoc(doc(db, "users", myUid, "blocked", targetUid), {
+                    blockedUid: targetUid,
+                    name: targetName,
+                    blockedAt: serverTimestamp()
+                  });
+                } else if (myUid && targetUid) {
+                  await deleteDoc(doc(db, "users", myUid, "blocked", targetUid)).catch(() => {});
+                }
+                if (typeof toast === "function") toast(next ? "User blocked" : "User unblocked");
+              }
+            }
+          ]
+        );
+        return;
+      }
+
+      if (action === "report") {
+        showChatDialog(
+          "Report user?",
+          "Do you want to submit a report for this user to Firebase?",
+          [
+            { label: "Cancel" },
+            {
+              label: "Report user",
+              className: "danger",
+              onClick: async () => {
+                if (!myUid || !targetUid) return;
+                await setDoc(doc(collection(db, "reports")), {
+                  reportedBy: myUid,
+                  reportedUser: targetUid,
+                  reportedUserName: targetName,
+                  chatId: chatId || "",
+                  createdAt: serverTimestamp()
+                });
+                if (typeof toast === "function") toast("Report submitted");
+              }
+            }
+          ]
+        );
+      }
+    });
+  }
+</script>
+
 </body>
 </html>
