@@ -1592,11 +1592,9 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   const urlStatus = (params.get("status") || "offline").toLowerCase();
   const subEl = document.getElementById("contactSub");
 
-  // ✅ 0) पुराने सफेद पॉपअप (#msgActionMenu) को हमेशा के लिए लॉक/बंद करें ताकि टकराव न हो
+  // ✅ 0) पुराने सफेद पॉपअप (#msgActionMenu) को बंद करें
   const oldMenu = document.getElementById("msgActionMenu");
-  if (oldMenu) {
-    oldMenu.style.setProperty("display", "none", "important");
-  }
+  if (oldMenu) oldMenu.style.setProperty("display", "none", "important");
   window.showMessageMenu = function () {
     if (oldMenu) oldMenu.classList.remove("open");
   };
@@ -1667,7 +1665,116 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
   }
 
-  // ✅ 3) WhatsApp जैसा बड़ा, साफ और Caption वाला Preview Bar (Composer के ठीक ऊपर)
+  // ✅ 3) असली WhatsApp जैसा Album Gallery Viewer (स्क्रॉल बार + ‹ › बटन)
+  let galleryOverlay = null;
+  let galleryUrls = [];
+  let galleryIndex = 0;
+
+  function ensureGalleryViewer() {
+    if (galleryOverlay) return galleryOverlay;
+    galleryOverlay = document.createElement("div");
+    galleryOverlay.id = "waGalleryViewer";
+    galleryOverlay.style.cssText =
+      "display:none;position:fixed;inset:0;background:rgba(0,0,0,0.96);z-index:2147483640;flex-direction:column;justify-content:space-between;color:#fff;font-family:inherit;";
+    galleryOverlay.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(0,0,0,0.6);">
+        <div id="waGalCount" style="font-size:16px;font-weight:600;">1 / 1</div>
+        <button id="waGalClose" type="button" style="background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:22px;cursor:pointer;">✕</button>
+      </div>
+      <div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px;">
+        <button id="waGalPrev" type="button" style="position:absolute;left:10px;background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:26px;cursor:pointer;z-index:2;">‹</button>
+        <img id="waGalImg" src="" alt="Photo" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;" />
+        <button id="waGalNext" type="button" style="position:absolute;right:10px;background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:26px;cursor:pointer;z-index:2;">›</button>
+      </div>
+      <div id="waGalThumbs" style="display:flex;gap:8px;overflow-x:auto;padding:10px 14px 16px;background:rgba(0,0,0,0.75);-webkit-overflow-scrolling:touch;"></div>
+    `;
+    document.body.appendChild(galleryOverlay);
+    document.getElementById("waGalClose").onclick = () => (galleryOverlay.style.display = "none");
+    document.getElementById("waGalPrev").onclick = () => showGalleryImage(galleryIndex - 1);
+    document.getElementById("waGalNext").onclick = () => showGalleryImage(galleryIndex + 1);
+    return galleryOverlay;
+  }
+
+  function showGalleryImage(idx) {
+    if (!galleryUrls.length) return;
+    galleryIndex = (idx + galleryUrls.length) % galleryUrls.length;
+    document.getElementById("waGalImg").src = galleryUrls[galleryIndex];
+    document.getElementById("waGalCount").textContent = `${galleryIndex + 1} / ${galleryUrls.length}`;
+
+    const thumbs = document.querySelectorAll("#waGalThumbs img");
+    thumbs.forEach((t, i) => {
+      t.style.border = i === galleryIndex ? "3px solid #00a884" : "2px solid transparent";
+      t.style.opacity = i === galleryIndex ? "1" : "0.6";
+      if (i === galleryIndex) t.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    });
+  }
+
+  function openAlbumGallery(urls, startIdx = 0) {
+    const v = ensureGalleryViewer();
+    galleryUrls = urls || [];
+    const strip = document.getElementById("waGalThumbs");
+    strip.innerHTML = "";
+    galleryUrls.forEach((u, i) => {
+      const t = document.createElement("img");
+      t.src = u;
+      t.style.cssText = "width:58px;height:58px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;";
+      t.onclick = () => showGalleryImage(i);
+      strip.appendChild(t);
+    });
+    v.style.display = "flex";
+    showGalleryImage(startIdx);
+  }
+
+  // ✅ 4) असली WhatsApp जैसा Reply Preview Box (इनपुट बॉक्स के ठीक ऊपर)
+  let pendingReply = null;
+  let replyBar = null;
+
+  function ensureReplyBar() {
+    if (replyBar) return replyBar;
+    replyBar = document.createElement("div");
+    replyBar.id = "waReplyBar";
+    replyBar.style.cssText =
+      "display:none;position:fixed;left:8px;right:8px;bottom:76px;box-sizing:border-box;align-items:center;gap:10px;padding:10px 12px;background:#ffffff;border-left:5px solid #00a884;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,0.18);z-index:99991;";
+    replyBar.innerHTML = `
+      <div id="waRepThumb" style="display:none;width:44px;height:44px;border-radius:8px;overflow:hidden;flex-shrink:0;background:#f0f2f5;"></div>
+      <div style="flex:1;min-width:0;">
+        <div id="waRepAuthor" style="font-size:13px;font-weight:700;color:#00a884;margin-bottom:2px;">You</div>
+        <div id="waRepText" style="font-size:13px;color:#54656f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      </div>
+      <button id="waRepClose" type="button" style="background:#f0f2f5;color:#54656f;border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
+    `;
+    document.body.appendChild(replyBar);
+    document.getElementById("waRepClose").onclick = clearPendingReply;
+    return replyBar;
+  }
+
+  function clearPendingReply() {
+    pendingReply = null;
+    if (replyBar) replyBar.style.display = "none";
+  }
+
+  function showReplyPreview(rep) {
+    const bar = ensureReplyBar();
+    const composer = document.querySelector(".composer-area") || document.querySelector(".composer");
+    if (composer) {
+      const rect = composer.getBoundingClientRect();
+      bar.style.bottom = Math.max(74, window.innerHeight - rect.top + 8) + "px";
+    }
+    pendingReply = rep;
+    document.getElementById("waRepAuthor").textContent = rep.author || "You";
+    document.getElementById("waRepText").textContent = rep.text || "Message";
+    const thumb = document.getElementById("waRepThumb");
+    if (rep.thumbUrl) {
+      thumb.innerHTML = `<img src="${rep.thumbUrl}" style="width:100%;height:100%;object-fit:cover;">`;
+      thumb.style.display = "block";
+    } else {
+      thumb.innerHTML = "";
+      thumb.style.display = "none";
+    }
+    bar.style.display = "flex";
+  }
+
+  // ✅ 5) बड़ा, चौड़ा और साफ Caption वाला Preview Bar (Composer के ठीक ऊपर)
   let pendingFiles = [];
   let previewBar = null;
 
@@ -1676,19 +1783,19 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     previewBar = document.createElement("div");
     previewBar.id = "waPreviewBar";
     previewBar.style.cssText =
-      "display:none;position:fixed;left:8px;right:8px;bottom:76px;box-sizing:border-box;flex-direction:column;gap:8px;padding:10px 12px;background:#ffffff;border:1px solid #d9dee2;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,0.18);z-index:99990;";
+      "display:none;position:fixed;left:8px;right:8px;bottom:76px;box-sizing:border-box;flex-direction:column;gap:10px;padding:12px 14px;background:#ffffff;border:1px solid #d9dee2;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.2);z-index:99992;";
     previewBar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;width:100%;">
-        <div id="waPrevThumb" style="width:48px;height:48px;border-radius:10px;overflow:hidden;background:#e1e7eb;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"></div>
+      <div style="display:flex;align-items:center;gap:12px;width:100%;">
+        <div id="waPrevThumb" style="width:52px;height:52px;border-radius:10px;overflow:hidden;background:#e1e7eb;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;"></div>
         <div style="flex:1;min-width:0;">
-          <div id="waPrevName" style="font-size:14px;font-weight:600;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div id="waPrevName" style="font-size:15px;font-weight:600;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
           <div id="waPrevSub" style="font-size:12px;color:#667781;">Ready to send</div>
         </div>
-        <button id="waPrevClose" type="button" style="background:#f0f2f5;color:#54656f;border:none;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
+        <button id="waPrevClose" type="button" style="background:#f0f2f5;color:#54656f;border:none;border-radius:50%;width:32px;height:32px;font-size:17px;cursor:pointer;flex-shrink:0;">✕</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;width:100%;">
-        <input id="waPrevCaption" type="text" placeholder="Add a caption..." style="flex:1;border:1px solid #d9dee2;border-radius:20px;padding:9px 14px;font-size:14px;outline:none;background:#f0f2f5;color:#111b21;" />
-        <button id="waPrevSend" type="button" style="background:#00a884;color:#fff;border:none;border-radius:22px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;flex-shrink:0;">Send ➤</button>
+        <input id="waPrevCaption" type="text" placeholder="Add a caption..." style="flex:1;border:1px solid #d9dee2;border-radius:22px;padding:11px 16px;font-size:15px;outline:none;background:#f0f2f5;color:#111b21;" />
+        <button id="waPrevSend" type="button" style="background:#00a884;color:#fff;border:none;border-radius:24px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer;flex-shrink:0;">Send ➤</button>
       </div>
     `;
     document.body.appendChild(previewBar);
@@ -1709,7 +1816,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     const composer = document.querySelector(".composer-area") || document.querySelector(".composer");
     if (composer) {
       const rect = composer.getBoundingClientRect();
-      bar.style.bottom = Math.max(74, window.innerHeight - rect.top + 8) + "px";
+      bar.style.bottom = Math.max(76, window.innerHeight - rect.top + 8) + "px";
     }
 
     pendingFiles.push({ file, kind });
@@ -1762,7 +1869,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
   }
 
-  // ✅ 4) असली WhatsApp जैसा Top Action Bar (Reply + Share/Forward + Multi-Select Delete)
+  // ✅ 6) बड़ी और चौड़ी हरी Top Action Bar (Reply + Share/Forward + Multi-Select Delete)
   let selectMode = false;
   const selectedMsgIds = new Set();
   let selectBar = null;
@@ -1772,16 +1879,16 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     selectBar = document.createElement("div");
     selectBar.id = "waSelectBar";
     selectBar.style.cssText =
-      "display:none;position:fixed;top:0;left:0;right:0;height:76px;background:#008069;color:#fff;align-items:center;justify-content:space-between;padding:0 14px;z-index:99999;box-shadow:0 2px 10px rgba(0,0,0,0.28);font-family:inherit;";
+      "display:none;position:fixed;top:0;left:0;right:0;height:78px;min-height:78px;background:#008069;color:#fff;align-items:center;justify-content:space-between;padding:0 16px;z-index:2147483645;box-shadow:0 3px 12px rgba(0,0,0,0.3);font-family:inherit;";
     selectBar.innerHTML = `
       <div style="display:flex;align-items:center;gap:14px;">
-        <button id="waSelClose" type="button" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;padding:6px;">✕</button>
-        <span id="waSelCount" style="font-size:19px;font-weight:600;">1</span>
+        <button id="waSelClose" type="button" style="background:none;border:none;color:#fff;font-size:26px;cursor:pointer;padding:6px 8px;">✕</button>
+        <span id="waSelCount" style="font-size:20px;font-weight:600;">1 selected</span>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button id="waSelReply" type="button" title="Reply" style="background:none;border:none;color:#fff;font-size:21px;cursor:pointer;padding:8px 10px;">↩️</button>
-        <button id="waSelShare" type="button" title="Share / Forward" style="background:none;border:none;color:#fff;font-size:21px;cursor:pointer;padding:8px 10px;">↗️</button>
-        <button id="waSelDelete" type="button" title="Delete" style="background:none;border:none;color:#fff;font-size:21px;cursor:pointer;padding:8px 10px;">🗑️</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="waSelReply" type="button" title="Reply" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;padding:8px 10px;">↩️</button>
+        <button id="waSelShare" type="button" title="Share / Forward" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;padding:8px 10px;">↗️</button>
+        <button id="waSelDelete" type="button" title="Delete" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;padding:8px 10px;">🗑️</button>
       </div>
     `;
     document.body.appendChild(selectBar);
@@ -1796,7 +1903,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     const bar = ensureSelectBar();
     const count = selectedMsgIds.size;
     document.getElementById("waSelCount").textContent = `${count} selected`;
-    // Reply और Share सिर्फ़ 1 मैसेज सेलेक्ट होने पर दिखाएं
     document.getElementById("waSelReply").style.display = count === 1 ? "inline-flex" : "none";
     document.getElementById("waSelShare").style.display = count === 1 ? "inline-flex" : "none";
     bar.style.display = selectMode ? "flex" : "none";
@@ -1836,16 +1942,22 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     const [id] = [...selectedMsgIds];
     const el = msgElements.get(id);
     if (!el) return;
-    const inputEl = document.getElementById("textInput");
+    const isMe = el.dataset.direction === "sent";
+    const imgEl = el.querySelector("img");
+    const thumbUrl = imgEl ? imgEl.src : "";
     const txt = (el.dataset.fileName && el.dataset.fileName !== "file")
       ? `📎 ${el.dataset.fileName}`
       : el.innerText.replace(/\n?\d{1,2}:\d{2}\s*✓✓?$/, "").trim();
+
     exitSelectMode();
-    if (inputEl) {
-      inputEl.value = txt.slice(0, 300) + "\n";
-      inputEl.focus();
-      inputEl.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+    showReplyPreview({
+      msgId: id,
+      author: isMe ? "You" : targetName,
+      text: txt || (thumbUrl ? "📷 Photo" : "Message"),
+      thumbUrl
+    });
+    const inputEl = document.getElementById("textInput");
+    if (inputEl) inputEl.focus();
   }
 
   async function shareSelectedMessage() {
@@ -1909,12 +2021,37 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }, true);
   }
 
-  // ✅ 5) LIVE Firebase 1-to-1 Chat + Real Read Receipts (✓ -> Blue ✓✓)
+  // ✅ 7) LIVE Firebase 1-to-1 Chat + Quoted Reply + Read Receipts
   let myUid = null;
   let chatId = null;
   let unsubMessages = null;
   const renderedIds = new Set();
   const msgElements = new Map();
+
+  function buildQuotedBox(replyTo) {
+    if (!replyTo || !replyTo.text) return null;
+    const q = document.createElement("div");
+    q.style.cssText =
+      "display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:5px;background:rgba(0,0,0,0.06);border-left:4px solid #00a884;border-radius:6px;cursor:pointer;";
+    q.innerHTML = `
+      ${replyTo.thumbUrl ? `<img src="${replyTo.thumbUrl}" style="width:36px;height:36px;object-fit:cover;border-radius:5px;flex-shrink:0;">` : ""}
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:12px;font-weight:700;color:#00a884;">${replyTo.author || "Reply"}</div>
+        <div style="font-size:12px;color:#54656f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${replyTo.text}</div>
+      </div>
+    `;
+    if (replyTo.msgId) {
+      q.onclick = () => {
+        const target = msgElements.get(replyTo.msgId);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.style.outline = "2px solid #00a884";
+          setTimeout(() => (target.style.outline = ""), 1400);
+        }
+      };
+    }
+    return q;
+  }
 
   function updateTickUI(el, isRead) {
     if (!el) return;
@@ -1956,6 +2093,9 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     el.dataset.fileName = data.fileName || "file";
     el.dataset.fileType = data.fileType || "";
 
+    const qBox = buildQuotedBox(data.replyTo);
+    if (qBox) el.appendChild(qBox);
+
     if (data.kind === "album" && Array.isArray(data.mediaUrls) && data.mediaUrls.length) {
       const grid = document.createElement("div");
       grid.style.cssText =
@@ -1968,7 +2108,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         img.src = data.mediaUrls[i];
         img.loading = "lazy";
         img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
-        img.onclick = () => !selectMode && typeof openMedia === "function" && openMedia(data.mediaUrls[i], "Photo", el);
+        img.onclick = () => !selectMode && openAlbumGallery(data.mediaUrls, i);
         cell.appendChild(img);
 
         if (i === 3 && data.mediaUrls.length > 4) {
@@ -1987,7 +2127,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       img.src = data.mediaUrl;
       img.alt = data.fileName || "Photo";
       img.loading = "lazy";
-      img.onclick = () => !selectMode && typeof openMedia === "function" && openMedia(data.mediaUrl, img.alt, el);
+      img.onclick = () => !selectMode && openAlbumGallery([data.mediaUrl], 0);
       el.appendChild(img);
     } else if (data.kind === "video" || (data.fileType || "").startsWith("video/")) {
       const video = document.createElement("video");
@@ -2053,6 +2193,8 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
       const newMsgRef = doc(collection(db, "chats", chatId, "messages"));
       renderedIds.add(newMsgRef.id);
+      const replyCopy = pendingReply ? { ...pendingReply } : null;
+      clearPendingReply();
 
       const payload = {
         senderId: myUid,
@@ -2063,6 +2205,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         mediaUrls: urls,
         fileName: `${urls.length} photos`,
         fileType: "image/album",
+        replyTo: replyCopy,
         read: false,
         createdAt: serverTimestamp(),
         timestamp: new Date().toISOString()
@@ -2099,8 +2242,15 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     try {
       const newMsgRef = doc(collection(db, "chats", chatId, "messages"));
       renderedIds.add(newMsgRef.id);
+      const replyCopy = pendingReply ? { ...pendingReply } : null;
+      clearPendingReply();
+
       if (localEl) {
         localEl.dataset.msgId = newMsgRef.id;
+        if (replyCopy) {
+          const qb = buildQuotedBox(replyCopy);
+          if (qb) localEl.insertBefore(qb, localEl.firstChild);
+        }
         msgElements.set(newMsgRef.id, localEl);
         attachLongPress(localEl);
         updateTickUI(localEl, false);
@@ -2132,6 +2282,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         mediaUrl,
         fileName,
         fileType,
+        replyTo: replyCopy,
         read: false,
         createdAt: serverTimestamp(),
         timestamp: new Date().toISOString()
@@ -2234,6 +2385,10 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
           });
           if (el) {
             el.dataset.msgId = id;
+            if (d.replyTo) {
+              const qb = buildQuotedBox(d.replyTo);
+              if (qb) el.insertBefore(qb, el.firstChild);
+            }
             msgElements.set(id, el);
             attachLongPress(el);
             if (direction === "sent") updateTickUI(el, !!d.read);
@@ -2245,7 +2400,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     });
   });
 </script>
-
 
 </body>
 </html>
