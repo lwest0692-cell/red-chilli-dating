@@ -1562,6 +1562,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     doc,
     setDoc,
     updateDoc,
+    deleteDoc,
     collection,
     query,
     orderBy,
@@ -1609,7 +1610,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     applyStatusText();
   }
 
-  // अगर कोई पुराना कोड contactSub को बदलकर "Message" करे तो तुरंत वापस Online/Offline करें
   if (subEl && typeof MutationObserver !== "undefined") {
     const statusObserver = new MutationObserver(() => {
       const txt = (subEl.textContent || "").trim();
@@ -1633,13 +1633,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   // ✅ 2) Cloudinary पक्का अपलोड (/auto/upload + Auto-Retry)
   async function uploadToCloudinary(file, attempt = 1) {
     const fileType = file.type || "";
-    const fileName = (file.name || "").toLowerCase();
-    const isPdfOrDoc =
-      fileType === "application/pdf" ||
-      fileName.endsWith(".pdf") ||
-      (!fileType.startsWith("image/") && !fileType.startsWith("video/") && !fileType.startsWith("audio/"));
-
-    // Cloudinary Free Plan की पक्की लिमिट
     const maxMB = fileType.startsWith("video/") ? 95 : 10;
     if (file.size > maxMB * 1024 * 1024) {
       throw new Error(`File too large! Max allowed: ${maxMB} MB`);
@@ -1666,20 +1659,16 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
   }
 
-  // ✅ 3) असली WhatsApp जैसा Preview Box (Composer के ठीक ऊपर)
-  let pendingFile = null;
-  let pendingKind = null;
+  // ✅ 3) फिक्स्ड और मल्टी-फाइल Preview Box (फोटो + PDF + वीडियो सब एक साथ)
+  let pendingFiles = [];
   let previewBar = null;
 
   function ensurePreviewBar() {
     if (previewBar) return previewBar;
-    const composer = document.querySelector(".composer") || document.getElementById("msgInput")?.parentElement;
-    if (!composer || !composer.parentElement) return null;
-
     previewBar = document.createElement("div");
     previewBar.id = "waPreviewBar";
     previewBar.style.cssText =
-      "display:none;width:100%;box-sizing:border-box;align-items:center;gap:10px;padding:8px 12px;background:#f0f2f5;border-top:1px solid #d9dee2;position:relative;z-index:20;";
+      "display:none;position:fixed;left:8px;right:8px;bottom:68px;box-sizing:border-box;align-items:center;gap:10px;padding:8px 12px;background:#f0f2f5;border:1px solid #d9dee2;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.14);z-index:999;";
     previewBar.innerHTML = `
       <div id="waPrevThumb" style="width:46px;height:46px;border-radius:8px;overflow:hidden;background:#e1e7eb;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"></div>
       <div style="flex:1;min-width:0;">
@@ -1689,35 +1678,29 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       <button id="waPrevSend" type="button" style="background:#00a884;color:#fff;border:none;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;">Send</button>
       <button id="waPrevClose" type="button" style="background:#e9edef;color:#54656f;border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
     `;
-
-    composer.parentElement.insertBefore(previewBar, composer);
+    document.body.appendChild(previewBar);
     document.getElementById("waPrevClose").onclick = clearPendingPreview;
     document.getElementById("waPrevSend").onclick = sendPendingMedia;
     return previewBar;
   }
 
   function clearPendingPreview() {
-    pendingFile = null;
-    pendingKind = null;
+    pendingFiles = [];
     if (previewBar) previewBar.style.display = "none";
   }
 
   function showPendingPreview(file, kind) {
     const bar = ensurePreviewBar();
-    if (!bar) {
-      sendToFirestore("", file, kind);
-      return;
-    }
-    pendingFile = file;
-    pendingKind = kind;
+    pendingFiles.push({ file, kind });
 
     const thumb = document.getElementById("waPrevThumb");
     const nameEl = document.getElementById("waPrevName");
     const subPrev = document.getElementById("waPrevSub");
+    const count = pendingFiles.length;
     const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
 
-    nameEl.textContent = file.name || "Attachment";
-    subPrev.textContent = `${sizeMB} MB • Ready to send`;
+    nameEl.textContent = count > 1 ? `${count} files selected` : (file.name || "Attachment");
+    subPrev.textContent = count > 1 ? `Ready to send all ${count} files` : `${sizeMB} MB • Ready to send`;
 
     thumb.innerHTML = "";
     if ((file.type || "").startsWith("image/")) {
@@ -1736,23 +1719,128 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   }
 
   async function sendPendingMedia() {
-    if (!pendingFile) return;
-    const fileToSend = pendingFile;
-    const kindToSend = pendingKind || "file";
+    if (!pendingFiles.length) return;
+    const list = [...pendingFiles];
     const inputEl = document.getElementById("msgInput");
     const caption = inputEl ? inputEl.value.trim() : "";
     if (inputEl) inputEl.value = "";
     clearPendingPreview();
 
-    await sendToFirestore(caption, fileToSend, kindToSend);
+    for (let i = 0; i < list.length; i++) {
+      await sendToFirestore(i === 0 ? caption : "", list[i].file, list[i].kind || "file");
+    }
   }
 
-  // ✅ 4) LIVE Firebase 1-to-1 Chat + Real Read Receipts (✓ -> Blue ✓✓)
+  // ✅ 4) WhatsApp जैसा Long-Press Multi-Select Delete बार
+  let selectMode = false;
+  const selectedMsgIds = new Set();
+  let selectBar = null;
+
+  function ensureSelectBar() {
+    if (selectBar) return selectBar;
+    selectBar = document.createElement("div");
+    selectBar.id = "waSelectBar";
+    selectBar.style.cssText =
+      "display:none;position:fixed;top:0;left:0;right:0;height:56px;background:#008069;color:#fff;align-items:center;justify-content:space-between;padding:0 14px;z-index:1000;box-shadow:0 2px 6px rgba(0,0,0,0.2);font-family:inherit;";
+    selectBar.innerHTML = `
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button id="waSelClose" type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+        <span id="waSelCount" style="font-size:17px;font-weight:600;">0 selected</span>
+      </div>
+      <button id="waSelDelete" type="button" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:6px 10px;">🗑️ Delete</button>
+    `;
+    document.body.appendChild(selectBar);
+    document.getElementById("waSelClose").onclick = exitSelectMode;
+    document.getElementById("waSelDelete").onclick = deleteSelectedMessages;
+    return selectBar;
+  }
+
+  function updateSelectBar() {
+    const bar = ensureSelectBar();
+    const countEl = document.getElementById("waSelCount");
+    countEl.textContent = `${selectedMsgIds.size} selected`;
+    bar.style.display = selectMode ? "flex" : "none";
+  }
+
+  function toggleMsgSelection(el) {
+    const id = el.dataset.msgId;
+    if (!id) return;
+    if (selectedMsgIds.has(id)) {
+      selectedMsgIds.delete(id);
+      el.style.outline = "";
+      el.style.opacity = "1";
+    } else {
+      selectedMsgIds.add(id);
+      el.style.outline = "2px solid #00a884";
+      el.style.opacity = "0.85";
+    }
+    if (selectedMsgIds.size === 0) exitSelectMode();
+    else updateSelectBar();
+  }
+
+  function exitSelectMode() {
+    selectMode = false;
+    selectedMsgIds.forEach((id) => {
+      const el = msgElements.get(id);
+      if (el) {
+        el.style.outline = "";
+        el.style.opacity = "1";
+      }
+    });
+    selectedMsgIds.clear();
+    updateSelectBar();
+  }
+
+  async function deleteSelectedMessages() {
+    if (!selectedMsgIds.size || !chatId) return;
+    const ids = [...selectedMsgIds];
+    exitSelectMode();
+    for (const id of ids) {
+      const el = msgElements.get(id);
+      if (el) el.remove();
+      msgElements.delete(id);
+      try {
+        await deleteDoc(doc(db, "chats", chatId, "messages", id));
+      } catch (e) {
+        console.warn("Delete failed for", id, e);
+      }
+    }
+    if (typeof toast === "function") toast(`${ids.length} message(s) deleted`);
+  }
+
+  function attachLongPress(el) {
+    let pressTimer = null;
+    const start = () => {
+      pressTimer = setTimeout(() => {
+        if (!el.dataset.msgId) return;
+        selectMode = true;
+        toggleMsgSelection(el);
+      }, 500);
+    };
+    const cancel = () => clearTimeout(pressTimer);
+
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchend", cancel);
+    el.addEventListener("touchmove", cancel);
+    el.addEventListener("mousedown", start);
+    el.addEventListener("mouseup", cancel);
+    el.addEventListener("mouseleave", cancel);
+
+    el.addEventListener("click", (e) => {
+      if (selectMode) {
+        e.stopPropagation();
+        e.preventDefault();
+        toggleMsgSelection(el);
+      }
+    }, true);
+  }
+
+  // ✅ 5) LIVE Firebase 1-to-1 Chat + Real Read Receipts (✓ -> Blue ✓✓)
   let myUid = null;
   let chatId = null;
   let unsubMessages = null;
   const renderedIds = new Set();
-  const msgElements = new Map(); // हर मैसेज का DOM एलिमेंट याद रखें ताकि टिक को लाइव ब्लू कर सकें
+  const msgElements = new Map();
 
   function updateTickUI(el, isRead) {
     if (!el) return;
@@ -1761,11 +1849,11 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     if (isRead) {
       ticks.textContent = "✓✓";
       ticks.classList.add("read");
-      ticks.style.color = "#53bdeb"; // असली WhatsApp ब्लू टिक
+      ticks.style.color = "#53bdeb";
     } else {
       ticks.textContent = "✓";
       ticks.classList.remove("read");
-      ticks.style.color = "#8696a0"; // ग्रे सिंगल टिक
+      ticks.style.color = "#8696a0";
     }
   }
 
@@ -1799,7 +1887,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       img.src = data.mediaUrl;
       img.alt = data.fileName || "Photo";
       img.loading = "lazy";
-      img.onclick = () => typeof openMedia === "function" && openMedia(data.mediaUrl, img.alt, el);
+      img.onclick = () => !selectMode && typeof openMedia === "function" && openMedia(data.mediaUrl, img.alt, el);
       el.appendChild(img);
     } else if (data.kind === "video" || (data.fileType || "").startsWith("video/")) {
       const video = document.createElement("video");
@@ -1818,7 +1906,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       const card = document.createElement("div");
       card.className = "filecard";
       card.innerHTML = `<div class="fileico">📄</div><div style="min-width:0"><div class="filename">${data.fileName || "File"}</div><div class="filesize">Tap to open</div></div>`;
-      card.onclick = () => window.open(data.mediaUrl, "_blank", "noopener,noreferrer");
+      card.onclick = () => !selectMode && window.open(data.mediaUrl, "_blank", "noopener,noreferrer");
       el.appendChild(card);
     }
 
@@ -1850,6 +1938,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       box.scrollTop = box.scrollHeight;
     }
     if (msgId) msgElements.set(msgId, el);
+    attachLongPress(el);
     if (typeof wireMessageActions === "function") wireMessageActions(el);
     return el;
   }
@@ -1863,6 +1952,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       if (localEl) {
         localEl.dataset.msgId = newMsgRef.id;
         msgElements.set(newMsgRef.id, localEl);
+        attachLongPress(localEl);
         updateTickUI(localEl, false);
       }
 
@@ -1892,14 +1982,13 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         mediaUrl,
         fileName,
         fileType,
-        read: false, // पहले अनरीड (सिंगल टिक ✓)
+        read: false,
         createdAt: serverTimestamp(),
         timestamp: new Date().toISOString()
       };
 
       await setDoc(newMsgRef, payload);
 
-      // वॉइस नोट पहले ही स्क्रीन पर आ चुका है, इसलिए उसे दोबारा न दिखाएं
       if (file && mediaUrl && finalKind !== "audio") {
         renderRemoteMedia(payload, "sent", newMsgRef.id);
       }
@@ -1930,7 +2019,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
   }
 
-  // पुराने addMessage को हुक करें:
   if (typeof window.addMessage === "function") {
     const prevAddMessage = window.addMessage;
     window.addMessage = function (text = "", file = null, kind = "text", opts = {}) {
@@ -1957,6 +2045,12 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     myUid = user.uid;
     chatId = [myUid, targetUid].sort().join("_");
 
+    // ✅ खुद का लाइव Online / Offline स्टेटस अपडेट करें (ताकि दोनों ईमेल Online दिखें)
+    setDoc(doc(db, "users", myUid), { isOnline: true, status: "online" }, { merge: true }).catch(() => {});
+    window.addEventListener("beforeunload", () => {
+      setDoc(doc(db, "users", myUid), { isOnline: false, status: "offline" }, { merge: true }).catch(() => {});
+    });
+
     if (unsubMessages) unsubMessages();
     const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
 
@@ -1966,7 +2060,13 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         const d = change.doc.data() || {};
         const direction = d.senderId === myUid ? "sent" : "received";
 
-        // ✅ जब सामने वाला मैसेज देख ले (read: true), तो लाइव ब्लू टिक ✓✓ कर दें
+        if (change.type === "removed") {
+          const el = msgElements.get(id);
+          if (el) el.remove();
+          msgElements.delete(id);
+          return;
+        }
+
         if (change.type === "modified") {
           if (direction === "sent" && msgElements.has(id)) {
             updateTickUI(msgElements.get(id), !!d.read);
@@ -1976,7 +2076,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
         if (change.type !== "added") return;
 
-        // ✅ अगर सामने वाले का नया मैसेज हमें मिला है और हमने चैट खोली हुई है, तो उसे read: true मार्क करें
         if (direction === "received" && d.read !== true) {
           updateDoc(doc(db, "chats", chatId, "messages", id), { read: true }).catch(() => {});
         }
@@ -1999,7 +2098,9 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
             noSave: true
           });
           if (el) {
+            el.dataset.msgId = id;
             msgElements.set(id, el);
+            attachLongPress(el);
             if (direction === "sent") updateTickUI(el, !!d.read);
           }
         }
