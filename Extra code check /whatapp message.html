@@ -595,6 +595,9 @@ const MORE_STATE_KEY = 'redchilli_chat_more_state_v1_' + (
 
 let moreState={muted:false,pinned:false,archived:false,blocked:false};
 try{moreState={...moreState,...JSON.parse(localStorage.getItem(MORE_STATE_KEY)||'{}')}}catch(e){}
+window.moreState = moreState;
+window.saveMoreState = saveMoreState;
+window.syncMoreStateUI = syncMoreStateUI;
 
 
 
@@ -2369,6 +2372,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
 
 
+<!--ye live firebase.auth js ka 3 dot ke andar card ka pin archive wala -->
 <script type="module">
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -2379,6 +2383,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     deleteDoc,
     collection,
     getDocs,
+    onSnapshot,
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -2393,20 +2398,49 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   const db = getFirestore(app);
 
   const params = new URLSearchParams(window.location.search);
-  const targetUid = (params.get("userId") || params.get("uid") || params.get("id") || "").trim();
+  const targetUid = (
+    params.get("userId") ||
+    params.get("uid") ||
+    params.get("id") ||
+    params.get("to") ||
+    ""
+  ).trim();
   const targetName = (params.get("name") || "Member").trim();
 
-  let myUid = null;
-  let chatId = null;
+  let myUid = auth.currentUser ? auth.currentUser.uid : null;
+  let chatId = myUid && targetUid ? [myUid, targetUid].sort().join("_") : null;
 
-  onAuthStateChanged(auth, (user) => {
-    if (!user || !targetUid) return;
-    myUid = user.uid;
+  function ensureIds() {
+    if (!myUid && auth.currentUser) myUid = auth.currentUser.uid;
+    if (!myUid || !targetUid) {
+      alert("Missing user ID. myUid=" + myUid + ", targetUid=" + targetUid);
+      return false;
+    }
     chatId = [myUid, targetUid].sort().join("_");
+    return true;
+  }
+
+  // Live sync Mute / Pin / Archive / Block from Firestore to UI
+  onAuthStateChanged(auth, (user) => {
+    if (!user) return;
+    myUid = user.uid;
+    if (!targetUid) return;
+    chatId = [myUid, targetUid].sort().join("_");
+
+    onSnapshot(doc(db, "users", myUid, "chatSettings", targetUid), (snap) => {
+      if (!snap.exists() || !window.moreState) return;
+      const d = snap.data() || {};
+      window.moreState.muted = !!d.muted;
+      window.moreState.pinned = !!d.pinned;
+      window.moreState.archived = !!d.archived;
+      window.moreState.blocked = !!d.blocked;
+      if (typeof window.saveMoreState === "function") window.saveMoreState();
+      if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
+    });
   });
 
   async function saveChatPrefToFirebase(patch) {
-    if (!myUid || !targetUid) return;
+    if (!ensureIds()) return;
     await setDoc(doc(db, "users", myUid, "chatSettings", targetUid), {
       ...patch,
       targetUid,
@@ -2416,12 +2450,9 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   }
 
   async function deleteAllChatMessagesFromFirebase() {
-    if (!chatId) return;
-    const msgsCol = collection(db, "chats", chatId, "messages");
-    const snap = await getDocs(msgsCol);
-    const tasks = [];
-    snap.forEach((d) => tasks.push(deleteDoc(doc(db, "chats", chatId, "messages", d.id))));
-    await Promise.all(tasks);
+    if (!ensureIds()) return;
+    const snap = await getDocs(collection(db, "chats", chatId, "messages"));
+    await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, "chats", chatId, "messages", d.id))));
 
     document.querySelectorAll("#messages .msg").forEach((el) => el.remove());
     document.querySelectorAll("#messages .day").forEach((el) => el.remove());
@@ -2432,28 +2463,24 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }, { merge: true }).catch(() => {});
   }
 
-  // Capture click BEFORE the old handler without breaking the menu element
   document.addEventListener("click", async (e) => {
     const btn = e.target.closest("#moreMenu button[data-more]");
     if (!btn) return;
 
     const action = btn.dataset.more;
-
-    // Close menu safely
     const menuEl = document.getElementById("moreMenu");
     if (menuEl) menuEl.classList.remove("open");
 
-    // Let Search work normally with existing code
+    // Let Search use the existing function
     if (action === "search") return;
 
-    // Stop the old localStorage handler
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
 
     const safeToast = (msg) => {
       if (typeof window.toast === "function") window.toast(msg);
-      else console.log("[Toast]", msg);
+      else alert(msg);
     };
 
     const safeDialog = (title, body, onConfirm, confirmLabel = "Confirm") => {
@@ -2467,127 +2494,126 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       }
     };
 
-    if (action === "mute") {
-      if (window.moreState) {
-        window.moreState.muted = !window.moreState.muted;
-        if (typeof window.saveMoreState === "function") window.saveMoreState();
-        if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
-        await saveChatPrefToFirebase({ muted: window.moreState.muted });
-        safeToast(window.moreState.muted ? "Notifications muted" : "Notifications unmuted");
-      } else {
-        await saveChatPrefToFirebase({ muted: true });
-        safeToast("Notifications muted");
+    try {
+      if (action === "mute") {
+        const next = window.moreState ? !window.moreState.muted : true;
+        if (window.moreState) {
+          window.moreState.muted = next;
+          if (typeof window.saveMoreState === "function") window.saveMoreState();
+          if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
+        }
+        await saveChatPrefToFirebase({ muted: next });
+        safeToast(next ? "Notifications muted" : "Notifications unmuted");
+        return;
       }
-      return;
-    }
 
-    if (action === "pin") {
-      if (window.moreState) {
-        window.moreState.pinned = !window.moreState.pinned;
-        if (typeof window.saveMoreState === "function") window.saveMoreState();
-        if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
-        await saveChatPrefToFirebase({ pinned: window.moreState.pinned });
-        safeToast(window.moreState.pinned ? "Chat pinned" : "Chat unpinned");
-      } else {
-        await saveChatPrefToFirebase({ pinned: true });
-        safeToast("Chat pinned");
+      if (action === "pin") {
+        const next = window.moreState ? !window.moreState.pinned : true;
+        if (window.moreState) {
+          window.moreState.pinned = next;
+          if (typeof window.saveMoreState === "function") window.saveMoreState();
+          if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
+        }
+        await saveChatPrefToFirebase({ pinned: next });
+        safeToast(next ? "Chat pinned" : "Chat unpinned");
+        return;
       }
-      return;
-    }
 
-    if (action === "archive") {
-      if (window.moreState) {
-        window.moreState.archived = !window.moreState.archived;
-        if (typeof window.saveMoreState === "function") window.saveMoreState();
-        if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
-        await saveChatPrefToFirebase({ archived: window.moreState.archived });
-        safeToast(window.moreState.archived ? "Chat archived" : "Chat unarchived");
-      } else {
-        await saveChatPrefToFirebase({ archived: true });
-        safeToast("Chat archived");
+      if (action === "archive") {
+        const next = window.moreState ? !window.moreState.archived : true;
+        if (window.moreState) {
+          window.moreState.archived = next;
+          if (typeof window.saveMoreState === "function") window.saveMoreState();
+          if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
+        }
+        await saveChatPrefToFirebase({ archived: next });
+        safeToast(next ? "Chat archived" : "Chat unarchived");
+        return;
       }
-      return;
-    }
 
-    if (action === "clear") {
-      safeDialog(
-        "Clear chat?",
-        "Are you sure you want to clear all messages in this chat from Firebase?",
-        async () => {
-          await deleteAllChatMessagesFromFirebase();
-          if (typeof window.clearLocalChat === "function") await window.clearLocalChat();
-          safeToast("Chat cleared");
-        },
-        "Clear chat"
-      );
-      return;
-    }
+      if (action === "clear") {
+        safeDialog(
+          "Clear chat?",
+          "Are you sure you want to clear all messages in this chat from Firebase?",
+          async () => {
+            await deleteAllChatMessagesFromFirebase();
+            if (typeof window.clearLocalChat === "function") await window.clearLocalChat();
+            safeToast("Chat cleared");
+          },
+          "Clear chat"
+        );
+        return;
+      }
 
-    if (action === "delete") {
-      safeDialog(
-        "Delete chat?",
-        "This chat and all its messages will be permanently deleted from Firebase.",
-        async () => {
-          await deleteAllChatMessagesFromFirebase();
-          if (chatId) await deleteDoc(doc(db, "chats", chatId)).catch(() => {});
-          if (typeof window.clearLocalChat === "function") await window.clearLocalChat();
-          if (window.moreState) {
-            window.moreState.archived = false;
-            if (typeof window.saveMoreState === "function") window.saveMoreState();
-            if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
-          }
-          safeToast("Chat deleted");
-        },
-        "Delete chat"
-      );
-      return;
-    }
+      if (action === "delete") {
+        safeDialog(
+          "Delete chat?",
+          "This chat and all its messages will be permanently deleted from Firebase.",
+          async () => {
+            await deleteAllChatMessagesFromFirebase();
+            if (chatId) await deleteDoc(doc(db, "chats", chatId)).catch(() => {});
+            if (typeof window.clearLocalChat === "function") await window.clearLocalChat();
+            if (window.moreState) {
+              window.moreState.archived = false;
+              if (typeof window.saveMoreState === "function") window.saveMoreState();
+              if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
+            }
+            safeToast("Chat deleted");
+          },
+          "Delete chat"
+        );
+        return;
+      }
 
-    if (action === "block") {
-      const next = window.moreState ? !window.moreState.blocked : true;
-      safeDialog(
-        next ? "Block this user?" : "Unblock this user?",
-        next ? "This user will be blocked and saved to Firebase." : "Do you want to unblock this user?",
-        async () => {
-          if (window.moreState) {
-            window.moreState.blocked = next;
-            if (typeof window.saveMoreState === "function") window.saveMoreState();
-            if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
-          }
-          await saveChatPrefToFirebase({ blocked: next });
-          if (next && myUid && targetUid) {
-            await setDoc(doc(db, "users", myUid, "blocked", targetUid), {
-              blockedUid: targetUid,
-              name: targetName,
-              blockedAt: serverTimestamp()
+      if (action === "block") {
+        const next = window.moreState ? !window.moreState.blocked : true;
+        safeDialog(
+          next ? "Block this user?" : "Unblock this user?",
+          next ? "This user will be blocked and saved to Firebase." : "Do you want to unblock this user?",
+          async () => {
+            if (!ensureIds()) return;
+            if (window.moreState) {
+              window.moreState.blocked = next;
+              if (typeof window.saveMoreState === "function") window.saveMoreState();
+              if (typeof window.syncMoreStateUI === "function") window.syncMoreStateUI();
+            }
+            await saveChatPrefToFirebase({ blocked: next });
+            if (next) {
+              await setDoc(doc(db, "users", myUid, "blocked", targetUid), {
+                blockedUid: targetUid,
+                name: targetName,
+                blockedAt: serverTimestamp()
+              });
+            } else {
+              await deleteDoc(doc(db, "users", myUid, "blocked", targetUid)).catch(() => {});
+            }
+            safeToast(next ? "User blocked" : "User unblocked");
+          },
+          next ? "Block user" : "Unblock user"
+        );
+        return;
+      }
+
+      if (action === "report") {
+        safeDialog(
+          "Report user?",
+          "Do you want to submit a report for this user to Firebase?",
+          async () => {
+            if (!ensureIds()) return;
+            await setDoc(doc(collection(db, "reports")), {
+              reportedBy: myUid,
+              reportedUser: targetUid,
+              reportedUserName: targetName,
+              chatId: chatId || "",
+              createdAt: serverTimestamp()
             });
-          } else if (myUid && targetUid) {
-            await deleteDoc(doc(db, "users", myUid, "blocked", targetUid)).catch(() => {});
-          }
-          safeToast(next ? "User blocked" : "User unblocked");
-        },
-        next ? "Block user" : "Unblock user"
-      );
-      return;
-    }
-
-    if (action === "report") {
-      safeDialog(
-        "Report user?",
-        "Do you want to submit a report for this user to Firebase?",
-        async () => {
-          if (!myUid || !targetUid) return;
-          await setDoc(doc(collection(db, "reports")), {
-            reportedBy: myUid,
-            reportedUser: targetUid,
-            reportedUserName: targetName,
-            chatId: chatId || "",
-            createdAt: serverTimestamp()
-          });
-          safeToast("Report submitted");
-        },
-        "Report user"
-      );
+            safeToast("Report submitted");
+          },
+          "Report user"
+        );
+      }
+    } catch (err) {
+      alert("Firebase Error: " + (err.message || err));
     }
   }, true);
 </script>
