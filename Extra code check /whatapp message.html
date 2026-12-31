@@ -1592,15 +1592,28 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   const urlStatus = (params.get("status") || "offline").toLowerCase();
   const subEl = document.getElementById("contactSub");
 
-  // ✅ 1) Online/Offline लाइव स्टेटस + "Message" ओवरराइट रोकने वाला पक्का गार्ड
+  // ✅ 0) पुराने सफेद पॉपअप (#msgActionMenu) को हमेशा के लिए लॉक/बंद करें ताकि टकराव न हो
+  const oldMenu = document.getElementById("msgActionMenu");
+  if (oldMenu) {
+    oldMenu.style.setProperty("display", "none", "important");
+  }
+  window.showMessageMenu = function () {
+    if (oldMenu) oldMenu.classList.remove("open");
+  };
+  document.addEventListener("contextmenu", (e) => {
+    if (e.target.closest(".msg")) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  // ✅ 1) Online/Offline लाइव स्टेटस + "Message" ओवरराइट गार्ड
   let lastKnownOnline = urlStatus === "online";
 
   function applyStatusText() {
     if (!subEl) return;
     const wanted = lastKnownOnline ? "● Online" : "○ Offline";
-    if (subEl.textContent !== wanted) {
-      subEl.textContent = wanted;
-    }
+    if (subEl.textContent !== wanted) subEl.textContent = wanted;
     subEl.style.color = lastKnownOnline ? "#00a884" : "#667781";
     subEl.style.fontWeight = lastKnownOnline ? "600" : "400";
   }
@@ -1613,9 +1626,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   if (subEl && typeof MutationObserver !== "undefined") {
     const statusObserver = new MutationObserver(() => {
       const txt = (subEl.textContent || "").trim();
-      if (txt !== "● Online" && txt !== "○ Offline") {
-        applyStatusText();
-      }
+      if (txt !== "● Online" && txt !== "○ Offline") applyStatusText();
     });
     statusObserver.observe(subEl, { childList: true, characterData: true, subtree: true });
   }
@@ -1625,8 +1636,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     onSnapshot(doc(db, "users", targetUid), (snap) => {
       if (!snap.exists()) return;
       const d = snap.data() || {};
-      const isOnline = d.isOnline === true || String(d.status || "").toLowerCase() === "online";
-      setStatus(isOnline);
+      setStatus(d.isOnline === true || String(d.status || "").toLowerCase() === "online");
     });
   }
 
@@ -1646,9 +1656,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     try {
       const res = await fetch(url, { method: "POST", body: formData });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error?.message || `Upload failed (${res.status})`);
-      }
+      if (!res.ok) throw new Error(data?.error?.message || `Upload failed (${res.status})`);
       return data.secure_url;
     } catch (err) {
       if (attempt < 2) {
@@ -1659,7 +1667,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
   }
 
-  // ✅ 3) फिक्स्ड और मल्टी-फाइल Preview Box (फोटो + PDF + वीडियो सब एक साथ)
+  // ✅ 3) WhatsApp जैसा बड़ा, साफ और Caption वाला Preview Bar (Composer के ठीक ऊपर)
   let pendingFiles = [];
   let previewBar = null;
 
@@ -1668,15 +1676,20 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     previewBar = document.createElement("div");
     previewBar.id = "waPreviewBar";
     previewBar.style.cssText =
-      "display:none;position:fixed;left:8px;right:8px;bottom:68px;box-sizing:border-box;align-items:center;gap:10px;padding:8px 12px;background:#f0f2f5;border:1px solid #d9dee2;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.14);z-index:999;";
+      "display:none;position:fixed;left:8px;right:8px;bottom:76px;box-sizing:border-box;flex-direction:column;gap:8px;padding:10px 12px;background:#ffffff;border:1px solid #d9dee2;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,0.18);z-index:99990;";
     previewBar.innerHTML = `
-      <div id="waPrevThumb" style="width:46px;height:46px;border-radius:8px;overflow:hidden;background:#e1e7eb;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"></div>
-      <div style="flex:1;min-width:0;">
-        <div id="waPrevName" style="font-size:13px;font-weight:600;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-        <div id="waPrevSub" style="font-size:11px;color:#667781;">Ready to send</div>
+      <div style="display:flex;align-items:center;gap:10px;width:100%;">
+        <div id="waPrevThumb" style="width:48px;height:48px;border-radius:10px;overflow:hidden;background:#e1e7eb;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"></div>
+        <div style="flex:1;min-width:0;">
+          <div id="waPrevName" style="font-size:14px;font-weight:600;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div id="waPrevSub" style="font-size:12px;color:#667781;">Ready to send</div>
+        </div>
+        <button id="waPrevClose" type="button" style="background:#f0f2f5;color:#54656f;border:none;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
       </div>
-      <button id="waPrevSend" type="button" style="background:#00a884;color:#fff;border:none;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;">Send</button>
-      <button id="waPrevClose" type="button" style="background:#e9edef;color:#54656f;border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
+      <div style="display:flex;align-items:center;gap:8px;width:100%;">
+        <input id="waPrevCaption" type="text" placeholder="Add a caption..." style="flex:1;border:1px solid #d9dee2;border-radius:20px;padding:9px 14px;font-size:14px;outline:none;background:#f0f2f5;color:#111b21;" />
+        <button id="waPrevSend" type="button" style="background:#00a884;color:#fff;border:none;border-radius:22px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;flex-shrink:0;">Send ➤</button>
+      </div>
     `;
     document.body.appendChild(previewBar);
     document.getElementById("waPrevClose").onclick = clearPendingPreview;
@@ -1686,11 +1699,19 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
   function clearPendingPreview() {
     pendingFiles = [];
+    const cap = document.getElementById("waPrevCaption");
+    if (cap) cap.value = "";
     if (previewBar) previewBar.style.display = "none";
   }
 
   function showPendingPreview(file, kind) {
     const bar = ensurePreviewBar();
+    const composer = document.querySelector(".composer-area") || document.querySelector(".composer");
+    if (composer) {
+      const rect = composer.getBoundingClientRect();
+      bar.style.bottom = Math.max(74, window.innerHeight - rect.top + 8) + "px";
+    }
+
     pendingFiles.push({ file, kind });
 
     const thumb = document.getElementById("waPrevThumb");
@@ -1700,7 +1721,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
 
     nameEl.textContent = count > 1 ? `${count} files selected` : (file.name || "Attachment");
-    subPrev.textContent = count > 1 ? `Ready to send all ${count} files` : `${sizeMB} MB • Ready to send`;
+    subPrev.textContent = count > 1 ? `Will send together as WhatsApp album/list` : `${sizeMB} MB • Ready to send`;
 
     thumb.innerHTML = "";
     if ((file.type || "").startsWith("image/")) {
@@ -1721,17 +1742,27 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   async function sendPendingMedia() {
     if (!pendingFiles.length) return;
     const list = [...pendingFiles];
-    const inputEl = document.getElementById("msgInput");
-    const caption = inputEl ? inputEl.value.trim() : "";
-    if (inputEl) inputEl.value = "";
+    const capEl = document.getElementById("waPrevCaption");
+    const caption = capEl ? capEl.value.trim() : "";
     clearPendingPreview();
+
+    const images = list.filter((item) => (item.file.type || "").startsWith("image/"));
+    const others = list.filter((item) => !(item.file.type || "").startsWith("image/"));
+
+    if (images.length > 1) {
+      await sendImageAlbumToFirestore(images, caption);
+      for (let i = 0; i < others.length; i++) {
+        await sendToFirestore("", others[i].file, others[i].kind || "file");
+      }
+      return;
+    }
 
     for (let i = 0; i < list.length; i++) {
       await sendToFirestore(i === 0 ? caption : "", list[i].file, list[i].kind || "file");
     }
   }
 
-  // ✅ 4) WhatsApp जैसा Long-Press Multi-Select Delete बार
+  // ✅ 4) असली WhatsApp जैसा Top Action Bar (Reply + Share/Forward + Multi-Select Delete)
   let selectMode = false;
   const selectedMsgIds = new Set();
   let selectBar = null;
@@ -1741,25 +1772,35 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     selectBar = document.createElement("div");
     selectBar.id = "waSelectBar";
     selectBar.style.cssText =
-      "display:none;position:fixed;top:0;left:0;right:0;height:56px;background:#008069;color:#fff;align-items:center;justify-content:space-between;padding:0 14px;z-index:1000;box-shadow:0 2px 6px rgba(0,0,0,0.2);font-family:inherit;";
+      "display:none;position:fixed;top:0;left:0;right:0;height:76px;background:#008069;color:#fff;align-items:center;justify-content:space-between;padding:0 14px;z-index:99999;box-shadow:0 2px 10px rgba(0,0,0,0.28);font-family:inherit;";
     selectBar.innerHTML = `
       <div style="display:flex;align-items:center;gap:14px;">
-        <button id="waSelClose" type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
-        <span id="waSelCount" style="font-size:17px;font-weight:600;">0 selected</span>
+        <button id="waSelClose" type="button" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;padding:6px;">✕</button>
+        <span id="waSelCount" style="font-size:19px;font-weight:600;">1</span>
       </div>
-      <button id="waSelDelete" type="button" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:6px 10px;">🗑️ Delete</button>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button id="waSelReply" type="button" title="Reply" style="background:none;border:none;color:#fff;font-size:21px;cursor:pointer;padding:8px 10px;">↩️</button>
+        <button id="waSelShare" type="button" title="Share / Forward" style="background:none;border:none;color:#fff;font-size:21px;cursor:pointer;padding:8px 10px;">↗️</button>
+        <button id="waSelDelete" type="button" title="Delete" style="background:none;border:none;color:#fff;font-size:21px;cursor:pointer;padding:8px 10px;">🗑️</button>
+      </div>
     `;
     document.body.appendChild(selectBar);
     document.getElementById("waSelClose").onclick = exitSelectMode;
     document.getElementById("waSelDelete").onclick = deleteSelectedMessages;
+    document.getElementById("waSelReply").onclick = replySelectedMessage;
+    document.getElementById("waSelShare").onclick = shareSelectedMessage;
     return selectBar;
   }
 
   function updateSelectBar() {
     const bar = ensureSelectBar();
-    const countEl = document.getElementById("waSelCount");
-    countEl.textContent = `${selectedMsgIds.size} selected`;
+    const count = selectedMsgIds.size;
+    document.getElementById("waSelCount").textContent = `${count} selected`;
+    // Reply और Share सिर्फ़ 1 मैसेज सेलेक्ट होने पर दिखाएं
+    document.getElementById("waSelReply").style.display = count === 1 ? "inline-flex" : "none";
+    document.getElementById("waSelShare").style.display = count === 1 ? "inline-flex" : "none";
     bar.style.display = selectMode ? "flex" : "none";
+    if (oldMenu) oldMenu.classList.remove("open");
   }
 
   function toggleMsgSelection(el) {
@@ -1791,6 +1832,39 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     updateSelectBar();
   }
 
+  function replySelectedMessage() {
+    const [id] = [...selectedMsgIds];
+    const el = msgElements.get(id);
+    if (!el) return;
+    const inputEl = document.getElementById("textInput");
+    const txt = (el.dataset.fileName && el.dataset.fileName !== "file")
+      ? `📎 ${el.dataset.fileName}`
+      : el.innerText.replace(/\n?\d{1,2}:\d{2}\s*✓✓?$/, "").trim();
+    exitSelectMode();
+    if (inputEl) {
+      inputEl.value = txt.slice(0, 300) + "\n";
+      inputEl.focus();
+      inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+
+  async function shareSelectedMessage() {
+    const [id] = [...selectedMsgIds];
+    const el = msgElements.get(id);
+    if (!el) return;
+    const url = el.dataset.fileUrl || "";
+    const txt = el.innerText.replace(/\n?\d{1,2}:\d{2}\s*✓✓?$/, "").trim();
+    exitSelectMode();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: el.dataset.fileName || "Message", text: txt, url: url || undefined });
+      } else {
+        await navigator.clipboard.writeText(url || txt);
+        if (typeof toast === "function") toast("Copied!");
+      }
+    } catch (_) {}
+  }
+
   async function deleteSelectedMessages() {
     if (!selectedMsgIds.size || !chatId) return;
     const ids = [...selectedMsgIds];
@@ -1815,7 +1889,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         if (!el.dataset.msgId) return;
         selectMode = true;
         toggleMsgSelection(el);
-      }, 500);
+      }, 450);
     };
     const cancel = () => clearTimeout(pressTimer);
 
@@ -1857,8 +1931,9 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
   }
 
-  function formatPreview(text, kind, fileName) {
+  function formatPreview(text, kind, fileName, count) {
     if (text && !text.startsWith("http")) return text.trim();
+    if (kind === "album") return `📷 ${count || ""} Photos`.trim();
     if (kind === "giphy_gif") return "🎞️ GIF";
     if (kind === "giphy_sticker") return "💟 Sticker";
     if (kind === "image") return "📷 Photo";
@@ -1881,7 +1956,32 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     el.dataset.fileName = data.fileName || "file";
     el.dataset.fileType = data.fileType || "";
 
-    if (data.kind === "image" || (data.fileType || "").startsWith("image/")) {
+    if (data.kind === "album" && Array.isArray(data.mediaUrls) && data.mediaUrls.length) {
+      const grid = document.createElement("div");
+      grid.style.cssText =
+        "display:grid;grid-template-columns:repeat(2, 1fr);gap:3px;width:240px;border-radius:8px;overflow:hidden;cursor:pointer;";
+      const showCount = Math.min(4, data.mediaUrls.length);
+      for (let i = 0; i < showCount; i++) {
+        const cell = document.createElement("div");
+        cell.style.cssText = "position:relative;width:100%;height:118px;overflow:hidden;background:#111;";
+        const img = document.createElement("img");
+        img.src = data.mediaUrls[i];
+        img.loading = "lazy";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+        img.onclick = () => !selectMode && typeof openMedia === "function" && openMedia(data.mediaUrls[i], "Photo", el);
+        cell.appendChild(img);
+
+        if (i === 3 && data.mediaUrls.length > 4) {
+          const overlay = document.createElement("div");
+          overlay.textContent = `+${data.mediaUrls.length - 3}`;
+          overlay.style.cssText =
+            "position:absolute;inset:0;background:rgba(0,0,0,0.52);color:#fff;font-size:24px;font-weight:600;display:flex;align-items:center;justify-content:center;pointer-events:none;";
+          cell.appendChild(overlay);
+        }
+        grid.appendChild(cell);
+      }
+      el.appendChild(grid);
+    } else if (data.kind === "image" || (data.fileType || "").startsWith("image/")) {
       const img = document.createElement("img");
       img.className = "media";
       img.src = data.mediaUrl;
@@ -1912,7 +2012,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
     if (data.text) {
       const cap = document.createElement("div");
-      cap.style.cssText = "padding:4px 6px 2px;font-size:14px;";
+      cap.style.cssText = "padding:5px 6px 2px;font-size:14px;color:#111b21;";
       cap.textContent = data.text;
       el.appendChild(cap);
     }
@@ -1939,13 +2039,63 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
     if (msgId) msgElements.set(msgId, el);
     attachLongPress(el);
-    if (typeof wireMessageActions === "function") wireMessageActions(el);
     return el;
+  }
+
+  async function sendImageAlbumToFirestore(images, caption) {
+    if (!myUid || !targetUid || !chatId) return;
+    try {
+      if (typeof toast === "function") toast(`Uploading ${images.length} photos...`);
+      const urls = [];
+      for (const item of images) {
+        urls.push(await uploadToCloudinary(item.file));
+      }
+
+      const newMsgRef = doc(collection(db, "chats", chatId, "messages"));
+      renderedIds.add(newMsgRef.id);
+
+      const payload = {
+        senderId: myUid,
+        receiverId: targetUid,
+        text: String(caption || ""),
+        kind: "album",
+        mediaUrl: urls[0] || "",
+        mediaUrls: urls,
+        fileName: `${urls.length} photos`,
+        fileType: "image/album",
+        read: false,
+        createdAt: serverTimestamp(),
+        timestamp: new Date().toISOString()
+      };
+
+      await setDoc(newMsgRef, payload);
+      renderRemoteMedia(payload, "sent", newMsgRef.id);
+      if (typeof toast === "function") toast("Album sent!");
+
+      const headerImg = document.querySelector("#contactAvatar img");
+      const realTargetPhoto = (headerImg && !headerImg.src.startsWith("blob:") ? headerImg.src : "") || targetPhoto || "";
+
+      await setDoc(doc(db, "chats", chatId), {
+        users: [myUid, targetUid],
+        lastMessage: formatPreview(caption, "album", "", urls.length),
+        lastSenderId: myUid,
+        updatedAt: serverTimestamp(),
+        participants: {
+          [myUid]: {
+            name: window.currentUserProfile?.name || auth.currentUser?.displayName || "Member",
+            photo: window.currentUserProfile?.photoURL || auth.currentUser?.photoURL || ""
+          },
+          [targetUid]: { name: targetName, age: targetAge, photo: realTargetPhoto }
+        }
+      }, { merge: true });
+    } catch (err) {
+      console.error("[RedChilli Chat] Album error:", err);
+      if (typeof toast === "function") toast("Error: " + (err.message || "Could not send album"));
+    }
   }
 
   async function sendToFirestore(text, file, kind, localEl = null) {
     if (!myUid || !targetUid || !chatId) return;
-
     try {
       const newMsgRef = doc(collection(db, "chats", chatId, "messages"));
       renderedIds.add(newMsgRef.id);
@@ -1988,7 +2138,6 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       };
 
       await setDoc(newMsgRef, payload);
-
       if (file && mediaUrl && finalKind !== "audio") {
         renderRemoteMedia(payload, "sent", newMsgRef.id);
       }
@@ -2006,11 +2155,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
             name: window.currentUserProfile?.name || auth.currentUser?.displayName || "Member",
             photo: window.currentUserProfile?.photoURL || auth.currentUser?.photoURL || ""
           },
-          [targetUid]: {
-            name: targetName,
-            age: targetAge,
-            photo: realTargetPhoto
-          }
+          [targetUid]: { name: targetName, age: targetAge, photo: realTargetPhoto }
         }
       }, { merge: true });
     } catch (err) {
@@ -2027,13 +2172,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         return null;
       }
       const el = prevAddMessage.apply(this, arguments);
-      if (
-        (!opts || !opts.noSave) &&
-        (!opts || opts.direction !== "received") &&
-        (text || file) &&
-        myUid &&
-        targetUid
-      ) {
+      if ((!opts || !opts.noSave) && (!opts || opts.direction !== "received") && (text || file) && myUid && targetUid) {
         sendToFirestore(text, file, kind, el);
       }
       return el;
@@ -2045,7 +2184,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     myUid = user.uid;
     chatId = [myUid, targetUid].sort().join("_");
 
-    // ✅ खुद का लाइव Online / Offline स्टेटस अपडेट करें (ताकि दोनों ईमेल Online दिखें)
+    // ✅ खुद का लाइव Online / Offline स्टेटस अपडेट करें
     setDoc(doc(db, "users", myUid), { isOnline: true, status: "online" }, { merge: true }).catch(() => {});
     window.addEventListener("beforeunload", () => {
       setDoc(doc(db, "users", myUid), { isOnline: false, status: "offline" }, { merge: true }).catch(() => {});
@@ -2068,9 +2207,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         }
 
         if (change.type === "modified") {
-          if (direction === "sent" && msgElements.has(id)) {
-            updateTickUI(msgElements.get(id), !!d.read);
-          }
+          if (direction === "sent" && msgElements.has(id)) updateTickUI(msgElements.get(id), !!d.read);
           return;
         }
 
@@ -2081,14 +2218,12 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         }
 
         if (renderedIds.has(id)) {
-          if (direction === "sent" && msgElements.has(id)) {
-            updateTickUI(msgElements.get(id), !!d.read);
-          }
+          if (direction === "sent" && msgElements.has(id)) updateTickUI(msgElements.get(id), !!d.read);
           return;
         }
         renderedIds.add(id);
 
-        if (d.mediaUrl) {
+        if (d.mediaUrl || (d.kind === "album" && Array.isArray(d.mediaUrls))) {
           renderRemoteMedia(d, direction, id);
         } else if (typeof window.addMessage === "function") {
           const el = window.addMessage(d.text || "", null, d.kind || "text", {
@@ -2110,6 +2245,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     });
   });
 </script>
+
 
 </body>
 </html>
