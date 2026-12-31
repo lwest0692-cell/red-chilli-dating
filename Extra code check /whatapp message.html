@@ -1561,6 +1561,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     getFirestore,
     doc,
     setDoc,
+    updateDoc,
     collection,
     query,
     orderBy,
@@ -1574,7 +1575,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     projectId: "redchilli-online-dating"
   };
 
-  // ✅ Cloudinary Settings (Free Plan)
+  // ✅ Cloudinary Settings (Free Plan Limits: Image/PDF 10MB, Video 95MB)
   const CLOUDINARY_CLOUD_NAME = "deeysqlz";
   const CLOUDINARY_UPLOAD_PRESET = "Euk5uuf1";
 
@@ -1590,15 +1591,36 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   const urlStatus = (params.get("status") || "offline").toLowerCase();
   const subEl = document.getElementById("contactSub");
 
-  // ✅ 1) Online/Offline लाइव स्टेटस (पक्का लॉक)
-  function setStatus(isOnline) {
+  // ✅ 1) Online/Offline लाइव स्टेटस + "Message" ओवरराइट रोकने वाला पक्का गार्ड
+  let lastKnownOnline = urlStatus === "online";
+
+  function applyStatusText() {
     if (!subEl) return;
-    subEl.textContent = isOnline ? "● Online" : "○ Offline";
-    subEl.style.color = isOnline ? "#00a884" : "#667781";
-    subEl.style.fontWeight = isOnline ? "600" : "400";
+    const wanted = lastKnownOnline ? "● Online" : "○ Offline";
+    if (subEl.textContent !== wanted) {
+      subEl.textContent = wanted;
+    }
+    subEl.style.color = lastKnownOnline ? "#00a884" : "#667781";
+    subEl.style.fontWeight = lastKnownOnline ? "600" : "400";
   }
 
-  setStatus(urlStatus === "online");
+  function setStatus(isOnline) {
+    lastKnownOnline = !!isOnline;
+    applyStatusText();
+  }
+
+  // अगर कोई पुराना कोड contactSub को बदलकर "Message" करे तो तुरंत वापस Online/Offline करें
+  if (subEl && typeof MutationObserver !== "undefined") {
+    const statusObserver = new MutationObserver(() => {
+      const txt = (subEl.textContent || "").trim();
+      if (txt !== "● Online" && txt !== "○ Offline") {
+        applyStatusText();
+      }
+    });
+    statusObserver.observe(subEl, { childList: true, characterData: true, subtree: true });
+  }
+
+  setStatus(lastKnownOnline);
   if (targetUid) {
     onSnapshot(doc(db, "users", targetUid), (snap) => {
       if (!snap.exists()) return;
@@ -1617,7 +1639,8 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       fileName.endsWith(".pdf") ||
       (!fileType.startsWith("image/") && !fileType.startsWith("video/") && !fileType.startsWith("audio/"));
 
-    const maxMB = fileType.startsWith("video/") ? 95 : (isPdfOrDoc ? 10 : 20);
+    // Cloudinary Free Plan की पक्की लिमिट
+    const maxMB = fileType.startsWith("video/") ? 95 : 10;
     if (file.size > maxMB * 1024 * 1024) {
       throw new Error(`File too large! Max allowed: ${maxMB} MB`);
     }
@@ -1643,7 +1666,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     }
   }
 
-  // ✅ 3) असली WhatsApp जैसा Preview Box (Composer के ठीक ऊपर, बिना इनपुट बॉक्स दबाए)
+  // ✅ 3) असली WhatsApp जैसा Preview Box (Composer के ठीक ऊपर)
   let pendingFile = null;
   let pendingKind = null;
   let previewBar = null;
@@ -1667,9 +1690,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       <button id="waPrevClose" type="button" style="background:#e9edef;color:#54656f;border:none;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer;flex-shrink:0;">✕</button>
     `;
 
-    const parent = composer.parentElement;
-    parent.insertBefore(previewBar, composer);
-
+    composer.parentElement.insertBefore(previewBar, composer);
     document.getElementById("waPrevClose").onclick = clearPendingPreview;
     document.getElementById("waPrevSend").onclick = sendPendingMedia;
     return previewBar;
@@ -1726,11 +1747,27 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     await sendToFirestore(caption, fileToSend, kindToSend);
   }
 
-  // ✅ 4) LIVE Firebase 1-to-1 Chat + Media
+  // ✅ 4) LIVE Firebase 1-to-1 Chat + Real Read Receipts (✓ -> Blue ✓✓)
   let myUid = null;
   let chatId = null;
   let unsubMessages = null;
   const renderedIds = new Set();
+  const msgElements = new Map(); // हर मैसेज का DOM एलिमेंट याद रखें ताकि टिक को लाइव ब्लू कर सकें
+
+  function updateTickUI(el, isRead) {
+    if (!el) return;
+    const ticks = el.querySelector(".ticks");
+    if (!ticks) return;
+    if (isRead) {
+      ticks.textContent = "✓✓";
+      ticks.classList.add("read");
+      ticks.style.color = "#53bdeb"; // असली WhatsApp ब्लू टिक
+    } else {
+      ticks.textContent = "✓";
+      ticks.classList.remove("read");
+      ticks.style.color = "#8696a0"; // ग्रे सिंगल टिक
+    }
+  }
 
   function formatPreview(text, kind, fileName) {
     if (text && !text.startsWith("http")) return text.trim();
@@ -1743,13 +1780,15 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     return "Message";
   }
 
-  function renderRemoteMedia(data, direction) {
+  function renderRemoteMedia(data, direction, msgId = "") {
     const stamp = data.timestamp || new Date().toISOString();
+    const isRead = !!data.read;
     const el = document.createElement("div");
     el.className = "msg" + (direction === "received" ? " received" : "");
+    if (msgId) el.dataset.msgId = msgId;
     el.dataset.timestamp = stamp;
     el.dataset.direction = direction;
-    el.dataset.status = "read";
+    el.dataset.status = isRead ? "read" : "sent";
     el.dataset.fileUrl = data.mediaUrl || "";
     el.dataset.fileName = data.fileName || "file";
     el.dataset.fileType = data.fileType || "";
@@ -1797,8 +1836,9 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
     meta.appendChild(tm);
     if (direction === "sent") {
       const ticks = document.createElement("span");
-      ticks.className = "ticks read";
-      ticks.textContent = "✓✓";
+      ticks.className = "ticks" + (isRead ? " read" : "");
+      ticks.textContent = isRead ? "✓✓" : "✓";
+      ticks.style.color = isRead ? "#53bdeb" : "#8696a0";
       meta.appendChild(ticks);
     }
     el.appendChild(meta);
@@ -1809,16 +1849,22 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
       box.appendChild(el);
       box.scrollTop = box.scrollHeight;
     }
+    if (msgId) msgElements.set(msgId, el);
     if (typeof wireMessageActions === "function") wireMessageActions(el);
+    return el;
   }
 
-  async function sendToFirestore(text, file, kind) {
+  async function sendToFirestore(text, file, kind, localEl = null) {
     if (!myUid || !targetUid || !chatId) return;
 
     try {
       const newMsgRef = doc(collection(db, "chats", chatId, "messages"));
-      // ✅ यही 1 लाइन डबल मैसेज रोकती है!
       renderedIds.add(newMsgRef.id);
+      if (localEl) {
+        localEl.dataset.msgId = newMsgRef.id;
+        msgElements.set(newMsgRef.id, localEl);
+        updateTickUI(localEl, false);
+      }
 
       let mediaUrl = "";
       let fileName = "";
@@ -1846,6 +1892,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         mediaUrl,
         fileName,
         fileType,
+        read: false, // पहले अनरीड (सिंगल टिक ✓)
         createdAt: serverTimestamp(),
         timestamp: new Date().toISOString()
       };
@@ -1854,7 +1901,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
       // वॉइस नोट पहले ही स्क्रीन पर आ चुका है, इसलिए उसे दोबारा न दिखाएं
       if (file && mediaUrl && finalKind !== "audio") {
-        renderRemoteMedia(payload, "sent");
+        renderRemoteMedia(payload, "sent", newMsgRef.id);
       }
 
       const headerImg = document.querySelector("#contactAvatar img");
@@ -1899,7 +1946,7 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
         myUid &&
         targetUid
       ) {
-        sendToFirestore(text, file, kind);
+        sendToFirestore(text, file, kind, el);
       }
       return el;
     };
@@ -1915,23 +1962,46 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
 
     unsubMessages = onSnapshot(q, (snap) => {
       snap.docChanges().forEach((change) => {
-        if (change.type !== "added") return;
         const id = change.doc.id;
-        if (renderedIds.has(id)) return;
-        renderedIds.add(id);
-
         const d = change.doc.data() || {};
         const direction = d.senderId === myUid ? "sent" : "received";
 
+        // ✅ जब सामने वाला मैसेज देख ले (read: true), तो लाइव ब्लू टिक ✓✓ कर दें
+        if (change.type === "modified") {
+          if (direction === "sent" && msgElements.has(id)) {
+            updateTickUI(msgElements.get(id), !!d.read);
+          }
+          return;
+        }
+
+        if (change.type !== "added") return;
+
+        // ✅ अगर सामने वाले का नया मैसेज हमें मिला है और हमने चैट खोली हुई है, तो उसे read: true मार्क करें
+        if (direction === "received" && d.read !== true) {
+          updateDoc(doc(db, "chats", chatId, "messages", id), { read: true }).catch(() => {});
+        }
+
+        if (renderedIds.has(id)) {
+          if (direction === "sent" && msgElements.has(id)) {
+            updateTickUI(msgElements.get(id), !!d.read);
+          }
+          return;
+        }
+        renderedIds.add(id);
+
         if (d.mediaUrl) {
-          renderRemoteMedia(d, direction);
+          renderRemoteMedia(d, direction, id);
         } else if (typeof window.addMessage === "function") {
-          window.addMessage(d.text || "", null, d.kind || "text", {
+          const el = window.addMessage(d.text || "", null, d.kind || "text", {
             timestamp: d.timestamp || new Date().toISOString(),
             direction,
-            status: "read",
+            status: d.read ? "read" : "sent",
             noSave: true
           });
+          if (el) {
+            msgElements.set(id, el);
+            if (direction === "sent") updateTickUI(el, !!d.read);
+          }
         }
       });
     }, (err) => {
