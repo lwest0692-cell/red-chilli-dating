@@ -2736,21 +2736,30 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
   <!--ye pdf all file khulta hai-->
   <script>
   async function forceDownloadFile(url, fileName) {
-    try {
-      const res = await fetch(url);
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = fileName || "file";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-    } catch (e) {
-      window.open(url, "_blank", "noopener,noreferrer");
-    }
+  // 1. If URL is from Cloudinary, force direct download header (works in ALL browsers)
+  let directUrl = url;
+  if (url.includes("res.cloudinary.com") && url.includes("/upload/") && !url.includes("fl_attachment")) {
+    directUrl = url.replace("/upload/", "/upload/fl_attachment/");
   }
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("fetch failed");
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = fileName || "file";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+  } catch (e) {
+    // 2. Fallback: open direct attachment URL (always triggers download)
+    window.open(directUrl, "_blank", "noopener,noreferrer");
+  }
+}
 
   function openFilePreview(fileUrl, fileName = "file") {
     const ext = (fileName.split(".").pop() || "").toLowerCase();
