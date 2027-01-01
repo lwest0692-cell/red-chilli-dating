@@ -902,9 +902,8 @@ document.addEventListener("click", async (e) => {
     try {
       const photoInput = document.getElementById("providerPhotoInput") ||
         document.querySelector('#providerFormContainer input[type="file"][accept*="image"]');
-      const kycInput = document.getElementById("providerKycInput") ||
-        document.querySelector('#providerFormContainer input[type="file"][accept*="pdf"]');
-
+      const kycInput = document.getElementById("providerKyc");
+ 
       const verificationPhotoUrl = (photoInput && photoInput.files?.[0])
         ? await uploadProviderFile(photoInput.files[0])
         : (window.currentUserProfile?.photoURL || user.photoURL || "");
