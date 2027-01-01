@@ -841,6 +841,9 @@ onAuthStateChanged(auth, (user) => {
 (() => {
   "use strict";
 
+  const CLOUDINARY_CLOUD_NAME = "deeysqlz";
+  const CLOUDINARY_UPLOAD_PRESET = "euk5uuf1";
+
   function getDb() {
     if (typeof firebase === "undefined" || !firebase.firestore) return null;
     return firebase.firestore();
@@ -865,23 +868,48 @@ onAuthStateChanged(auth, (user) => {
     if (dash) dash.style.display = sectionId === "dash" ? "block" : "none";
   }
 
-  // प्रोवाइडर का असली डेटा लोड करके डैशबोर्ड पर दिखाना
-  async function loadProviderState() {
+  // Upload image/PDF file to Cloudinary and return secure_url
+  async function uploadFileToCloudinary(file) {
+    if (!file) return "";
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    formData.append("folder", "redchilli_provider_kyc");
+
+    const res = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
+      { method: "POST", body: formData }
+    );
+    const json = await res.json();
+    if (!json || !json.secure_url) {
+      throw new Error("File upload failed.");
+    }
+    return json.secure_url;
+  }
+
+  let unsubProvider = null;
+
+  // Real-time sync for Provider Dashboard
+  function listenProviderState() {
     const user = getCurrentUser();
     const db = getDb();
     if (!user || !db) return;
 
-    try {
-      const doc = await db.collection("providers").doc(user.uid).get();
+    if (unsubProvider) {
+      unsubProvider();
+      unsubProvider = null;
+    }
+
+    unsubProvider = db.collection("providers").doc(user.uid).onSnapshot((doc) => {
       if (!doc.exists) {
         showSection("hero");
         return;
       }
 
-      const data = doc.data();
+      const data = doc.data() || {};
       showSection("dash");
 
-      // नाम और ID अपडेट करें
+      // Name & Verification Badge
       const nameEl = document.getElementById("providerProfileName");
       if (nameEl) {
         const badge = data.status === "approved" ? "✓ Verified" : `⏳ ${data.status || "Pending"}`;
@@ -889,19 +917,21 @@ onAuthStateChanged(auth, (user) => {
       }
 
       const idEl = document.getElementById("providerProfileId");
-      if (idEl) idEl.textContent = `Provider ID: ${user.uid.slice(0, 8).toUpperCase()} · Status: ${data.status || "pending"}`;
+      if (idEl) {
+        idEl.textContent = `Provider ID: ${user.uid.slice(0, 8).toUpperCase()} · Status: ${data.status || "pending"}`;
+      }
 
-      // Online / Offline बटन और स्टेटस
+      // Online / Offline Control Center
       const statusText = document.getElementById("providerStatusText");
       const toggleBtn = document.getElementById("toggleOnlineBtn");
       const isOnline = data.isOnline === true;
       if (statusText) {
-        statusText.textContent = isOnline ? "● Online & Receiving Calls" : "● Offline";
+        statusText.textContent = isOnline ? "● Online & Receiving Requests" : "● Offline - Not Receiving Requests";
         statusText.style.color = isOnline ? "#2e7d32" : "#777";
       }
       if (toggleBtn) {
         toggleBtn.textContent = isOnline ? "Go Offline" : "Go Online";
-        toggleBtn.style.background = isOnline ? "#2e7d32" : "#555";
+        toggleBtn.style.background = isOnline ? "#2e7d32" : "#c62828";
       }
 
       // Active Services
@@ -912,70 +942,112 @@ onAuthStateChanged(auth, (user) => {
         if (data.services?.video) badges.push(`🎥 Video (₹${data.rates?.video || 50}/5m)`);
         if (data.services?.chat) badges.push(`💬 Paid Chat`);
         svcWrap.innerHTML = badges.length
-          ? badges.map(b => `<span style="background:#ffe0e6;color:#c70d32;padding:8px 14px;border-radius:10px;font-weight:700;font-size:13px;">${b}</span>`).join("")
+          ? badges.map((b) => `<span style="background:#e8f5e9;color:#2e7d32;padding:8px 14px;border-radius:10px;font-weight:700;font-size:13px;margin-right:6px;">${b}</span>`).join("")
           : "<span>No active services selected.</span>";
       }
 
-      // असली Wallet बैलेंस
-      const available = Number(data.availableBalance || 0);
-      const fee = Number(data.platformFeeTotal || 0);
+      // Real Earnings, Sessions & Wallet
+      const totalEarnings = Number(data.totalEarnings || 0);
+      const platformFee = Number(data.platformFeeTotal || Math.round(totalEarnings * 0.2));
+      const available = Number(data.availableBalance ?? (totalEarnings - platformFee));
       const withdrawn = Number(data.totalWithdrawn || 0);
+      const totalSessions = Number(data.totalSessions || 0);
 
+      const earnEl = document.getElementById("providerTotalEarnings");
+      const payoutEl = document.getElementById("providerAvailablePayout");
+      const sessEl = document.getElementById("providerTotalSessions");
       const avEl = document.getElementById("walletAvailable");
       const penEl = document.getElementById("walletPending");
       const wdEl = document.getElementById("walletWithdrawn");
+
+      if (earnEl) earnEl.textContent = `₹${totalEarnings}`;
+      if (payoutEl) payoutEl.textContent = `₹${available}`;
+      if (sessEl) sessEl.textContent = `${totalSessions} Sessions`;
       if (avEl) avEl.textContent = `₹${available}`;
-      if (penEl) penEl.textContent = `₹${fee}`;
+      if (penEl) penEl.textContent = `₹${platformFee}`;
       if (wdEl) wdEl.textContent = `₹${withdrawn}`;
-    } catch (err) {
-      console.error("Provider load error:", err);
-    }
+    }, (err) => {
+      console.error("Provider realtime listener error:", err);
+    });
   }
 
-  // बटन क्लिक इवेंट्स
+  // Bind UI Events
   function bindEvents() {
     document.getElementById("openProviderFormBtn")?.addEventListener("click", () => showSection("form"));
     document.getElementById("backToProviderBanner")?.addEventListener("click", () => showSection("hero"));
     document.getElementById("editProviderServicesBtn")?.addEventListener("click", () => showSection("form"));
 
-    // 1. Application Submit (Firestore में सेव करना)
+    // 1. Submit Provider Application + Verification Photo + KYC Document
     document.getElementById("submitProviderApp")?.addEventListener("click", async () => {
       const user = getCurrentUser();
       const db = getDb();
-      if (!user) return notify("पहले लॉग-इन करें भाई!");
-      if (!db) return notify("Firebase कनेक्ट नहीं है!");
+      if (!user || !db) return;
 
       const agree = document.getElementById("agreeCompliance")?.checked;
-      if (!agree) return notify("कृपया 18+ और Terms वाले बॉक्स पर टिक करें।");
+      if (!agree) return notify("Please check the 18+ and Terms box.");
 
-      const payload = {
-        uid: user.uid,
-        email: user.email || "",
-        name: document.getElementById("providerCardName")?.textContent?.trim() || user.displayName || "Provider",
-        services: {
-          audio: !!document.getElementById("serviceAudio")?.checked,
-          video: !!document.getElementById("serviceVideo")?.checked,
-          chat: !!document.getElementById("serviceChat")?.checked,
-        },
-        rates: {
-          audio: Number(document.getElementById("audioRate")?.value || 20),
-          video: Number(document.getElementById("videoRate")?.value || 50),
-        },
-        status: "pending",
-        isOnline: false,
-        availableBalance: 0,
-        platformFeeTotal: 0,
-        totalWithdrawn: 0,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      };
+      const submitBtn = document.getElementById("submitProviderApp");
+      const oldText = submitBtn ? submitBtn.textContent : "";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+      }
 
       try {
+        // Optional Verification Photo Upload
+        const photoInput = document.getElementById("providerPhotoInput") ||
+          document.querySelector('input[type="file"][accept*="image"]');
+        let verificationPhotoUrl = window.currentUserProfile?.photoURL || user.photoURL || "";
+        if (photoInput && photoInput.files && photoInput.files[0]) {
+          verificationPhotoUrl = await uploadFileToCloudinary(photoInput.files[0]);
+        }
+
+        // Optional KYC / Govt ID PDF Upload
+        const kycInput = document.getElementById("providerKycInput") ||
+          document.querySelector('input[type="file"][accept*="pdf"]');
+        let kycDocUrl = "";
+        let kycDocName = "";
+        if (kycInput && kycInput.files && kycInput.files[0]) {
+          const kycFile = kycInput.files[0];
+          kycDocName = kycFile.name || "kyc_document";
+          kycDocUrl = await uploadFileToCloudinary(kycFile);
+        }
+
+        const payload = {
+          uid: user.uid,
+          email: user.email || "",
+          name: document.getElementById("providerCardName")?.textContent?.trim() || user.displayName || "Provider",
+          agreeCompliance: true,
+          verificationPhotoUrl,
+          services: {
+            audio: !!document.getElementById("serviceAudio")?.checked,
+            video: !!document.getElementById("serviceVideo")?.checked,
+            chat: !!document.getElementById("serviceChat")?.checked,
+          },
+          rates: {
+            audio: Number(document.getElementById("audioRate")?.value || 20),
+            video: Number(document.getElementById("videoRate")?.value || 50),
+          },
+          status: "pending",
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        };
+
+        if (kycDocUrl) {
+          payload.kycDocUrl = kycDocUrl;
+          payload.kycDocName = kycDocName;
+        }
+
         await db.collection("providers").doc(user.uid).set(payload, { merge: true });
-        notify("✅ Application सबमिट हो गई! Admin रिव्यू के बाद Active होगी।");
-        loadProviderState();
+        notify("✅ Application & KYC details saved! Active after Admin review.");
+        showSection("dash");
       } catch (err) {
         console.error(err);
-        notify("Error: " + (err.message || "Application सेव नहीं हो पाई।"));
+        notify("Error: " + (err.message || "Could not save application."));
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = oldText;
+        }
       }
     });
 
@@ -994,24 +1066,23 @@ onAuthStateChanged(auth, (user) => {
         isOnline: nextState,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       });
-      notify(nextState ? "🟢 अब आप Online हैं!" : "⚪ अब आप Offline हैं।");
-      loadProviderState();
+      notify(nextState ? "🟢 You are now Online!" : "⚪ You are now Offline.");
     });
 
     // 3. Withdraw Request
     document.getElementById("providerWithdrawBtn")?.addEventListener("click", async () => {
       const user = getCurrentUser();
       const db = getDb();
-      if (!user || !db) return notify("पहले लॉग-इन करें!");
+      if (!user || !db) return;
 
       const snap = await db.collection("providers").doc(user.uid).get();
       const balance = Number(snap.data()?.availableBalance || 0);
       if (balance < 100) {
-        return notify(`न्यूनतम ₹100 चाहिए। अभी आपका बैलेंस ₹${balance} है।`);
+        return notify(`Minimum ₹100 required. Your current balance is ₹${balance}.`);
       }
 
-      const upi = prompt("अपनी UPI ID डालें (जैसे name@paytm):");
-      if (!upi || !upi.includes("@")) return notify("सही UPI ID डालें।");
+      const upi = prompt("Enter your UPI ID (e.g., name@paytm):");
+      if (!upi || !upi.includes("@")) return notify("Please enter a valid UPI ID.");
 
       await db.collection("withdrawalRequests").add({
         uid: user.uid,
@@ -1020,14 +1091,17 @@ onAuthStateChanged(auth, (user) => {
         status: "pending",
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       });
-      notify("✅ Withdrawal रिक्वेस्ट Admin को भेज दी गई है!");
+      notify("✅ Withdrawal request sent to Admin!");
     });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
     if (typeof firebase !== "undefined" && firebase.auth) {
-      firebase.auth().onAuthStateChanged(() => loadProviderState());
+      firebase.auth().onAuthStateChanged(() => listenProviderState());
     }
   });
 })();
+
+
+
