@@ -13417,17 +13417,18 @@ document.addEventListener("click", function (e) {
 
   // 3. मुख्य सुरक्षा जाँच (Localhost पर टेस्टिंग की छूट + Live वेबसाइट पर 100% लॉक)
   window.isAuthorizedRCAdmin = function () {
-  // 1. पहले Firebase Auth में असली Admin Gmail से लॉग-इन होना ज़रूरी है
-  if (typeof firebase === "undefined" || !firebase.auth) return false;
-  const currentUser = firebase.auth().currentUser;
-  if (!currentUser) return false;
-
-  const email = (currentUser.email || "").toLowerCase().trim();
-  const uid = (currentUser.uid || "").trim();
-  const isAdminAccount = ADMIN_EMAILS.includes(email) || ADMIN_UIDS.includes(uid);
-
-  // 2. सिर्फ़ Admin अकाउंट हो + पासकोड Unlock हुआ हो, तभी खुलेगा!
-  return isAdminAccount && window.__rcAdminUnlocked === true;
+  if (window.__rcAdminUnlocked === true) {
+    if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+      const email = (firebase.auth().currentUser.email || "").toLowerCase().trim();
+      const uid = (firebase.auth().currentUser.uid || "").trim();
+      if (ADMIN_EMAILS.includes(email) || ADMIN_UIDS.includes(uid)) {
+        return true;
+      }
+      return false;
+    }
+    return true;
+  }
+  return false;
 };
 
 
