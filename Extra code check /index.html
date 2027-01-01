@@ -12671,15 +12671,15 @@ rcSimpleForm.onsubmit = (e) => {
     if (e.key === "Escape") closeSecretModal();
   });
     const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get("panel") === "rcadmin") {
-    setTimeout(() => {
-      if (window.__rcAdminUnlocked === true || unlocked) {
-        if (typeof setView === "function") setView("admin");
-      } else {
-        openSecretModal();
-      }
-    }, 400);
-  }
+if (urlParams.get("panel") === "rcadmin" || window.location.hash === "#rcadmin") {
+  setTimeout(() => {
+    if (window.__rcAdminUnlocked === true || unlocked) {
+      if (typeof setView === "function") setView("admin");
+    } else {
+      openSecretModal();
+    }
+  }, 800);
+}
 })();
 </script>
 
