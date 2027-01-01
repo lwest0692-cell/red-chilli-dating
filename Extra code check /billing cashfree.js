@@ -246,7 +246,7 @@
     const cashfree = window.Cashfree({ mode: data.mode || "sandbox" });
     const result = await cashfree.checkout({
       paymentSessionId: data.payment_session_id,
-      redirectTarget: "_self"
+      redirectTarget: "_modal"
     });
 
     if (result?.error) {
