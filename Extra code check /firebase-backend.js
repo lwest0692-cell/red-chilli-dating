@@ -1081,5 +1081,65 @@ onAuthStateChanged(auth, (user) => {
 });
 
 
+// =========================================================
+// 9. ADMIN PANEL: PDF LINK + CONFIRM & SAVE FIRESTORE SYNC
+// =========================================================
+window.openProviderKycPdf = async function (uid) {
+  if (!uid) return;
+  try {
+    const snap = await getDoc(doc(db, "providers", uid));
+    if (!snap.exists()) {
+      if (typeof window.toast === "function")
+        window.toast("Provider record not found in Firestore.");
+      return;
+    }
+    const url = snap.data()?.kycDocUrl;
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else if (typeof window.toast === "function") {
+      window.toast("No KYC file URL found for this provider.");
+    }
+  } catch (err) {
+    console.error("[RedChilli Admin] PDF open error:", err);
+  }
+};
+
+window.saveAdminProviderDecision = async function ({ uid, dropdownValue, note }) {
+  if (!uid) {
+    if (typeof window.toast === "function")
+      window.toast("Missing provider UID.");
+    return;
+  }
+
+  // Map your Admin Dropdown text to exact Firestore status
+  const raw = String(dropdownValue || "").toLowerCase();
+  let status = "pending";
+  if (raw.includes("verified") || raw.includes("approved")) {
+    status = "approved";
+  } else if (raw.includes("suspended") || raw.includes("reject") || raw.includes("hold")) {
+    status = "rejected";
+  }
+
+  try {
+    await setDoc(
+      doc(db, "providers", uid),
+      {
+        status,
+        adminNote: String(note || "").trim(),
+        reviewedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    if (typeof window.toast === "function") {
+      window.toast(`Provider status saved: ${status.toUpperCase()}`);
+    }
+  } catch (err) {
+    console.error("[RedChilli Admin] Save status error:", err);
+    if (typeof window.toast === "function")
+      window.toast("Failed to update Firestore: " + err.message);
+  }
+};
 
 

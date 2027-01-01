@@ -2620,7 +2620,8 @@ if (document.readyState === "loading") {
             const btn = document.getElementById("openKycViewerBtn");
             const dl = document.getElementById("downloadKycLink");
             const box = document.getElementById("kycInlinePreview");
-            const dataUrl = ${JSON.stringify(prov.kycFileDataUrl || "")};
+         const dataUrl = ${JSON.stringify(prov.kycDocUrl || prov.kycFileDataUrl || "")};
+   
             const fileName = ${JSON.stringify(prov.kycFileName || "Not uploaded")};
 
             let blobUrl = "";
@@ -2735,6 +2736,15 @@ if (document.readyState === "loading") {
     overlay.querySelector("#rcProvSaveBtn")?.addEventListener("click", () => {
       const nextStatus = overlay.querySelector("#rcProvStatusSelect")?.value || "Pending";
       const nextNote = (overlay.querySelector("#rcProvNoteInput")?.value || "").trim();
+      
+  if (typeof window.saveAdminProviderDecision === "function") {
+  window.saveAdminProviderDecision({
+    uid: prov?.uid || prov?.id || "",
+    dropdownValue: nextStatus,
+    note: nextNote
+  });
+}
+    
 
       prov.checkStatus = nextStatus;
       prov.isActive = nextStatus === "Verified";
@@ -3463,6 +3473,14 @@ if (document.readyState === "loading") {
     overlay.querySelector("#rcProvSaveBtn")?.addEventListener("click", () => {
       const nextStatus = overlay.querySelector("#rcProvStatusSelect")?.value || "Pending";
       const nextNote = (overlay.querySelector("#rcProvNoteInput")?.value || "").trim();
+
+if (typeof window.saveAdminProviderDecision === "function") {
+  window.saveAdminProviderDecision({
+    uid: prov?.uid || prov?.id || "",
+    dropdownValue: nextStatus,
+    note: nextNote
+  });
+}
 
       prov.checkStatus = nextStatus;
       prov.isActive = nextStatus === "Verified";
