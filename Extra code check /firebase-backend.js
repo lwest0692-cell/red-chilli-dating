@@ -834,3 +834,200 @@ onAuthStateChanged(auth, (user) => {
     setTimeout(() => listenToMyLikesAndMatches(user.uid), 1000);
   }
 });
+
+
+
+//*-- BECOME A PROVIDER FIREBASE LIVE ONLINE SYSTEM UPGRADE AUTO SYNC jodna-->
+(() => {
+  "use strict";
+
+  function getDb() {
+    if (typeof firebase === "undefined" || !firebase.firestore) return null;
+    return firebase.firestore();
+  }
+
+  function getCurrentUser() {
+    if (typeof firebase === "undefined" || !firebase.auth) return null;
+    return firebase.auth().currentUser;
+  }
+
+  function notify(msg) {
+    if (typeof toast === "function") toast(msg);
+    else alert(msg);
+  }
+
+  function showSection(sectionId) {
+    const hero = document.getElementById("providerBannerHero");
+    const form = document.getElementById("providerFormContainer");
+    const dash = document.getElementById("providerDashboardSection");
+    if (hero) hero.style.display = sectionId === "hero" ? "block" : "none";
+    if (form) form.style.display = sectionId === "form" ? "block" : "none";
+    if (dash) dash.style.display = sectionId === "dash" ? "block" : "none";
+  }
+
+  // प्रोवाइडर का असली डेटा लोड करके डैशबोर्ड पर दिखाना
+  async function loadProviderState() {
+    const user = getCurrentUser();
+    const db = getDb();
+    if (!user || !db) return;
+
+    try {
+      const doc = await db.collection("providers").doc(user.uid).get();
+      if (!doc.exists) {
+        showSection("hero");
+        return;
+      }
+
+      const data = doc.data();
+      showSection("dash");
+
+      // नाम और ID अपडेट करें
+      const nameEl = document.getElementById("providerProfileName");
+      if (nameEl) {
+        const badge = data.status === "approved" ? "✓ Verified" : `⏳ ${data.status || "Pending"}`;
+        nameEl.innerHTML = `${data.name || user.displayName || "Provider"} <span style="color:#c62828;font-size:13px;">${badge}</span>`;
+      }
+
+      const idEl = document.getElementById("providerProfileId");
+      if (idEl) idEl.textContent = `Provider ID: ${user.uid.slice(0, 8).toUpperCase()} · Status: ${data.status || "pending"}`;
+
+      // Online / Offline बटन और स्टेटस
+      const statusText = document.getElementById("providerStatusText");
+      const toggleBtn = document.getElementById("toggleOnlineBtn");
+      const isOnline = data.isOnline === true;
+      if (statusText) {
+        statusText.textContent = isOnline ? "● Online & Receiving Calls" : "● Offline";
+        statusText.style.color = isOnline ? "#2e7d32" : "#777";
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = isOnline ? "Go Offline" : "Go Online";
+        toggleBtn.style.background = isOnline ? "#2e7d32" : "#555";
+      }
+
+      // Active Services
+      const svcWrap = document.getElementById("providerActiveServices");
+      if (svcWrap) {
+        const badges = [];
+        if (data.services?.audio) badges.push(`📞 Audio (₹${data.rates?.audio || 20}/5m)`);
+        if (data.services?.video) badges.push(`🎥 Video (₹${data.rates?.video || 50}/5m)`);
+        if (data.services?.chat) badges.push(`💬 Paid Chat`);
+        svcWrap.innerHTML = badges.length
+          ? badges.map(b => `<span style="background:#ffe0e6;color:#c70d32;padding:8px 14px;border-radius:10px;font-weight:700;font-size:13px;">${b}</span>`).join("")
+          : "<span>No active services selected.</span>";
+      }
+
+      // असली Wallet बैलेंस
+      const available = Number(data.availableBalance || 0);
+      const fee = Number(data.platformFeeTotal || 0);
+      const withdrawn = Number(data.totalWithdrawn || 0);
+
+      const avEl = document.getElementById("walletAvailable");
+      const penEl = document.getElementById("walletPending");
+      const wdEl = document.getElementById("walletWithdrawn");
+      if (avEl) avEl.textContent = `₹${available}`;
+      if (penEl) penEl.textContent = `₹${fee}`;
+      if (wdEl) wdEl.textContent = `₹${withdrawn}`;
+    } catch (err) {
+      console.error("Provider load error:", err);
+    }
+  }
+
+  // बटन क्लिक इवेंट्स
+  function bindEvents() {
+    document.getElementById("openProviderFormBtn")?.addEventListener("click", () => showSection("form"));
+    document.getElementById("backToProviderBanner")?.addEventListener("click", () => showSection("hero"));
+    document.getElementById("editProviderServicesBtn")?.addEventListener("click", () => showSection("form"));
+
+    // 1. Application Submit (Firestore में सेव करना)
+    document.getElementById("submitProviderApp")?.addEventListener("click", async () => {
+      const user = getCurrentUser();
+      const db = getDb();
+      if (!user) return notify("पहले लॉग-इन करें भाई!");
+      if (!db) return notify("Firebase कनेक्ट नहीं है!");
+
+      const agree = document.getElementById("agreeCompliance")?.checked;
+      if (!agree) return notify("कृपया 18+ और Terms वाले बॉक्स पर टिक करें।");
+
+      const payload = {
+        uid: user.uid,
+        email: user.email || "",
+        name: document.getElementById("providerCardName")?.textContent?.trim() || user.displayName || "Provider",
+        services: {
+          audio: !!document.getElementById("serviceAudio")?.checked,
+          video: !!document.getElementById("serviceVideo")?.checked,
+          chat: !!document.getElementById("serviceChat")?.checked,
+        },
+        rates: {
+          audio: Number(document.getElementById("audioRate")?.value || 20),
+          video: Number(document.getElementById("videoRate")?.value || 50),
+        },
+        status: "pending",
+        isOnline: false,
+        availableBalance: 0,
+        platformFeeTotal: 0,
+        totalWithdrawn: 0,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      };
+
+      try {
+        await db.collection("providers").doc(user.uid).set(payload, { merge: true });
+        notify("✅ Application सबमिट हो गई! Admin रिव्यू के बाद Active होगी।");
+        loadProviderState();
+      } catch (err) {
+        console.error(err);
+        notify("Error: " + (err.message || "Application सेव नहीं हो पाई।"));
+      }
+    });
+
+    // 2. Online / Offline Toggle
+    document.getElementById("toggleOnlineBtn")?.addEventListener("click", async () => {
+      const user = getCurrentUser();
+      const db = getDb();
+      if (!user || !db) return;
+
+      const ref = db.collection("providers").doc(user.uid);
+      const snap = await ref.get();
+      if (!snap.exists) return;
+
+      const nextState = !(snap.data().isOnline === true);
+      await ref.update({
+        isOnline: nextState,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      notify(nextState ? "🟢 अब आप Online हैं!" : "⚪ अब आप Offline हैं।");
+      loadProviderState();
+    });
+
+    // 3. Withdraw Request
+    document.getElementById("providerWithdrawBtn")?.addEventListener("click", async () => {
+      const user = getCurrentUser();
+      const db = getDb();
+      if (!user || !db) return notify("पहले लॉग-इन करें!");
+
+      const snap = await db.collection("providers").doc(user.uid).get();
+      const balance = Number(snap.data()?.availableBalance || 0);
+      if (balance < 100) {
+        return notify(`न्यूनतम ₹100 चाहिए। अभी आपका बैलेंस ₹${balance} है।`);
+      }
+
+      const upi = prompt("अपनी UPI ID डालें (जैसे name@paytm):");
+      if (!upi || !upi.includes("@")) return notify("सही UPI ID डालें।");
+
+      await db.collection("withdrawalRequests").add({
+        uid: user.uid,
+        amount: balance,
+        upiId: upi.trim(),
+        status: "pending",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      notify("✅ Withdrawal रिक्वेस्ट Admin को भेज दी गई है!");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindEvents();
+    if (typeof firebase !== "undefined" && firebase.auth) {
+      firebase.auth().onAuthStateChanged(() => loadProviderState());
+    }
+  });
+})();

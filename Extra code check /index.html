@@ -12653,6 +12653,7 @@ rcSimpleForm.onsubmit = (e) => {
     const val = (input.value || "").trim();
     if (val === MY_SECRET_CODE) {
       unlocked = true;
+      window.__rcAdminUnlocked = true;
       taps = 0;
       lockBox.style.display = "none";
       if (typeof setView === "function") setView("admin");
@@ -13416,27 +13417,19 @@ document.addEventListener("click", function (e) {
 
   // 3. मुख्य सुरक्षा जाँच (Localhost पर टेस्टिंग की छूट + Live वेबसाइट पर 100% लॉक)
   window.isAuthorizedRCAdmin = function () {
-    const host = (window.location.hostname || "").toLowerCase();
-    const isLocalHost = host === "localhost" || host === "127.0.0.1" || host === "";
+  // 1. पहले Firebase Auth में असली Admin Gmail से लॉग-इन होना ज़रूरी है
+  if (typeof firebase === "undefined" || !firebase.auth) return false;
+  const currentUser = firebase.auth().currentUser;
+  if (!currentUser) return false;
 
-    // अगर Firebase लोड नहीं है, तो सिर्फ़ Localhost पर चलने दें
-    if (typeof firebase === "undefined" || !firebase.auth) {
-      return isLocalHost;
-    }
+  const email = (currentUser.email || "").toLowerCase().trim();
+  const uid = (currentUser.uid || "").trim();
+  const isAdminAccount = ADMIN_EMAILS.includes(email) || ADMIN_UIDS.includes(uid);
 
-    const currentUser = firebase.auth().currentUser;
+  // 2. सिर्फ़ Admin अकाउंट हो + पासकोड Unlock हुआ हो, तभी खुलेगा!
+  return isAdminAccount && window.__rcAdminUnlocked === true;
+};
 
-    // अगर यूज़र लॉगिन नहीं है: Localhost पर पासवर्ड से खुलने दें, लेकिन Live (Vercel) पर ब्लॉक रखें!
-    if (!currentUser) {
-      return isLocalHost;
-    }
-
-    // लॉगिन होने पर ईमेल या UID का मिलान करें
-    const email = (currentUser.email || "").toLowerCase().trim();
-    const uid = (currentUser.uid || "").trim();
-
-    return ADMIN_EMAILS.includes(email) || ADMIN_UIDS.includes(uid);
-  };
 
   // 4. अनधिकृत यूज़र के लिए Admin Panel बंद करने वाला फ़ंक्शन
   function enforceAdminLock() {
