@@ -2734,98 +2734,108 @@ document.querySelector(".rcBackArrow")?.addEventListener("click", () => {
  
   
   <!--ye pdf all file khulta hai-->
- <script>
+  <script>
+  async function forceDownloadFile(url, fileName) {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = fileName || "file";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+    } catch (e) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
+
   function openFilePreview(fileUrl, fileName = "file") {
-  const ext = (fileName.split(".").pop() || "").toLowerCase();
+    const ext = (fileName.split(".").pop() || "").toLowerCase();
 
-  let shade = document.getElementById("rcFilePreviewShade");
-  if (!shade) {
-    shade = document.createElement("div");
-    shade.id = "rcFilePreviewShade";
-    shade.style.cssText =
-      "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.75);display:flex;flex-direction:column;padding:12px;";
-    shade.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;background:#1f2c34;color:#fff;padding:10px 14px;border-radius:12px 12px 0 0;">
-        <span id="rcPreviewTitle" style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;">File Preview</span>
-        <div style="display:flex;gap:8px;">
-          <a id="rcPreviewDownload" href="#" download style="background:#00a884;color:#fff;text-decoration:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;">Download</a>
-          <button id="rcPreviewClose" type="button" style="border:0;background:#3b4a54;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;">Close</button>
+    let shade = document.getElementById("rcFilePreviewShade");
+    if (!shade) {
+      shade = document.createElement("div");
+      shade.id = "rcFilePreviewShade";
+      shade.style.cssText =
+        "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.75);display:flex;flex-direction:column;padding:12px;";
+      shade.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#1f2c34;color:#fff;padding:10px 14px;border-radius:12px 12px 0 0;">
+          <span id="rcPreviewTitle" style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%;">File Preview</span>
+          <div style="display:flex;gap:8px;">
+            <button id="rcPreviewDownload" type="button" style="border:0;background:#00a884;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Download</button>
+            <button id="rcPreviewClose" type="button" style="border:0;background:#3b4a54;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;">Close</button>
+          </div>
         </div>
-      </div>
-      <div id="rcPreviewBody" style="flex:1;background:#fff;border-radius:0 0 12px 12px;overflow:auto;padding:12px;font-family:monospace;font-size:13px;color:#111;"></div>
-    `;
-    document.body.appendChild(shade);
-    shade.querySelector("#rcPreviewClose").onclick = () => {
-      shade.style.display = "none";
-      shade.querySelector("#rcPreviewBody").innerHTML = "";
-    };
-  }
+        <div id="rcPreviewBody" style="flex:1;background:#fff;border-radius:0 0 12px 12px;overflow:auto;padding:12px;font-family:monospace;font-size:13px;color:#111;"></div>
+      `;
+      document.body.appendChild(shade);
+      shade.querySelector("#rcPreviewClose").onclick = () => {
+        shade.style.display = "none";
+        shade.querySelector("#rcPreviewBody").innerHTML = "";
+      };
+    }
 
-  const title = shade.querySelector("#rcPreviewTitle");
-  const dlBtn = shade.querySelector("#rcPreviewDownload");
-  const body = shade.querySelector("#rcPreviewBody");
+    const title = shade.querySelector("#rcPreviewTitle");
+    const dlBtn = shade.querySelector("#rcPreviewDownload");
+    const body = shade.querySelector("#rcPreviewBody");
 
-  title.textContent = fileName;
-  dlBtn.href = fileUrl;
-  dlBtn.setAttribute("download", fileName);
-  body.innerHTML = "Loading preview...";
-  shade.style.display = "flex";
+    title.textContent = fileName;
+    dlBtn.onclick = () => forceDownloadFile(fileUrl, fileName);
+    body.innerHTML = "Loading preview...";
+    shade.style.display = "flex";
 
-  // 1. Text / CSV / HTML / JSON files -> show directly inside popup (NO auto-download)
-  if (["csv", "txt", "json", "html", "xml", "log", "md"].includes(ext)) {
-    fetch(fileUrl)
-      .then((res) => res.text())
-      .then((text) => {
-        if (ext === "csv") {
-          const rows = text.trim().split(/\r?\n/).map((r) => r.split(","));
-          const table = document.createElement("table");
-          table.style.cssText = "border-collapse:collapse;width:100%;font-family:sans-serif;font-size:12px;";
-          rows.forEach((cols, i) => {
-            const tr = document.createElement("tr");
-            cols.forEach((c) => {
-              const cell = document.createElement(i === 0 ? "th" : "td");
-              cell.textContent = c.replace(/^"|"$/g, "");
-              cell.style.cssText = "border:1px solid #d9dee2;padding:6px 8px;text-align:left;";
-              if (i === 0) cell.style.background = "#f0f2f5";
-              tr.appendChild(cell);
+    // 1. Text / CSV / HTML / JSON
+    if (["csv", "txt", "json", "html", "xml", "log", "md"].includes(ext)) {
+      fetch(fileUrl)
+        .then((res) => res.text())
+        .then((text) => {
+          if (ext === "csv") {
+            const rows = text.trim().split(/\r?\n/).map((r) => r.split(","));
+            const table = document.createElement("table");
+            table.style.cssText = "border-collapse:collapse;width:100%;font-family:sans-serif;font-size:12px;";
+            rows.forEach((cols, i) => {
+              const tr = document.createElement("tr");
+              cols.forEach((c) => {
+                const cell = document.createElement(i === 0 ? "th" : "td");
+                cell.textContent = c.replace(/^"|"$/g, "");
+                cell.style.cssText = "border:1px solid #d9dee2;padding:6px 8px;text-align:left;";
+                if (i === 0) cell.style.background = "#f0f2f5";
+                tr.appendChild(cell);
+              });
+              table.appendChild(tr);
             });
-            table.appendChild(tr);
-          });
-          body.innerHTML = "";
-          body.appendChild(table);
-        } else {
-          const pre = document.createElement("pre");
-          pre.style.cssText = "margin:0;white-space:pre-wrap;word-break:break-word;";
-          pre.textContent = text;
-          body.innerHTML = "";
-          body.appendChild(pre);
-        }
-      })
-      .catch(() => {
-        body.innerHTML = "Preview not available. Click Download to save this file.";
-      });
-    return;
-  }
+            body.innerHTML = "";
+            body.appendChild(table);
+          } else {
+            const pre = document.createElement("pre");
+            pre.style.cssText = "margin:0;white-space:pre-wrap;word-break:break-word;";
+            pre.textContent = text;
+            body.innerHTML = "";
+            body.appendChild(pre);
+          }
+        })
+        .catch(() => {
+          body.innerHTML = "Preview not available. Click Download to save this file.";
+        });
+      return;
+    }
 
-  // 2. PDF -> open in iframe
-  if (ext === "pdf") {
-    body.innerHTML = `<iframe src="${fileUrl}" style="width:100%;height:100%;border:0;"></iframe>`;
-    return;
-  }
+    // 2. PDF & Office documents -> Google Docs Viewer
+    if (["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(ext)) {
+      const viewerUrl = "https://docs.google.com/gview?embedded=true&url=" + encodeURIComponent(fileUrl);
+      body.innerHTML = `<iframe src="${viewerUrl}" style="width:100%;height:100%;border:0;"></iframe>`;
+      return;
+    }
 
-  // 3. Office documents (DOC/DOCX/XLS/XLSX/PPT) -> Google Docs Viewer
-  if (["doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(ext)) {
-    const viewerUrl = "https://docs.google.com/gview?embedded=true&url=" + encodeURIComponent(fileUrl);
-    body.innerHTML = `<iframe src="${viewerUrl}" style="width:100%;height:100%;border:0;"></iframe>`;
-    return;
+    // 3. Fallback
+    body.innerHTML = `<div style="text-align:center;padding:30px;font-family:sans-serif;">
+      <p style="margin-bottom:14px;color:#555;">Preview is not supported for <b>.${ext || "file"}</b> files.</p>
+      <button type="button" onclick="forceDownloadFile('${fileUrl}', '${fileName}')" style="border:0;background:#00a884;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;cursor:pointer;">Download ${fileName}</button>
+    </div>`;
   }
-
-  // 4. Fallback for unknown files (like .zip, .apk)
-  body.innerHTML = `<div style="text-align:center;padding:30px;font-family:sans-serif;">
-    <p style="margin-bottom:14px;color:#555;">Preview is not supported for <b>.${ext || "file"}</b> files.</p>
-    <a href="${fileUrl}" download="${fileName}" style="display:inline-block;background:#00a884;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:600;">Download ${fileName}</a>
-  </div>`;
-}
 </script>
 
 
