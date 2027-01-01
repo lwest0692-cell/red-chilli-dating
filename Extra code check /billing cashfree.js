@@ -1,8 +1,6 @@
 (() => {
   "use strict";
   // ---- RedChilli Final Billing: 100% Firebase Firestore ----
-  const RAZORPAY_KEY_ID = "rzp_test_UCgvPiFf19OmvI";
-
   const auth = typeof firebase !== "undefined" ? firebase.auth() : null;
   const db = typeof firebase !== "undefined" ? firebase.firestore() : null;
 
@@ -221,33 +219,48 @@
     });
   }
 
-  function launchRazorpayCheckout({ title, amountINR, onPaid }) {
-    if (typeof Razorpay === "undefined") {
-      alert("Razorpay SDK लोड नहीं हुआ है। कृपया पेज रीलोड करें।");
+  async function launchRazorpayCheckout({ title, amountINR, onPaid }) {
+  if (typeof window.Cashfree !== "function") {
+    alert("Cashfree SDK लोड नहीं हुआ है। कृपया पेज रीलोड करें।");
+    return;
+  }
+  const activeUser = currentUser || (auth && auth.currentUser);
+  try {
+    if (typeof window.toast === "function") window.toast("⏳ Opening Cashfree...");
+    const resp = await fetch("/api/create-cashfree-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        amount: currentCurrency === "USD" ? toUSD(amountINR) : Math.round(Number(amountINR)),
+        currency: currentCurrency,
+        customerId: activeUser?.uid || "guest_user",
+        customerName: activeUser?.displayName || document.getElementById("profileName")?.value?.trim() || "Red Chilli Member",
+        customerEmail: activeUser?.email || document.getElementById("profileEmail")?.value?.trim() || "member@redchilli.app",
+        customerPhone: (document.getElementById("profilePhone")?.value || "").replace(/\D/g, "").slice(-10) || "9999999999",
+        orderNote: title
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.payment_session_id) throw new Error(data.error || "Order failed");
+
+    const cashfree = window.Cashfree({ mode: data.mode || "sandbox" });
+    const result = await cashfree.checkout({
+      paymentSessionId: data.payment_session_id,
+      redirectTarget: "_modal"
+    });
+
+    if (result?.error) {
+      if (typeof window.toast === "function") window.toast("❌ " + (result.error.message || "Payment cancelled."));
       return;
     }
-    const activeUser = currentUser || (auth && auth.currentUser);
-    const rzp = new Razorpay({
-      key: RAZORPAY_KEY_ID,
-      amount: getRazorpaySubunits(amountINR),
-      currency: currentCurrency,
-      name: "RED CHILLI",
-      description: title,
-      prefill: {
-        name: activeUser?.displayName || document.getElementById("profileName")?.value?.trim() || "Red Chilli Member",
-        email: activeUser?.email || document.getElementById("profileEmail")?.value?.trim() || "member@redchilli.app",
-        contact: (document.getElementById("profilePhone")?.value || "").replace(/\D/g, "").slice(-10) || "9999999999"
-      },
-      theme: { color: "#f21d46" },
-      handler: onPaid
-    });
-    rzp.on("payment.failed", resp => {
-      if (typeof window.toast === "function") {
-        window.toast("❌ " + (resp?.error?.description || "Payment cancelled or failed."));
-      }
-    });
-    rzp.open();
+    if (result?.paymentDetails) {
+      await onPaid({ razorpay_payment_id: data.order_id });
+    }
+  } catch (err) {
+    if (typeof window.toast === "function") window.toast("❌ " + (err.message || "Payment error."));
   }
+}
+
 
   if (auth && db) {
     auth.onAuthStateChanged(async (user) => {
