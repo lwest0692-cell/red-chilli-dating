@@ -12670,18 +12670,6 @@ rcSimpleForm.onsubmit = (e) => {
     if (e.key === "Enter") handleUnlock();
     if (e.key === "Escape") closeSecretModal();
   });
-      const urlParams = new URLSearchParams(window.location.search);
-  const openFromLink = () => {
-    if (urlParams.get("panel") === "rcadmin" || window.location.hash === "#rcadmin") {
-      if (window.__rcAdminUnlocked === true || unlocked) {
-        if (typeof setView === "function") setView("admin");
-      } else {
-        openSecretModal();
-      }
-    }
-  };
-  setTimeout(openFromLink, 800);
-  window.addEventListener("load", openFromLink);
 
 })();
 </script>
