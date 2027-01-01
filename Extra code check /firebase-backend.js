@@ -839,7 +839,8 @@ onAuthStateChanged(auth, (user) => {
 
 // BECOME A PROVIDER FIREBASE LIVE ONLINE SYSTEM UPGRADE AUTO SYNC jodna --//
 //  BECOME A PROVIDER (DIRECT FIRESTORE v10 SYNC)
-// =========================================================
+// ==================================================
+
 const CLOUDINARY_KYC_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
 
 async function uploadProviderFile(file) {
@@ -853,13 +854,68 @@ async function uploadProviderFile(file) {
   return json && json.secure_url ? json.secure_url : "";
 }
 
-function showProviderSection(section) {
+function getOrCreateReviewBanner() {
+  let banner = document.getElementById("rcProviderStatusGate");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "rcProviderStatusGate";
+    banner.style.cssText =
+      "display:none;max-width:680px;margin:20px auto;padding:28px 22px;border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,0.08);text-align:center;font-family:inherit;";
+    const anchor =
+      document.getElementById("providerDashboardSection") ||
+      document.getElementById("providerFormContainer");
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(banner, anchor);
+    } else {
+      document.body.appendChild(banner);
+    }
+  }
+  return banner;
+}
+
+function showProviderSection(section, data = null) {
   const hero = document.getElementById("providerBannerHero");
   const form = document.getElementById("providerFormContainer");
   const dash = document.getElementById("providerDashboardSection");
+  const gate = getOrCreateReviewBanner();
+
   if (hero) hero.style.display = section === "hero" ? "block" : "none";
   if (form) form.style.display = section === "form" ? "block" : "none";
   if (dash) dash.style.display = section === "dash" ? "block" : "none";
+
+  if (section === "pending" || section === "rejected") {
+    const isRejected = section === "rejected";
+    const code = data?.providerCode || "RC-PROV-PENDING";
+    const kycName = data?.kycDocName || "Uploaded";
+    const note =
+      data?.adminNote ||
+      (isRejected
+        ? "Please review your details and re-submit your application."
+        : "Our admin team is reviewing your profile and KYC document. Verification usually takes 24–48 hours. Your dashboard will unlock automatically once approved.");
+
+    gate.style.display = "block";
+    gate.style.border = isRejected ? "2px solid #ef5350" : "2px solid #ffb300";
+    gate.innerHTML = `
+      <div style="font-size:44px;margin-bottom:10px;">${isRejected ? "⚠️" : "⏳"}</div>
+      <h2 style="margin:0 0 8px;color:${isRejected ? "#c62828" : "#e65100"};font-size:22px;">
+        ${isRejected ? "Action Required / Application Rejected" : "Application Under Review"}
+      </h2>
+      <div style="display:inline-block;padding:6px 14px;border-radius:999px;background:${isRejected ? "#ffebee" : "#fff8e1"};color:${isRejected ? "#c62828" : "#e65100"};font-weight:700;font-size:13px;margin-bottom:14px;">
+        ID: ${code} · Status: ${(data?.status || "pending").toUpperCase()}
+      </div>
+      <p style="margin:0 auto 14px;max-width:480px;color:#444;font-size:14px;line-height:1.6;">
+        ${note}
+      </p>
+      <div style="font-size:12px;color:#777;margin-bottom:18px;">
+        KYC File: <strong>${kycName}</strong>
+      </div>
+      <button id="rcEditResubmitBtn" type="button" style="background:#c62828;color:#fff;border:none;padding:11px 22px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;">
+        ${isRejected ? "Edit & Re-submit Application" : "Edit Submitted Details"}
+      </button>
+    `;
+  } else {
+    gate.style.display = "none";
+  }
 }
 
 function listenToProviderDoc(uid) {
@@ -869,24 +925,49 @@ function listenToProviderDoc(uid) {
       showProviderSection("hero");
       return;
     }
-    const d = snap.data() || {};
-    showProviderSection("dash");
 
-    const statusText = document.getElementById("providerStatusText");
-    const toggleBtn = document.getElementById("toggleOnlineBtn");
-    const isOnline = d.isOnline === true;
-    if (statusText) {
-      statusText.textContent = isOnline ? "● Online & Receiving Requests" : "● Offline - Not Receiving Requests";
-      statusText.style.color = isOnline ? "#2e7d32" : "#777";
+    const d = snap.data() || {};
+    const status = String(d.status || "pending").toLowerCase();
+
+    // Update permanent RC-PROV ID wherever shown on the dashboard
+    const idEl = document.getElementById("providerProfileId");
+    if (idEl && d.providerCode) {
+      idEl.textContent = `${d.providerCode} · Status: ${status.toUpperCase()}`;
     }
-    if (toggleBtn) {
-      toggleBtn.textContent = isOnline ? "Go Offline" : "Go Online";
-      toggleBtn.style.background = isOnline ? "#2e7d32" : "#c62828";
+
+    // Strict Cashfree-style Approval Gate
+    if (status === "approved") {
+      showProviderSection("dash", d);
+
+      const statusText = document.getElementById("providerStatusText");
+      const toggleBtn = document.getElementById("toggleOnlineBtn");
+      const isOnline = d.isOnline === true;
+      if (statusText) {
+        statusText.textContent = isOnline
+          ? "● Online & Receiving Requests"
+          : "● Offline - Not Receiving Requests";
+        statusText.style.color = isOnline ? "#2e7d32" : "#777";
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = isOnline ? "Go Offline" : "Go Online";
+        toggleBtn.style.background = isOnline ? "#2e7d32" : "#c62828";
+      }
+    } else if (status === "rejected" || status === "needs_info") {
+      showProviderSection("rejected", d);
+    } else {
+      showProviderSection("pending", d);
     }
   });
 }
 
 document.addEventListener("click", async (e) => {
+  // Edit / Re-submit button inside the Review Gate
+  if (e.target.closest("#rcEditResubmitBtn")) {
+    showProviderSection("form");
+    return;
+  }
+
+  // Submit Provider Application
   const submitBtn = e.target.closest("#submitProviderApp");
   if (submitBtn) {
     e.preventDefault();
@@ -895,66 +976,103 @@ document.addEventListener("click", async (e) => {
 
     const agree = document.getElementById("agreeCompliance")?.checked;
     if (!agree) {
-      if (typeof window.toast === "function") window.toast("Please check the 18+ and Terms box.");
+      if (typeof window.toast === "function")
+        window.toast("Please check the 18+ and Terms box.");
       return;
     }
 
+    const oldText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Submitting...";
+
     try {
-      const photoInput = document.getElementById("providerPhotoInput") ||
+      const ref = doc(db, "providers", user.uid);
+      const existingSnap = await getDoc(ref);
+      const existingData = existingSnap.exists() ? existingSnap.data() : {};
+
+      // Generate permanent 10-character RC-PROV ID only once
+      const providerCode =
+        existingData.providerCode ||
+        `RC-PROV-${user.uid.slice(0, 10).toUpperCase()}`;
+
+      const photoInput =
+        document.getElementById("providerPhotoInput") ||
         document.querySelector('#providerFormContainer input[type="file"][accept*="image"]');
       const kycInput = document.getElementById("providerKyc");
- 
-      const verificationPhotoUrl = (photoInput && photoInput.files?.[0])
-        ? await uploadProviderFile(photoInput.files[0])
-        : (window.currentUserProfile?.photoURL || user.photoURL || "");
+
+      const verificationPhotoUrl =
+        photoInput && photoInput.files?.[0]
+          ? await uploadProviderFile(photoInput.files[0])
+          : existingData.verificationPhotoUrl ||
+            window.currentUserProfile?.photoURL ||
+            user.photoURL ||
+            "";
 
       const kycFile = kycInput && kycInput.files?.[0] ? kycInput.files[0] : null;
-      const kycDocName = kycFile ? kycFile.name : "";
-      const kycDocUrl = kycFile ? await uploadProviderFile(kycFile) : "";
+      const kycDocName = kycFile ? kycFile.name : existingData.kycDocName || "";
+      const kycDocUrl = kycFile
+        ? await uploadProviderFile(kycFile)
+        : existingData.kycDocUrl || "";
 
-      await setDoc(doc(db, "providers", user.uid), {
-        uid: user.uid,
-        email: user.email || "",
-        name: window.currentUserProfile?.name || user.displayName || "Provider",
-        agreeCompliance: true,
-        verificationPhotoUrl,
-        kycDocName,
-        kycDocUrl,
-        services: {
-          audio: !!document.getElementById("serviceAudio")?.checked,
-          video: !!document.getElementById("serviceVideo")?.checked,
-          chat: !!document.getElementById("serviceChat")?.checked
+      await setDoc(
+        ref,
+        {
+          uid: user.uid,
+          providerCode,
+          email: user.email || "",
+          name: window.currentUserProfile?.name || user.displayName || "Provider",
+          agreeCompliance: true,
+          verificationPhotoUrl,
+          kycDocName,
+          kycDocUrl,
+          services: {
+            audio: !!document.getElementById("serviceAudio")?.checked,
+            video: !!document.getElementById("serviceVideo")?.checked,
+            chat: !!document.getElementById("serviceChat")?.checked
+          },
+          rates: {
+            audio: Number(document.getElementById("audioRate")?.value || 20),
+            video: Number(document.getElementById("videoRate")?.value || 50)
+          },
+          status: "pending",
+          isOnline: false,
+          availableBalance: Number(existingData.availableBalance || 0),
+          platformFeeTotal: Number(existingData.platformFeeTotal || 0),
+          totalWithdrawn: Number(existingData.totalWithdrawn || 0),
+          updatedAt: serverTimestamp()
         },
-        rates: {
-          audio: Number(document.getElementById("audioRate")?.value || 20),
-          video: Number(document.getElementById("videoRate")?.value || 50)
-        },
-        status: "pending",
-        isOnline: false,
-        availableBalance: 0,
-        platformFeeTotal: 0,
-        totalWithdrawn: 0,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
+        { merge: true }
+      );
 
-      if (typeof window.toast === "function") window.toast("Application saved to Firebase!");
+      if (typeof window.toast === "function")
+        window.toast("Application submitted! Waiting for Admin approval.");
     } catch (err) {
       console.error("[RedChilli] Provider save error:", err);
-      if (typeof window.toast === "function") window.toast("Error: " + err.message);
+      if (typeof window.toast === "function")
+        window.toast("Error: " + err.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = oldText;
     }
     return;
   }
 
+  // Go Online / Go Offline Toggle (only works when approved)
   const toggleBtn = e.target.closest("#toggleOnlineBtn");
   if (toggleBtn) {
     const user = auth.currentUser;
     if (!user) return;
     const ref = doc(db, "providers", user.uid);
     const snap = await getDoc(ref);
-    if (!snap.exists()) return;
+    if (!snap.exists() || snap.data().status !== "approved") return;
     const nextState = !(snap.data().isOnline === true);
-    await setDoc(ref, { isOnline: nextState, updatedAt: serverTimestamp() }, { merge: true });
-    if (typeof window.toast === "function") window.toast(nextState ? "You are now Online!" : "You are now Offline.");
+    await setDoc(
+      ref,
+      { isOnline: nextState, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    if (typeof window.toast === "function")
+      window.toast(nextState ? "You are now Online!" : "You are now Offline.");
   }
 });
 
