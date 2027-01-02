@@ -3009,6 +3009,48 @@ if (typeof window.toast === "function") {
     window.renderAdminProviderManagement();
     setTimeout(() => window.syncProfileToAdminProviders(window.rcCurrentUser), 250);
   }
+async function loadProvidersFromFirestore() {
+  if (typeof firebase === "undefined" || !firebase.firestore) return;
+  try {
+    const snap = await firebase.firestore().collection("providers").get();
+    if (snap.empty) return;
+
+    const list = [];
+    snap.forEach((doc) => {
+      const d = doc.data() || {};
+      const srv = [];
+      if (d.services?.audio) srv.push(`Audio Session (₹${d.rates?.audio || 20}/5m)`);
+      if (d.services?.video) srv.push(`Video Session (₹${d.rates?.video || 50}/5m)`);
+      if (d.services?.chat) srv.push("Paid Chat");
+
+      list.push({
+        id: d.providerCode || doc.id,
+        uid: d.uid || doc.id,
+        email: d.email || "",
+        name: d.name || "Provider",
+        service: srv.length ? srv.join(", ") : "Audio (₹20/5m)",
+        servicesList: srv,
+        photoUrl: d.verificationPhotoUrl || d.photoUrl || "",
+        kycFileName: d.kycDocName || "Not uploaded",
+        kycDocUrl: d.kycDocUrl || "", // यही असली Cloudinary लिंक है!
+        kycFileDataUrl: "",
+        checkStatus: d.status === "approved" || d.status === "verified" ? "Verified" : (d.status || "Pending"),
+        isActive: d.status === "approved" || d.status === "verified",
+        note: d.note || ""
+      });
+    });
+
+    if (list.length) {
+      window.adminProviders = list;
+      saveProviders();
+      window.renderAdminProviderManagement();
+    }
+  } catch (err) {
+    console.error("Firestore providers load error:", err);
+  }
+}
+
+loadProvidersFromFirestore();
 })();
 
 
