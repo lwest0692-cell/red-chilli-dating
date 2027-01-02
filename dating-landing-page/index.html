@@ -765,7 +765,6 @@ body.login-open .custom-couple-footer .solid-card.active-card {
 
 <script>
     /* ===== GOOGLE PERSONALIZED BUTTON (GIS + FIREBASE) ===== */
-
 function handleGoogleCredentialResponse(response) {
     if (typeof firebase === "undefined" || !firebase.auth) {
         alert("Firebase Auth load nahi hua hai!");
@@ -789,9 +788,8 @@ function handleGoogleCredentialResponse(response) {
 
 function rcInitGooglePersonalizedButton() {
     const btnContainer = document.getElementById("rcGooglePersonalizedBtn");
-    if (!btnContainer || !(window.google && google.accounts && google.accounts.id)) {
-        return;
-    }
+    if (!btnContainer) return false;
+    if (!(window.google && google.accounts && google.accounts.id)) return false;
 
     google.accounts.id.initialize({
         client_id: "581259008314-rt2dg28h6eka567lh2pjsl51adq4jdoc.apps.googleusercontent.com",
@@ -805,10 +803,23 @@ function rcInitGooglePersonalizedButton() {
         width: 320,
         text: "continue_with"
     });
+    return true;
 }
 
-window.addEventListener("load", rcInitGooglePersonalizedButton);
+// जब तक Google की स्क्रिप्ट लोड न हो जाए, हर 300ms में चेक करेगा
+(function waitForGoogleGIS() {
+    if (rcInitGooglePersonalizedButton()) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+        tries++;
+        if (rcInitGooglePersonalizedButton() || tries > 30) {
+            clearInterval(timer);
+        }
+    }, 300);
+})();
 </script>
+
+
 
 </body>
 </html>
