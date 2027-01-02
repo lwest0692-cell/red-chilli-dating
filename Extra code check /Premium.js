@@ -2241,6 +2241,596 @@ if (document.readyState === "loading") {
 
 
 
+
+
+(() => {
+  "use strict";
+
+  const PROVIDER_STORAGE_KEY = "rc_admin_providers_v4";
+
+  const defaultProviders = [
+    {
+      id: "PRV-501",
+      uid: "",
+      userCode: "",
+      email: "",
+      name: "Priya Sharma",
+      age: "",
+      bio: "",
+      gender: "",
+      phone: "",
+      interests: "",
+      service: "Audio (₹20/5m)",
+      servicesList: ["Audio Session (₹20 / 5 min)"],
+      photoUrl: "",
+      kycFileName: "Not uploaded",
+      kycFileDataUrl: "",
+      checkStatus: "Verified",
+      isActive: true,
+      note: ""
+    },
+    {
+      id: "PRV-502",
+      uid: "",
+      userCode: "",
+      email: "",
+      name: "Neha Gupta",
+      age: "",
+      bio: "",
+      gender: "",
+      phone: "",
+      interests: "",
+      service: "Video (₹50/5m)",
+      servicesList: ["Video Session (₹50 / 5 min)"],
+      photoUrl: "",
+      kycFileName: "Not uploaded",
+      kycFileDataUrl: "",
+      checkStatus: "Pending",
+      isActive: false,
+      note: ""
+    }
+  ];
+
+  function loadProviders() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(PROVIDER_STORAGE_KEY) || "null");
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch (_) {}
+    return defaultProviders.map((p) => ({ ...p }));
+  }
+
+  function saveProviders() {
+    try {
+      sessionStorage.setItem(PROVIDER_STORAGE_KEY, JSON.stringify(window.adminProviders));
+    } catch (_) {}
+  }
+
+  window.adminProviders = loadProviders();
+
+  function escapeProvText(val) {
+    return String(val ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    }[ch]));
+  }
+
+  function extractRealAuthUid(src) {
+    const candidates = [
+      src?.firebaseUid,
+      src?.authUid,
+      window.firebaseAuthUser?.uid,
+      window.currentFirebaseUser?.uid,
+      src?.uid,
+      src?.id
+    ];
+    for (const raw of candidates) {
+      const val = String(raw || "").trim();
+      if (!val) continue;
+      if (/^usr[-_]/i.test(val) || /^prv[-_]/i.test(val)) continue;
+      return val;
+    }
+    return "";
+  }
+
+  function extractAppUserCode(src) {
+    const candidates = [src?.userCode, src?.id, src?.uid];
+    for (const raw of candidates) {
+      const val = String(raw || "").trim();
+      if (/^usr[-_]/i.test(val)) return val;
+    }
+    return "";
+  }
+
+  function getStrictProviderTbody() {
+    const input = document.getElementById("adminProviderSearch");
+    if (input) {
+      let parent = input.parentElement;
+      for (let i = 0; i < 4 && parent; i++) {
+        const tb = parent.querySelector("table tbody");
+        if (tb && tb.id !== "adminUsersTbody") {
+          tb.id = "adminProvidersTbody";
+          return tb;
+        }
+        parent = parent.parentElement;
+      }
+    }
+
+    const candidates = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, p, span, strong"));
+    const heading = candidates.find((el) =>
+      /^\s*b\.\s*provider\s*management\b/i.test((el.textContent || "").trim())
+    );
+    if (!heading) return null;
+
+    let box = heading.parentElement;
+    for (let i = 0; i < 4 && box; i++) {
+      const tb = box.querySelector("table tbody");
+      if (tb && tb.id !== "adminUsersTbody") {
+        tb.id = "adminProvidersTbody";
+        return tb;
+      }
+      box = box.parentElement;
+    }
+    return null;
+  }
+
+  function readSelectedServicesFromDom() {
+    const list = [];
+    const audioEl = document.getElementById("serviceAudio");
+    const videoEl = document.getElementById("serviceVideo");
+    const chatEl = document.getElementById("serviceChat");
+
+    const audioRate = (document.getElementById("audioRate")?.value || "20").trim();
+    const videoRate = (document.getElementById("videoRate")?.value || "50").trim();
+
+    if (audioEl?.checked) list.push(`Audio Session (₹${audioRate}/5m)`);
+    if (videoEl?.checked) list.push(`Video Session (₹${videoRate}/5m)`);
+    if (chatEl?.checked) list.push("Paid Chat");
+
+    return list;
+  }
+
+  function captureDomProviderExtras() {
+    const photoImg =
+      document.querySelector("#providerPhotoPreviewBox img") ||
+      document.querySelector("#providerCardAvatar img") ||
+      document.querySelector("#photoSlot1 img") ||
+      document.querySelector("#profileAvatar img");
+    const photoUrl = photoImg?.currentSrc || photoImg?.src || "";
+
+    const kycInput = document.getElementById("providerKyc");
+    const kycFile = kycInput?.files?.[0] || null;
+    const kycFileName = kycFile?.name || "";
+
+    const servicesList = readSelectedServicesFromDom();
+
+    const bio = (document.getElementById("profileBio")?.value || "").trim();
+    const gender = (document.getElementById("profileGender")?.value || "").trim();
+    const phone = (document.getElementById("profilePhone")?.value || "").trim();
+    const interests = (document.getElementById("profileInterests")?.value || "").trim();
+
+    return { photoUrl, kycFile, kycFileName, servicesList, bio, gender, phone, interests };
+  }
+
+  window.syncProfileToAdminProviders = function (profileData) {
+    const src = profileData || window.rcCurrentUser || null;
+    if (!src) return;
+
+    const rawName = String(src.fullName || src.name || src.displayName || "").trim();
+    const realUid = extractRealAuthUid(src);
+    const appUserCode = extractAppUserCode(src);
+    const email = String(src.email || "").trim();
+    const age = String(src.age || document.getElementById("profileAge")?.value || "").trim();
+    const extras = captureDomProviderExtras();
+
+    const hasDomServiceCheckboxes = Boolean(
+      document.getElementById("serviceAudio") ||
+      document.getElementById("serviceVideo") ||
+      document.getElementById("serviceChat")
+    );
+
+    const wantsProvider = Boolean(
+      src.isProvider ||
+      src.providerService ||
+      src.service ||
+      src.becomeProvider ||
+      extras.servicesList.length
+    );
+
+    if (!wantsProvider && !rawName && !realUid && !appUserCode) return;
+
+    const cleanBaseName = rawName.replace(/\s*\(\d+\)\s*$/, "").trim();
+    const formattedName = cleanBaseName
+      ? (age ? `${cleanBaseName} (${age})` : cleanBaseName)
+      : "";
+
+    const existing = window.adminProviders.find(
+      (p) =>
+        (realUid && p.uid === realUid) ||
+        (appUserCode && p.userCode === appUserCode) ||
+        (cleanBaseName && p.name.replace(/\s*\(\d+\)\s*$/, "").trim().toLowerCase() === cleanBaseName.toLowerCase())
+    );
+
+    const resolveServiceText = (currentExisting) => {
+      if (extras.servicesList.length > 0) {
+        return extras.servicesList.join(", ");
+      }
+      if (!hasDomServiceCheckboxes && Array.isArray(currentExisting?.servicesList) && currentExisting.servicesList.length > 0) {
+        return currentExisting.servicesList.join(", ");
+      }
+      if (src.providerService || src.service) {
+        return String(src.providerService || src.service).trim();
+      }
+      return currentExisting?.service || "Audio (₹20/5m)";
+    };
+
+    const applyFields = (target, isNew = false) => {
+      if (formattedName) target.name = formattedName;
+      if (age) target.age = age;
+      if (realUid) target.uid = realUid;
+      if (appUserCode) target.userCode = appUserCode;
+      if (email) target.email = email;
+
+      const resolvedService = resolveServiceText(isNew ? null : target);
+      target.service = resolvedService;
+      if (extras.servicesList.length > 0) {
+        target.servicesList = extras.servicesList.slice();
+      } else if (!target.servicesList || !target.servicesList.length) {
+        target.servicesList = [resolvedService];
+      }
+
+      if (extras.photoUrl) target.photoUrl = extras.photoUrl;
+      if (extras.kycFileName) target.kycFileName = extras.kycFileName;
+      if (extras.bio) target.bio = extras.bio;
+      if (extras.gender) target.gender = extras.gender;
+      if (extras.phone) target.phone = extras.phone;
+      if (extras.interests) target.interests = extras.interests;
+
+      if (window.rcCurrentUser && typeof window.rcCurrentUser === "object") {
+        window.rcCurrentUser.service = target.service;
+        window.rcCurrentUser.providerService = target.service;
+      }
+
+      if (extras.kycFile && typeof FileReader !== "undefined") {
+        const reader = new FileReader();
+        reader.onload = () => {
+          target.kycFileDataUrl = String(reader.result || "");
+          saveProviders();
+        };
+        reader.readAsDataURL(extras.kycFile);
+      }
+    };
+
+    if (existing) {
+      applyFields(existing, false);
+    } else if (wantsProvider && formattedName) {
+      const nextNum = 500 + window.adminProviders.length + 1;
+      const newProv = {
+        id: `PRV-${nextNum}`,
+        uid: "",
+        userCode: "",
+        email,
+        name: formattedName,
+        age,
+        bio: "",
+        gender: "",
+        phone: "",
+        interests: "",
+        service: "Audio (₹20/5m)",
+        servicesList: ["Audio (₹20/5m)"],
+        photoUrl: "",
+        kycFileName: "Not uploaded",
+        kycFileDataUrl: "",
+        checkStatus: "Pending",
+        isActive: false,
+        note: "Newly synced from profile & provider form — verify details, photo & ID before approval."
+      };
+      applyFields(newProv, true);
+      window.adminProviders.push(newProv);
+    }
+
+    saveProviders();
+    window.renderAdminProviderManagement();
+  };
+
+  function generateProviderPDF(prov, currentStatus, currentNote) {
+    const win = window.open("", "_blank", "width=860,height=920");
+    if (!win) {
+      if (typeof window.toast === "function") {
+        window.toast("Please allow pop-up to open PDF verification sheet.");
+      }
+      return;
+    }
+
+    const servicesText = Array.isArray(prov.servicesList) && prov.servicesList.length
+      ? prov.servicesList.join(" | ")
+      : prov.service;
+
+    const photoHtml = prov.photoUrl
+      ? `<img src="${prov.photoUrl}" alt="Provider Photo" style="width:150px;height:150px;object-fit:cover;border-radius:14px;border:2px solid #e11d48;">`
+      : `<div style="width:150px;height:150px;border-radius:14px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:13px;border:1px dashed #cbd5e1;">No Photo</div>`;
+
+    const uidDisplay = prov.uid ? prov.uid : "Not linked yet";
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Provider Verification - ${escapeProvText(prov.id)}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 28px; color: #111827; background: #fff; }
+          .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e11d48; padding-bottom: 14px; margin-bottom: 22px; }
+          .head h1 { margin: 0; font-size: 22px; color: #be123c; }
+          .grid { display: grid; grid-template-columns: 165px 1fr; gap: 22px; margin-bottom: 22px; }
+          .box { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin-bottom: 18px; background: #fafafa; }
+          .row { margin-bottom: 8px; font-size: 14px; }
+          .print-btn { background: #e11d48; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+          .kyc-btn { background: #0f766e; color: #fff; border: 0; border-radius: 8px; padding: 9px 15px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; }
+          @media print { .no-print { display: none; } }
+        </style>
+      </head>
+      <body>
+        <div class="head">
+          <div>
+            <h1>RED CHILLI — Provider Verification & Profile Report</h1>
+            <div style="font-size:13px;color:#6b7280;margin-top:4px;">Provider ID: <strong>${escapeProvText(prov.id)}</strong> | Status: <strong>${escapeProvText(currentStatus)}</strong></div>
+          </div>
+          <button class="no-print print-btn" onclick="window.print()">Save / Print PDF</button>
+        </div>
+
+        <div class="grid">
+          <div>${photoHtml}</div>
+          <div class="box" style="margin-bottom:0;">
+            <div class="row"><strong>Name:</strong> ${escapeProvText(prov.name)}</div>
+            <div class="row"><strong>Age:</strong> ${escapeProvText(prov.age || "Not specified")}</div>
+            <div class="row"><strong>Email:</strong> ${escapeProvText(prov.email || "Not provided")}</div>
+            <div class="row"><strong>UID:</strong> ${escapeProvText(uidDisplay)}</div>
+            <div class="row"><strong>Phone:</strong> ${escapeProvText(prov.phone || "Not provided")}</div>
+            <div class="row"><strong>Gender:</strong> ${escapeProvText(prov.gender || "Not provided")}</div>
+            <div class="row"><strong>Interests:</strong> ${escapeProvText(prov.interests || "Not provided")}</div>
+            <div class="row"><strong>Services / Price:</strong> ${escapeProvText(servicesText)}</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="row" style="margin-bottom:0;"><strong>Bio / About:</strong> ${escapeProvText(prov.bio || "No bio provided.")}</div>
+        </div>
+
+        <div class="box">
+          <strong>ID / KYC Document Verification</strong>
+          <p style="margin:6px 0 10px;font-size:13px;color:#4b5563;">Uploaded File: <strong>${escapeProvText(prov.kycFileName || "Not uploaded")}</strong></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="openKycViewerBtn" class="kyc-btn">🔗 Open / Check Uploaded KYC File</button>
+            <a id="downloadKycLink" class="kyc-btn" style="background:#1d4ed8;display:none;">⬇ Download KYC File</a>
+          </div>
+          <div id="kycInlinePreview" style="display:none;margin-top:12px;border-top:1px solid #e5e7eb;padding-top:12px;font-size:13px;color:#374151;"></div>
+        </div>
+
+        <div class="box">
+          <strong>Admin Review Note</strong>
+          <p style="margin:8px 0 0;font-size:14px;color:#1f2937;">${escapeProvText(currentNote || "No note recorded.")}</p>
+        </div>
+
+        <script>
+          (function() {
+            const btn = document.getElementById("openKycViewerBtn");
+            const dl = document.getElementById("downloadKycLink");
+            const box = document.getElementById("kycInlinePreview");
+         const dataUrl = ${JSON.stringify(prov.kycDocUrl || prov.kycFileDataUrl || "")};
+   
+            const fileName = ${JSON.stringify(prov.kycFileName || "Not uploaded")};
+
+            let blobUrl = "";
+            if (dataUrl && dataUrl.startsWith("data:")) {
+              try {
+                const parts = dataUrl.split(",");
+                const mimeMatch = parts[0].match(/:(.*?);/);
+                const mime = mimeMatch ? mimeMatch[1] : "application/octet-stream";
+                const bstr = atob(parts[1] || "");
+                const u8arr = new Uint8Array(bstr.length);
+                for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+                const blob = new Blob([u8arr], { type: mime });
+                blobUrl = URL.createObjectURL(blob);
+                if (dl) {
+                  dl.href = blobUrl;
+                  dl.download = fileName || "kyc-document";
+                  dl.style.display = "inline-block";
+                }
+              } catch (_) {}
+            }
+
+            if (!btn || !box) return;
+            btn.addEventListener("click", function() {
+              if (!blobUrl) {
+                box.style.display = "block";
+                box.innerHTML = "Uploaded File: <strong>" + fileName + "</strong> — No file binary attached in this session.";
+                return;
+              }
+              window.open(blobUrl, "_blank", "noopener");
+            });
+          })();
+        <\/script>
+      </body>
+      </html>
+    `);
+    win.document.close();
+  }
+
+  function openProviderReviewModal(prov, mode = "review") {
+    document.getElementById("rcProviderManageOverlay")?.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "rcProviderManageOverlay";
+    overlay.style.cssText =
+      "position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:99999;padding:12px;";
+
+    const initialStatus = mode === "approve" ? "Verified" : (prov.checkStatus || "Pending");
+    const photoThumb = prov.photoUrl
+      ? `<img src="${prov.photoUrl}" alt="Photo" style="width:104px;height:104px;border-radius:16px;object-fit:cover;border:2px solid #e11d48;flex-shrink:0;">`
+      : `<div style="width:104px;height:104px;border-radius:16px;background:#ffe4e6;color:#be123c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0;">No Photo</div>`;
+
+    const uidDisplay = prov.uid ? prov.uid : "Not linked yet";
+
+    overlay.innerHTML = `
+      <div style="background:#fffdf9;color:#111827;width:100%;max-width:780px;max-height:92vh;overflow-y:auto;border-radius:20px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,0.35);border:1px solid #ece6dc;font-size:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="font-size:22px;font-weight:800;">
+            ${mode === "approve" ? "Provider Approval & Profile Verification" : "Provider Management"}
+          </div>
+          <button type="button" id="rcProvPdfBtn" style="background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;">
+            📄 PDF
+          </button>
+        </div>
+
+        <div style="display:flex;gap:18px;align-items:flex-start;background:#f9f6f0;border:1px solid #e6dfd3;border-radius:16px;padding:18px;margin-bottom:18px;font-size:16px;line-height:1.65;">
+          ${photoThumb}
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:17px;"><strong>ID:</strong> ${escapeProvText(prov.id)} | <strong>Name:</strong> ${escapeProvText(prov.name)}</div>
+            <div><strong>Service / Price:</strong> ${escapeProvText(prov.service)}</div>
+            <div><strong>ID / KYC File:</strong> ${escapeProvText(prov.kycFileName || "Not uploaded")}</div>
+            <div><strong>UID / Email:</strong> ${escapeProvText(uidDisplay)}${prov.email ? " · " + escapeProvText(prov.email) : ""}</div>
+            ${prov.phone ? `<div><strong>Phone:</strong> ${escapeProvText(prov.phone)}</div>` : ""}
+            ${prov.interests ? `<div><strong>Interests:</strong> ${escapeProvText(prov.interests)}</div>` : ""}
+            ${prov.bio ? `<div style="margin-top:6px;color:#374151;"><strong>Bio:</strong> ${escapeProvText(prov.bio)}</div>` : ""}
+          </div>
+        </div>
+
+        <label style="display:block;font-size:15px;font-weight:700;margin-bottom:6px;">Verification / Status</label>
+        <select id="rcProvStatusSelect" style="width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin-bottom:14px;background:#fff;">
+          <option value="Verified" ${initialStatus === "Verified" ? "selected" : ""}>Verified (Approved & Active)</option>
+          <option value="Pending" ${initialStatus === "Pending" ? "selected" : ""}>Pending (ID & Age Check)</option>
+          <option value="Suspended" ${initialStatus === "Suspended" ? "selected" : ""}>Suspended (Hold / Issue)</option>
+        </select>
+
+        <label style="display:block;font-size:15px;font-weight:700;margin-bottom:6px;">Profile Issue / Verification Note</label>
+        <textarea id="rcProvNoteInput" rows="4" placeholder="Write verification checks, photo/ID status, or any issue..." style="width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;line-height:1.45;resize:vertical;margin-bottom:18px;background:#fff;">${escapeProvText(prov.note || "")}</textarea>
+
+        <div style="display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;">
+          <button type="button" id="rcProvCancelBtn" class="btn-light" style="padding:11px 20px;font-size:15px;">Cancel</button>
+          <button type="button" id="rcProvSaveBtn" class="btn-red" style="padding:11px 22px;font-size:15px;">
+            ${mode === "approve" ? "Confirm & Save" : "OK"}
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const closeModal = () => overlay.remove();
+
+    overlay.querySelector("#rcProvCancelBtn")?.addEventListener("click", closeModal);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closeModal();
+    });
+
+    overlay.querySelector("#rcProvPdfBtn")?.addEventListener("click", () => {
+      const st = overlay.querySelector("#rcProvStatusSelect")?.value || prov.checkStatus;
+      const nt = (overlay.querySelector("#rcProvNoteInput")?.value || "").trim();
+      generateProviderPDF(prov, st, nt);
+    });
+
+    overlay.querySelector("#rcProvSaveBtn")?.addEventListener("click", () => {
+      const nextStatus = overlay.querySelector("#rcProvStatusSelect")?.value || "Pending";
+      const nextNote = (overlay.querySelector("#rcProvNoteInput")?.value || "").trim();
+      
+  if (typeof window.saveAdminProviderDecision === "function") {
+  window.saveAdminProviderDecision({
+    uid: prov?.uid || prov?.id || "",
+    dropdownValue: nextStatus,
+    note: nextNote
+  });
+}
+    
+
+      prov.checkStatus = nextStatus;
+      prov.isActive = nextStatus === "Verified";
+      prov.note = nextNote;
+
+      saveProviders();
+      closeModal();
+      window.renderAdminProviderManagement();
+
+      if (typeof window.toast === "function") {
+        window.toast(`${prov.name} (${prov.id}) updated to ${nextStatus}`);
+      }
+    });
+  }
+
+  function renderProviderBadge(status) {
+    if (status === "Verified") {
+      return `<span class="badge">Verified</span>`;
+    }
+    if (status === "Suspended") {
+      return `<span class="badge pending" style="background:#ffe8ec;color:#bd1239">Suspended</span>`;
+    }
+    return `<span class="badge pending">Pending</span>`;
+  }
+
+  function renderProviderAction(prov) {
+    if (prov.checkStatus === "Pending") {
+      return `<button type="button" class="btn-primary admin-prov-approve" data-pid="${escapeProvText(prov.id)}">Approve</button>`;
+    }
+    return `<button type="button" class="btn-light admin-prov-manage" data-pid="${escapeProvText(prov.id)}">Manage</button>`;
+  }
+
+  window.approveAdminProvider = function (providerId) {
+    const prov = window.adminProviders.find((p) => p.id === providerId);
+    if (!prov) return;
+    openProviderReviewModal(prov, "approve");
+  };
+
+  window.manageAdminProvider = function (providerId) {
+    const prov = window.adminProviders.find((p) => p.id === providerId);
+    if (!prov) return;
+    openProviderReviewModal(prov, "manage");
+  };
+
+  window.renderAdminProviderManagement = function () {
+    const tbody = getStrictProviderTbody();
+    if (!tbody || tbody.id === "adminUsersTbody") return;
+
+    tbody.innerHTML = window.adminProviders.map((p) => `
+      <tr>
+        <td style="font-size:15px;">${escapeProvText(p.id)}</td>
+        <td style="font-size:15px;">${escapeProvText(p.name)}</td>
+        <td style="font-size:15px;">${escapeProvText(p.service)}</td>
+        <td>${renderProviderBadge(p.checkStatus)}</td>
+        <td>${renderProviderAction(p)}</td>
+      </tr>
+    `).join("");
+
+    tbody.querySelectorAll(".admin-prov-approve").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.approveAdminProvider(btn.dataset.pid);
+      });
+    });
+
+    tbody.querySelectorAll(".admin-prov-manage").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.manageAdminProvider(btn.dataset.pid);
+      });
+    });
+
+    if (typeof window.applyProviderSearchHighlight === "function") {
+      window.applyProviderSearchHighlight();
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", window.renderAdminProviderManagement);
+  } else {
+    window.renderAdminProviderManagement();
+  }
+})();
+
+
 // =====================================================================
 // [B. PROVIDER MANAGEMENT & CLEAN UID + EMAIL SYNC]
 // =====================================================================
