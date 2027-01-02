@@ -3009,7 +3009,6 @@ if (typeof window.toast === "function") {
     window.renderAdminProviderManagement();
     setTimeout(() => window.syncProfileToAdminProviders(window.rcCurrentUser), 250);
   }
-  
 })();
 
 
